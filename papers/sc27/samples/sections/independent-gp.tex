@@ -1,24 +1,14 @@
 \subsection{From a certified Gram matrix to a prediction}
 \label{sec:gp-audit}
-Three folds of a linear Gaussian process (GP) on the
-\href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_diabetes.html}{diabetes data}
-(442 observations, ten features) accounted for nine products. Each
-fold standardized its training data, formed its training Gram matrix
-twice and formed one test-by-training matrix. The kernel offset and
-diagonal regularizer were one. CPU fitting and prediction took
-22.73\,ms (median of 21 rounds). The products occupied 16.96\% of
-instrumented time (Figure~\ref{fig:gp-opportunity}). Relative to
-uniform execution, 8-bit bins saved 3.37\% of padded work and 32-bit
-bins added 0.31\%. CPU BLAS differed from the reference in 331,680 of
-651,214 entries across calls. All 1,152 rational checks agreed with
-the reference. Substitution changed 440 posterior means by at most
-$1.035\times10^{-11}$ and the root mean squared prediction error on each fold by at most $1.56\times10^{-13}$.
+A three-fold linear Gaussian process (GP) on the \href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_diabetes.html}{diabetes data} used 442 observations and ten features standardized within each training fold. Each fold formed two training products and one prediction product, with unit kernel offset and diagonal regularizer. Products occupied 16.96\% of a 22.73\,ms CPU fit and prediction (21 rounds, Figure~\ref{fig:gp-opportunity}). Eight-bit bins saved 3.37\% of padded work and 32-bit bins added 0.31\%. CPU BLAS differed at 331,680 of 651,214 entries. All 1,152 rational checks matched our reference. Substituting it changed 440 posterior means by at most $1.035\times10^{-11}$ and fold RMSE by at most $1.56\times10^{-13}$.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/SC27-Fig08-Gaussian-Process-Workload-Single-Column.pdf}
 \caption{Diabetes GP on a single CPU thread. (A) Share of fit and prediction time in nine kernel products across three folds (21 rounds, dashed median). (B) Operation counts for the same inputs before and after GPU tile padding, computed from their widths.}
 \label{fig:gp-opportunity}
+\Description{Nine matrix products occupy about 17 percent of CPU fit and prediction time. Tile padding reduces the work saved by grouping.}
+
 \end{figure}
 
 \begin{table}[t]
@@ -55,8 +45,5 @@ PPE3594 & 3368 & 6173 & 2656 & 3370\\
 \end{tabular}
 \end{table}
 
-H200 timings include transfers. In all 21 diabetes rounds, all four policies reproduced every reference product and prediction. The selector always chose uniform. Eight-bit bins added a paired median 0.068\,ms (95\% interval 0.014--0.193\,ms). The California GP used 1,536 training and 1,024 test sites over 11 rounds. Solving with the lower Cholesky factor of the training covariance and the train-by-test kernel as right-hand side gives $V$. Uniform execution took 3.28\,ms for $V^{\mathsf T}V$.
-
-In 13 Adult runs, the selector grouped the $109\times109$ Gram matrix of 32,561 rows into 8-bit bins. Its paired saving was $-0.75$\,ms (95\% interval $-3.84$ to $2.79$\,ms), with identical labels (Table~\ref{tab:h200-applications}).
-
-On RTX, all three learning applications' paired savings intervals included zero. The PPE intervals in Table~\ref{tab:eigenspectra} describe within-host solve variability. A 12\,MiB/s transfer cap overlapped later B200 rounds.
+All H200 times include transfers. Across 21 diabetes rounds, all four plans reproduced every reference product and prediction. The selector chose uniform. Eight-bit bins added a paired median 0.068\,ms (95\% interval 0.014--0.193). For the California GP (1,536 training and 1,024 test sites, 11 rounds), the Cholesky solve gives $V$ and uniform execution took 3.28\,ms for the posterior covariance update $V^{\mathsf T}V$.
+In 13 Adult runs, the selector chose 8-bit bins for the $109\times109$ Gram matrix of 32,561 rows. The paired median saving was $-0.75$\,ms (95\% interval $-3.84$ to $2.79$), with identical labels (Table~\ref{tab:h200-applications}). On RTX, savings intervals included zero for all three applications. The PPE intervals are within-host estimates. A 12\,MiB/s file transfer overlapped the later B200 rounds.
