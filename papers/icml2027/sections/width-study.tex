@@ -1,0 +1,25 @@
+% !TeX root = ../example_paper.tex
+\subsection{How many rows and columns are wide?}
+\label{sec:width-density}
+We varied the fraction of wide rows and columns while holding their
+widths at 117 bits and all other widths at 53 bits. On a B300 SXM6
+with CUDA 13.2, fixed 8-bit bins shortened all 24 products
+(Figure~\ref{fig:width-density}). Raising the wide fraction from
+$1/64$ to $1/4$ reduced the median time saving from 32.9\% to 28.5\%
+for inner dimension $K=8192$ and from 58.9\% to 46.5\% for $K=256$.
+At $1/64$, grouping removed a similar fraction of channel work
+in the two shapes (53.5\% and 55.1\%), yet their time savings differed
+by 26 percentage points. On H100 NVL, 8-bit bins also shortened all 24
+products. Across individual inputs they saved 22.1--28.7\% for $K=8192$
+and 47.7--61.0\% for $K=256$. On each input, the four policies matched 512 reference positions in column zero and 32 more sampled across the four width combinations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ICML2027-Fig04-Width-Density-B300.pdf}
+\caption{B300 SXM6 timings for fixed 8-bit bins versus uniform execution
+at two output shapes with inner dimension $K$. Diamonds give the calculated reduction in channel
+multiply-adds. Each dot gives one input's wall-time saving from 11
+paired rounds, using each policy's median time. The four inputs at
+each fraction combine two seeds with clustered or scattered wide indices.}
+\label{fig:width-density}
+\end{figure}

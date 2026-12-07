@@ -1,0 +1,98 @@
+% !TeX root = ../example_paper.tex
+\section{Proofs, integer kernels and rounding}
+\label{app:arithmetic}
+
+\newcounter{arithproof}
+\newcommand{\startarithproof}[2]{\refstepcounter{arithproof}\label{#1}%
+\begin{proof}[Proof \thearithproof\ of #2]}
+\startarithproof{prf:feature-width}{Lemma~\ref{lem:feature-width}}
+Write any nonzero finite binary64 value as $s m 2^d$, with sign
+$s\in\{-1,1\}$ and positive integer significand $m$. Its lowest
+occupied bit position is $d+\nu_2(m)$ and its highest is
+$d+\lfloor\log_2m\rfloor$. Here $\nu_2(m)$ counts trailing zero bits.
+The row minimum $e_i$ is at most every occupied position, so dividing
+every entry by $2^{e_i}$ gives an integer. Its magnitude has no bit
+above $H_i-e_i=w_i-1$, giving the bound $2^{w_i}-1$. Zero entries
+satisfy the bound, including when the whole row has width zero.
+The same argument at scale $2^{f_j}$ applies to each column.
+\end{proof}
+
+\startarithproof{prf:local-range}{Theorem~\ref{thm:rectangle}}
+If $a=0$ or $b=0$, every term has a zero factor and
+\eqref{eq:product-target} returns $+0$. Otherwise choose $q$ as in
+\eqref{eq:local-range}. Lemma~\ref{lem:feature-width} and the triangle
+inequality give
+\begin{equation}
+ S_{ij}=\sum_{h=1}^K a_{ih}b_{hj},\qquad
+ |S_{ij}|\le K(2^a-1)(2^b-1)<P_q/2.
+ \label{eq:scaled-dot-bound}
+\end{equation}
+Reduction modulo each $p_t$ commutes with addition and multiplication.
+Two integers having all $q$ residues in common differ by a multiple of
+$P_q$ by the Chinese remainder theorem (CRT). Within the open interval in
+\eqref{eq:scaled-dot-bound}, their difference has magnitude less
+than $P_q$, so the two integers coincide. The unscaled sum is
+$2^{e_i+f_j}S_{ij}$. Grouping preserves every one of its $K$ terms,
+so the final rounding satisfies \eqref{eq:product-target} for every entry.
+\end{proof}
+
+\paragraph{Range of the implemented residue kernel.}
+We use all 54 primes at most 251 in decreasing order. Their product
+has 335 bits. Each centered residue is an INT8 of magnitude at most
+125. Postponing modular reduction until the dense integer product is
+complete is also used in finite-field matrix multiplication
+\citep{fflas}. For the INT32 accumulator we require
+\begin{equation}
+                  K\,125^2\le 2^{31}-1 .
+                  \label{eq:channel-safe}
+\end{equation}
+This bounds the sum of absolute values of the products and therefore
+every partial reduction, irrespective of its order. Zero padding preserves the bound, whose
+largest admitted $K$ is 137,438. For a single output let $r_t$ be
+its integer matrix-product result reduced to $\{0,\ldots,p_t-1\}$. Garner's
+reconstruction starts with $Y_0=0$, $P_0=1$ and, for $1\le t\le q$,
+uses the inverse of $P_{t-1}$ modulo $p_t$. It exists because the
+primes are distinct~\citep{garner}. Let $Y_t$ be the least nonnegative reconstruction after $t$ channels and $z_t$ the next mixed-radix digit. The recurrence is
+\begin{equation}
+ \begin{aligned}
+ z_t&=((r_t-Y_{t-1})P_{t-1}^{-1})\bmod p_t,\\
+ Y_t&=Y_{t-1}+P_{t-1}z_t,\qquad P_t=P_{t-1}p_t .
+ \end{aligned}
+ \label{eq:channel-recovery}
+\end{equation}
+Each $z_t$ lies in $[0,p_t)$. The new term is a multiple of all
+earlier primes, and the choice of $z_t$ gives $Y_t\equiv r_t\pmod{p_t}$.
+Induction therefore gives $0\le Y_t<P_t$ with all $t$ prescribed residues. Choose $Y_q$ if $2Y_q\le P_q$ and $Y_q-P_q$
+otherwise. Equation~\eqref{eq:scaled-dot-bound} excludes an ambiguous
+half-modulus sum.
+
+\paragraph{Exact fallback and final conversion.}
+When either \eqref{eq:local-range} or \eqref{eq:channel-safe} cannot
+be met for a nonzero rectangle, we accumulate the products by sign
+with a common quantum $2^{-2148}$. Every finite binary64 value is
+an integer multiple of $2^{-1074}$ of magnitude below $2^{1024}$.
+Each product thus occupies fewer than $2^{4196}$ quanta in magnitude.
+For any supported inner dimension $1\le K\le 2^{31}-1$, let $T_+$ and $T_-$ be the sums of the positive and absolute negative products, respectively, measured in quanta. They satisfy
+\begin{equation}
+             \max(T_+,T_-)<K2^{4196}<2^{4227}.
+             \label{eq:exact-fallback}
+\end{equation}
+The 133 words of 32 bits provide 4,256 bits per accumulator.
+Subtracting the smaller unsigned sum from the larger gives the exact
+magnitude in quanta and comparison supplies its sign. Long accumulators also appear in reproducible matrix
+products \citep{exgemm}. Both paths yield the sign of the exact dyadic result and its magnitude $x$. For $x>0$ with highest occupied
+exponent $H=\lfloor\log_2 x\rfloor\le1023$, let $u$ be the spacing, $L$ the lower integer index and $\rho$ the fractional remainder in units of $u$. Then
+\begin{equation}
+ u=2^{\max(H-52,-1074)},\quad L=\lfloor x/u\rfloor,\quad
+ \rho=x/u-L.
+ \label{eq:round-remainder}
+\end{equation}
+The candidate magnitudes $Lu$ and $(L+1)u$ are at distances $\rho u$
+and $(1-\rho)u$ from $x$. We therefore choose $(L+1)u$ precisely
+when $\rho>1/2$, or when $\rho=1/2$ and $L$ is odd. This picks the
+even integer at a tie. At the overflow
+midpoint $2^{1024}-2^{970}$, the carry reaches exponent 1024 and
+returns infinity with the original sign, as does any larger magnitude.
+Below that threshold the resulting integer times $u$ has the original
+sign. At half the least subnormal, $x=2^{-1075}$, the even choice is
+zero, including $-0$ for a negative input sum. Exact cancellation returns $+0$.

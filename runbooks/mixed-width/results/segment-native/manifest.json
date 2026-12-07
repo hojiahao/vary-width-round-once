@@ -1,0 +1,26 @@
+{
+  "library_sha256": "1c307895be8f19a8003a86437d546c0901feea0981a8fb2b4ebdd46463223efe",
+  "seed": 761239,
+  "policy_codes": {
+    "auto-mixed": -2,
+    "one-segment": -4,
+    "sixteen-segments": -3
+  },
+  "warmup_round": 0,
+  "input_sha256": {
+    "PPE354-orthogonality.bin": "754fdf4ce312f0444a8d6a900c1777351c1d562d1f9e1fcb584827f3e1622ef2",
+    "PPE354-residual.bin": "54f0d91110700aa9d739a27c2353bfdde0f25988dfa45234ac8152af86afa6a0",
+    "PPE3594-orthogonality.bin": "bbfd3ba822c380a136bf2a642a99e7e723e3844470fe4bc5faed16860aaccdfb",
+    "PPE3594-residual.bin": "0419a8ddf72531ee0f49cc43636f66073283ff281e55f045af4a3a8c4b7c09f3",
+    "inverse-stiffness.bin": "d24553e2ac99163990bd63c2f46844b5670b3da88a0eaa70ae7baf238d85375e",
+    "fold0-call0.bin": "a8ed56cfe0f03bdcc6c30bc7f6b167c44f18f371ac8630b2a4deb203d0849c6e",
+    "fold0-call1.bin": "7e922404e3e94e167b5c59d77feb5ca99cbfe8dc039ae20fbbbe84e407f0a3be",
+    "fold0-call2.bin": "42fb77e90637870599addca7c09ec63f7989d05ba2304a9d952a6d52c4a92828",
+    "fold1-call0.bin": "439b8d60c659219c2dffc5af1fad3dc8f3303597051c0092d4b3c45051543c53",
+    "fold1-call1.bin": "53cf8f32c2b5d419bdb03d0c3126a166c78bb6df100598466eb89cec71fe038a",
+    "fold1-call2.bin": "86a02593ea6e96416d98b2263cf50e256e41bae16187b8cd92b4e763d705a15d",
+    "fold2-call0.bin": "d35a350bdc8de3db6ba8dae0d43b5356ef549ed81e29bbe0b0087a3d116803e2",
+    "fold2-call1.bin": "1eda1a2a887b6f2e764e72a3a8bd3c463aa540957ccfc308b580064df6d4bfe1",
+    "fold2-call2.bin": "8948ec2ea719ea9d6999b8ff0ea57c03bce16d1347a804020b4b903de3d168f1"
+  }
+}

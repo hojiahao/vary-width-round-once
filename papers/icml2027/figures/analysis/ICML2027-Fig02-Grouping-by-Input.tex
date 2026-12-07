@@ -1,0 +1,104 @@
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{blue}{HTML}{006CA2}
+\definecolor{slate}{HTML}{667984}
+\definecolor{grid}{HTML}{D3DBDE}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+
+\useasboundingbox (0,0) rectangle (234.0,196);
+\node[anchor=west] at (2.000,191.000) {\textbf{(a)\enspace Grouping speedup by input}};
+\draw[grid,line width=.3bp] (77.800,111.000) -- (77.800,181.000);
+\node[] at (77.800,104.000) {0.75};
+\draw[slate,densely dashed] (99.800,111.000) -- (99.800,181.000);
+\node[] at (99.800,104.000) {1};
+\draw[grid,line width=.3bp] (143.800,111.000) -- (143.800,181.000);
+\node[] at (143.800,104.000) {1.5};
+\draw[grid,line width=.3bp] (187.800,111.000) -- (187.800,181.000);
+\node[] at (187.800,104.000) {2};
+\draw[grid,line width=.3bp] (223.000,111.000) -- (223.000,181.000);
+\node[] at (223.000,104.000) {2.4};
+\node[anchor=west] at (2.000,169.000) {Normal};
+\path[draw=blue,fill=blue!30,line width=.4bp] (83.805,169.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (84.558,172.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (85.467,165.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (88.251,169.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (88.750,172.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (89.262,165.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (89.803,175.800) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (90.050,162.200) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (90.185,179.200) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (90.257,158.800) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (92.188,169.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (92.420,172.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (95.449,169.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (97.785,172.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (97.795,165.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (105.574,169.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (111.187,169.000) circle[radius=1.45bp];
+\draw[ink,line width=.95bp] (90.185,158.500) -- (90.185,179.500);
+\node[anchor=west] at (2.000,146.000) {Row-scaled};
+\path[draw=blue,fill=blue!30,line width=.4bp] (73.491,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (80.097,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (84.162,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (84.858,149.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (86.178,142.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (86.667,152.800) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (88.457,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (89.155,149.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (89.264,139.200) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (91.682,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (96.654,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (98.376,149.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (100.701,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (100.922,142.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (102.255,149.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (109.195,146.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (111.922,149.400) circle[radius=1.45bp];
+\draw[ink,line width=.95bp] (89.264,135.500) -- (89.264,156.500);
+\node[anchor=west] at (2.000,123.000) {Few wide};
+\path[draw=blue,fill=blue!30,line width=.4bp] (100.132,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (100.301,126.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (118.637,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (118.658,126.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (126.739,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (136.442,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (136.492,126.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (143.233,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (146.845,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (148.678,126.400) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (148.699,119.600) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (150.306,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (150.351,129.800) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (150.813,116.200) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (150.879,133.200) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (221.124,123.000) circle[radius=1.45bp];
+\path[draw=blue,fill=blue!30,line width=.4bp] (221.315,126.400) circle[radius=1.45bp];
+\draw[ink,line width=.95bp] (146.845,112.500) -- (146.845,133.500);
+\node[] at (146.000,93.000) {Uniform time / 8-bit-bin time};
+\node[anchor=west] at (2.000,75.000) {\textbf{(b)\enspace Product time over all 51 inputs}};
+\draw[grid,line width=.4bp] (69.000,19.000) -- (69.000,66.000);
+\node[] at (69.000,12.000) {0};
+\draw[grid,line width=.4bp] (116.000,19.000) -- (116.000,66.000);
+\node[] at (116.000,12.000) {100};
+\draw[grid,line width=.4bp] (163.000,19.000) -- (163.000,66.000);
+\node[] at (163.000,12.000) {200};
+\draw[grid,line width=.4bp] (210.000,19.000) -- (210.000,66.000);
+\node[] at (210.000,12.000) {300};
+\node[anchor=west] at (2.000,60.000) {Uniform};
+\path[fill=slate!68] (69,57.3) rectangle (202.5034,62.7);
+\node[anchor=west,fill=white] at (205.503,60.000) {284.05};
+\node[anchor=west] at (2.000,48.000) {8-bit bins};
+\path[fill=slate!68] (69,45.3) rectangle (185.2711,50.7);
+\node[anchor=west,fill=white] at (188.271,48.000) {247.39};
+\node[anchor=west] at (2.000,36.000) {32-bit bins};
+\path[fill=slate!68] (69,33.3) rectangle (180.8617,38.7);
+\node[anchor=west,fill=white] at (183.862,36.000) {238.00};
+\node[anchor=west] at (2.000,24.000) {Selector};
+\path[fill=blue] (69,21.3) rectangle (180.3037,26.7);
+\node[anchor=west,fill=white] at (183.304,24.000) {236.82};
+\node[] at (141.000,3.400) {Cumulative time (ms)};
+\end{tikzpicture}
+\end{document}

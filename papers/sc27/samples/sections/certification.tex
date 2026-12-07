@@ -1,0 +1,187 @@
+% !TeX root = ../sigconf.tex
+\section{How many residue channels suffice for an output rectangle?}
+\label{sec:certification}
+
+Let $A$ and $B$ be $M\times K$ and $K\times N$ matrices of finite
+binary64 numbers, with positive integer dimensions. Write $\mathrm{RN}_{64}$ for
+rounding to the nearest binary64 value with ties to even (\href{https://doi.org/10.1109/IEEESTD.2019.8766229}{IEEE Std 754-2019}). Let $C_{ij}$ denote the result in row $i$ and column $j$, and let $h$ index the $K$ terms in its dot product. We require
+\begin{equation}
+ C_{ij}=\mathrm{RN}_{64}\!\left(\sum_{h=1}^K A_{ih}B_{hj}\right),
+ \label{eq:rn-contract}
+\end{equation}
+where the sum and products are exact. For example, the midpoint $1+2^{-53}$ between $1$ and $1+2^{-52}$ rounds to $1$. An exact zero gives
+$+0$. A nonzero value that rounds to zero retains its sign. The
+contract includes subnormal inputs and results and permits signed
+infinity on overflow. For an application trace of a BLAS update, the
+operands in \eqref{eq:rn-contract} are the matrices after applying
+the recorded transpose flags. Replaying the product evaluates the
+$AB$ term of the update.\codexcitation
+
+\subsection{Lossless integer representation}
+\label{sec:lossless-integers}
+
+Write each nonzero input $x$ as $s m 2^d$, where $s\in\{-1,1\}$
+and $m$ is a positive integer significand. If $F$ is the unsigned 52-bit fraction
+field and $E$ the biased exponent field, a subnormal has $m=F$, $d=-1074$.
+A normal has $m=2^{52}+F$, $d=E-1075$. The lowest and highest occupied bit
+positions are
+\begin{equation}
+ \ell(x)=d+\nu_2(m),\qquad u(x)=d+\lfloor\log_2 m\rfloor ,
+ \label{eq:occupied-bits}
+\end{equation}
+where $\nu_2(m)$ counts trailing zero bits. For a nonzero row $i$ let
+$e_i$ be the smallest $\ell(A_{ih})$ and let $H_i$ be the largest
+$u(A_{ih})$, both over nonzero entries of that row. In a nonzero
+column $j$, let $f_j$ and $H'_j$ denote its lowest and highest occupied
+bit positions. Its width is $v_j=H'_j-f_j+1$. For an all-zero row or
+column set its scale exponent, width and integer coefficients to zero.
+
+\begin{widthlemma}[Exact row and column scaling]\label{lem:scaling}
+Every nonzero row admits an integer representation with
+\begin{equation}
+ A_{ih}=a_{ih}2^{e_i},\quad w_i=H_i-e_i+1,\quad
+ |a_{ih}|\le 2^{w_i}-1 .
+ \label{eq:row-scaling}
+\end{equation}
+The corresponding column representation is
+$B_{hj}=b_{hj}2^{f_j}$ with $|b_{hj}|\le 2^{v_j}-1$.
+\end{widthlemma}
+\begin{numberedproof}{prf:scaling}{Lemma~\ref{lem:scaling}}
+By \eqref{eq:occupied-bits}, each nonzero entry is an odd integer
+times $2^{\ell(x)}$. Dividing by $2^{e_i}$ therefore gives an integer.
+The integer has no bits above position $H_i-e_i$, giving
+\eqref{eq:row-scaling}. Applying the same division at scale $2^{f_j}$
+proves the column bound.
+\end{numberedproof}
+For example,
+the row $(2^{400},3\cdot 2^{400})$ needs two bits after scaling, while
+$(1,2^{40})$ needs 41. The scale may differ between rows in a group
+and between columns in a group.
+
+\subsection{Signed recovery from modular products}
+\label{sec:signed-recovery}
+
+For nonempty row and column groups $I$ and $J$, define
+$a=\max_{i\in I} w_i$ and $b=\max_{j\in J} v_j$.
+Each modulus defines one independent matrix product, or channel.
+The local widths $a$ and $b$ bound the magnitudes of the scaled
+coefficients throughout this rectangle. The signs of the coefficients
+and their positions along the inner dimension can make the actual
+dot products much smaller.
+Let $p_1,\ldots,p_q$ be pairwise coprime integers greater than one, and write
+$P_q=\prod_{t=1}^q p_t$.
+
+\begin{rectangletheorem}[Sufficient range for a rectangle]\label{thm:rectangle}
+Suppose $a,b>0$ and
+\begin{equation}
+ P_q > 2K(2^a-1)(2^b-1).
+ \label{eq:rectangle-bound}
+\end{equation}
+For every $(i,j)\in I\times J$, exact modular products of the scaled
+integer operands determine a unique signed integer $S_{ij}$ in
+$(-P_q/2,P_q/2)$ satisfying
+$(AB)_{ij}=S_{ij}2^{e_i+f_j}$. Rounding that dyadic number once
+produces \eqref{eq:rn-contract} for every partition of the rows and
+columns. If $a=0$ or $b=0$, all outputs of the rectangle are $+0$.
+\end{rectangletheorem}
+
+\begin{numberedproof}{prf:rectangle}{Theorem~\ref{thm:rectangle}}
+Proof~\ref{prf:scaling} bounds each factor. Summing gives
+\begin{equation}
+ S_{ij}=\sum_{h=1}^K a_{ih}b_{hj},\qquad
+ |S_{ij}|\le K(2^a-1)(2^b-1)<P_q/2 .
+ \label{eq:dot-bound}
+\end{equation}
+Reduction modulo $p_t$ commutes with each
+multiplication and addition, so the channel for $p_t$ gives
+$S_{ij}\bmod p_t$. By the Chinese remainder theorem (CRT), any two
+integers with all these residues differ by a multiple of $P_q$.
+By \eqref{eq:dot-bound}, the distance between two admissible sums is
+less than $P_q$, which proves uniqueness. Factoring out
+$2^{e_i+f_j}$ from the real dot product establishes the scaling
+identity. Permuting the rows of $A$ or the columns of $B$ changes the
+destination of an output. Each output still sums all $K$ terms. If
+one group width is zero, every term in each of its dot products
+vanishes.
+\end{numberedproof}
+Table~\ref{tab:certificate-tightness} compares this sufficient bound
+with the range of the exact scaled sums in individual rectangles.
+
+The two group maxima and $K$ suffice to evaluate \eqref{eq:rectangle-bound}.
+For $1\le a,b\le53$, a row filled with $2^a-1$ and a column filled with $2^b-1$ attain the magnitude bound in \eqref{eq:dot-bound}.
+For a given pair of operands, the true sum can be much smaller. The largest entries can occur at different inner indices, and terms of opposite sign can cancel. The planner takes the shortest prefix of the fixed modulus list that satisfies the bound. A shorter prefix may suffice for the particular dot products in that rectangle.
+
+\subsection{Integer arithmetic and final rounding}
+\label{sec:integer-rounding}
+
+The CUDA implementation orders the 54 primes at most 251 from
+largest to smallest. Their product has 335 bits. Each scaled input
+integer is encoded directly from its significand and power-of-two
+shift modulo each selected prime. A centered residue fits in signed
+INT8 and has magnitude at most 125. To accumulate a complete channel
+in signed INT32 the implementation also requires
+\begin{equation}
+ K\,125^2\le 2^{31}-1 .
+ \label{eq:int32-safe}
+\end{equation}
+Delaying modular reduction until after a dense product also underlies finite-field BLAS implementations~\cite{fflas}. In our INT8 path, this condition bounds the sum of the absolute values in any partial
+reduction, in any order. It covers $K\le137438$. Padding adds only
+zeros. After the INT8 matrix product, each INT32 result is reduced
+modulo its corresponding prime.
+
+Garner's mixed-radix reconstruction~\cite{garner} starts at $X_0=0$
+and $P_0=1$. Given the next residue $r_t$, evaluate
+\begin{equation}
+ \begin{aligned}
+ d_t &= ((r_t-X_{t-1})P_{t-1}^{-1})\bmod p_t,\\
+ X_t &= X_{t-1}+d_tP_{t-1},\qquad P_t=P_{t-1}p_t .
+ \end{aligned}
+ \label{eq:garner}
+\end{equation}
+The inverse is taken modulo $p_t$ and exists by coprimality. Here $d_t$ is the
+least nonnegative residue. The update preserves earlier residues, gives
+$X_t\equiv r_t\pmod{p_t}$, and yields $0\le X_t<P_t$. The kernel
+stores the representative in base $2^{32}$ and decodes it as
+\begin{equation}
+ S_{ij}=\begin{cases}
+ X_q, & X_q\le\lfloor P_q/2\rfloor,\\
+ X_q-P_q, & X_q>\lfloor P_q/2\rfloor .
+ \end{cases}
+ \label{eq:signed-recovery}
+\end{equation}
+For even $P_q$, the strict bound in \eqref{eq:dot-bound} excludes the
+ambiguous midpoint $X_q=P_q/2$.
+
+If the table cannot certify a rectangle or the INT32 bound fails, a
+GPU kernel computes its outputs with wide integer accumulation. Long accumulators also appear in ExGEMM, where floating-point expansions feed an exact accumulator for reproducible matrix products~\cite{exgemm}. All
+binary64 products are multiples of $2^{-2148}$. Each has magnitude
+less than $2^{2048}$. Measured in units of this quantum, the separate
+positive and negative magnitudes $T_+$ and $T_-$ obey
+\begin{equation}
+ \max(T_+,T_-) < K\,2^{4196}<2^{4227},\quad K\le 2^{31}-1 .
+ \label{eq:fallback-bound}
+\end{equation}
+The kernel
+forms products from the decoded significands and accumulates by sign
+in two arrays of 133 unsigned 32-bit words each. Their 4256 bits
+suffice before the final exact subtraction. This bound covers the
+padded integer dimensions accepted by the implementation.
+
+Both paths return the sign and exact dyadic magnitude of the dot product.
+For a positive magnitude $x$, put $H=\lfloor\log_2 x\rfloor$.
+If $H>1023$, return infinity with the original sign. Otherwise the
+quantum $u$, retained integer $L$ and fractional remainder $\rho$ give the rounded magnitude
+in units of $u$ through
+\begin{equation}
+ \begin{aligned}
+ u&=2^{\max(H-52,-1074)},\quad L=\lfloor x/u\rfloor,\\
+ \rho&=x/u-L,\qquad
+ L'=L+\mathbf{1}_{\{\rho>1/2\ \lor\ (\rho=1/2\,\land\,L\ {\rm odd})\}} .
+ \end{aligned}
+ \label{eq:round-even}
+\end{equation}
+Here $\mathbf{1}$ is the indicator. At a midpoint the rule selects the even
+integer. In particular $x=2^{-1075}$ rounds to zero with the original sign.
+A carry from the subnormal range can produce the smallest normal.
+For $H=1023$ and $L'=2^{53}$, the carry produces signed infinity.
+Otherwise $L'u$ is representable and receives the original sign.

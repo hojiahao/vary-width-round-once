@@ -1,0 +1,42 @@
+{
+  "smol": {
+    "repo": "HuggingFaceTB/SmolLM2-135M",
+    "files": {
+      "config.json": {
+        "Sha256": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+        "Revision": "d2140c345fccb4fb762aee3f8fc0f2404dddc3ac",
+        "Size": 704
+      },
+      "tokenizer.json": {
+        "Sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+        "Revision": "f009844e30e874cdf3f43b3c0dd94c21b6a7c5e5",
+        "Size": 2104556
+      },
+      "model.safetensors": {
+        "Sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+        "Revision": "f009844e30e874cdf3f43b3c0dd94c21b6a7c5e5",
+        "Size": 269060552
+      }
+    }
+  },
+  "qwen": {
+    "repo": "Qwen/Qwen2.5-0.5B",
+    "files": {
+      "config.json": {
+        "Sha256": "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b",
+        "Revision": "0d261d89067a79d4c30040708fc0829015e1e1ba",
+        "Size": 681
+      },
+      "tokenizer.json": {
+        "Sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+        "Revision": "0d261d89067a79d4c30040708fc0829015e1e1ba",
+        "Size": 7031645
+      },
+      "model.safetensors": {
+        "Sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+        "Revision": "0d261d89067a79d4c30040708fc0829015e1e1ba",
+        "Size": 988097824
+      }
+    }
+  }
+}

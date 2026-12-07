@@ -41,7 +41,7 @@ def enclose(mat,x):
     rc=out.sparse_enclosure(len(x),ip(mat.indptr),ip(mat.indices),dp(mat.data),dp(x),dp(lo),dp(hi))
     assert rc==0
     return lo,hi
-def solve_verify(a,b,policy,case,save=False):
+def solve_verify(a,b,policy,case,save=False,reference=None):
     tic=clock()
     af=a.toarray(order='F'); bf=b.toarray(order='F')
     val,x=eigh(af,bf,driver='gvd',overwrite_a=True,overwrite_b=True,check_finite=False)
@@ -71,6 +71,16 @@ def solve_verify(a,b,policy,case,save=False):
              chosen1=pg,chosen2=pr,disjoint_gaps=disjoint,nearest_gap_lower_value=float(np.min(gaps)),
              max_radius=float(np.max(radii)),g_norm_bound=float(np.max(g)),lower_sha=sha(lo),upper_sha=sha(hi),
              product1_sha=sha(gproduct),product2_sha=sha(rproduct))
+    if reference is not None:
+        for name, values in (('product1',gproduct),('product2',rproduct),('lower',lo),('upper',hi)):
+            words=values.view(np.uint64)
+            if name not in reference:
+                reference[name]=words.copy()
+            differences=int(np.count_nonzero(words!=reference[name]))
+            row[name+'_compared']=words.size
+            row[name+'_differences']=differences
+            if differences:
+                raise RuntimeError(f'{case} policy {policy}: {differences} differing {name} outputs')
     if save:
         # For the large case scientific inputs and vectors fully determine all
         # matrix operands; store them plus endpoint arrays and selected raw entries.
@@ -84,7 +94,7 @@ def solve_verify(a,b,policy,case,save=False):
                 w.writerow((i,j,*[v[i,j].hex() for v in (alo,ahi,blo,bhi,rlo,rhi,gproduct,rproduct)]))
         (D/(case+'-operands.json')).write_text(json.dumps({k:sha(v) for k,v in (('x',x),('blo',blo),('rlo',rlo),('gproduct',gproduct),('rproduct',rproduct))},indent=2))
     return row
-def run(case,rounds):
+def run(case,rounds,mixed=False):
     a,b=[mmread(D/f'ELSES_MATRIX_{case}_{s}.mtx').tocsr() for s in 'AB']
     for z in (a,b):
         z.sort_indices()
@@ -92,13 +102,15 @@ def run(case,rounds):
         z.indptr=z.indptr.astype(np.int32)
         assert np.isfinite(z.data).all() and (z!=z.T).nnz==0
     rng=np.random.default_rng(81751)
-    methods={'uniform':0,'group8':8,'group32':32,'frozen':-1}
+    methods={'uniform':0,'group8':8,'group32':32}
+    methods.update({'auto-mixed':-2} if mixed else {'frozen':-1})
     gold=None; writer=None
+    reference={} if mixed else None
     with (D/(case+'-timings.csv')).open('w',newline='') as f:
         for rep in range(rounds+1):
             order=list(methods) if not rep else rng.permutation(list(methods))
             for seq,method in enumerate(order):
-                row=solve_verify(a,b,methods[method],case,save=gold is None)
+                row=solve_verify(a,b,methods[method],case,save=gold is None,reference=reference)
                 hashes=[row[k] for k in ('lower_sha','upper_sha','product1_sha','product2_sha')]
                 if gold is None: gold=hashes
                 assert hashes==gold
@@ -114,6 +126,7 @@ def run(case,rounds):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('case',choices=['PPE354','PPE3594']);ap.add_argument('--rounds',type=int,default=7)
+    ap.add_argument('--mixed',action='store_true',help='test the mixed-plan selector with the same three fixed controls')
     args=ap.parse_args()
     (D/'environment.json').write_text(json.dumps(dict(numpy=np.__version__,scipy=scipy.__version__,blas=threadpool_info()),indent=2))
-    run(args.case,args.rounds)
+    run(args.case,args.rounds,args.mixed)

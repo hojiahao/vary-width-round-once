@@ -1,0 +1,20 @@
+# Decode precision allocation under matched action counts
+
+Use the atomically published replay CSV shards from the four-action C++ evaluator. Install NumPy and SciPy. From this directory run
+
+~~~sh
+python3 evaluate.py /path/to/replay /path/to/policy-results --train-model smol
+python3 describe.py /path/to/policy-results
+~~~
+
+An action applies jointly to all query heads sharing a KV head at one sampled layer and decode position. Each document-position allocates actions across that model's three sampled layers. Each head contributes its squared pre-output-projection attention error against the FP32 reference, accumulated over value coordinates. Summing these errors gives the loss used by the selector and its oracle. Relative L2 in the summary is sqrt(total loss / total reference squared norm). These measurements condition on the original layer states and do not propagate selected actions through the model.
+
+The four-way budget uses nearly equal counts of base, key, query and both. The key-or-query budget uses nearly equal counts of key and query. When a group count does not divide evenly, assign successive slots cyclically starting at position modulo the number of permitted actions. All allocations face exactly the same counts at each position within the same budget, including equal logical K traffic and number of BF16 Q groups and heads. Random expectation averages squared loss over the uniform random permutation of those slots. The reported random relative L2 takes the square root after averaging squared loss. Query preparation, policy execution, value reads, scale side-information accesses and physical memory transactions are outside the K-only read accounting. The four nested routes require retention of the full fine historical K representation for subsequent queries.
+
+The constrained oracle minimizes joint group SSE over all assignments to those slots, using the outcome labels. The unrestricted oracle can use any mix of the four actions. Selected actions are written to selected_actions.csv. Standalone FP32, BF16, direct INT3/BF16-Q, and direct INT4/BF16-Q are fixed-width comparisons with their own measured logical costs. A single fixed nested action and the unrestricted oracle generally spend different budgets from the matched selectors.
+
+The layer-static and layer×KV-static selectors use calibration mean losses with the same slot assignment procedure. The causal ridge selector fits within-cell residuals in the four action losses relative to base. Its input features are the logarithms of group means of the per-query INT4 MSE, BF16 query norm, peak-to-RMS ratio and average historical key quantization scale. The last quantity can be maintained during append. Query feature formation and selector overhead require profiling before deployment. Features are centered per layer×KV cell and scaled globally. The ridge penalty is 1 and standardized test features are clipped to [-3,3]. During evaluation, the selector observes only the current layer, forecasts remaining layers with their calibration means, commits the current layer's assigned actions and carries its remaining slot counts forward. For transfer, the three sampled layers correspond by depth order and KV heads map by nearest normalized head index.
+
+The fitting set consists solely of calibration documents in the model chosen by --train-model. fit.json records calibration document names, model coefficients and replay digests. Test summaries aggregate held-out documents; calibration summaries serve as descriptive diagnostics. matched_gaps.csv gives paired document signs and the fractional reduction in SSE or relative L2 for each pair of selectors. unrestricted_oracle_counts.csv gives retrospective action frequencies overall and by layer. Decode positions within a document and heads within a model are correlated.
+
+A second invocation with the Qwen replay subtree, --train-model qwen and a separate output directory provides its within-model calibration control. That model uses its own two calibration documents, keeping the same four held-out documents as the transfer run.

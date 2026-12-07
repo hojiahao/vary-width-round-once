@@ -1,0 +1,152 @@
+% !TeX root = ../example_paper.tex
+\section{Storage, arithmetic and the exact output target}
+\label{sec:method}
+
+A plan chooses a persistent code for each operand block, the optional correction records to retain, and the arithmetic to apply when the block is read. We charge the retained input, codes, metadata and temporary workspace to the peak memory budget. For exact products, a plan may skip a correction when all values consistent with the available information round identically. Otherwise it must recover the missing information from a correction or an accessible exact operand. The measured GPU implementation stores exact INT8 residues and varies their number by output rectangle.
+
+Let $A$ and $B$ be finite binary64 matrices of sizes $M\times K$ and
+$K\times N$, with $M,N,K>0$. Write $\operatorname{RN}_{64}$ for one
+rounding to IEEE binary64, to nearest with ties to an even significand.
+Let $C_{ij}$ denote the output in row $i$ and column $j$ of the $M\times N$ result, and let $h$ index the $K$ terms in its dot product. We require
+\begin{equation}
+ C_{ij}=\operatorname{RN}_{64}\!\left(\sum_{h=1}^{K} A_{ih}B_{hj}\right).
+ \label{eq:product-target}
+\end{equation}
+All products and additions inside the parentheses are exact. For example, $1+2^{-53}$ lies halfway between $1$ and $1+2^{-52}$ and rounds to $1$. An exact
+zero returns $+0$. A negative nonzero sum that rounds to zero returns
+$-0$, and overflow returns the signed infinity.
+A uniform plan uses the widest row and column to set one channel
+count for the entire product. We group rows of $A$ and columns of
+$B$ independently and compute a sufficient channel count for each
+resulting rectangle of $C$. A group can contain vectors of different
+widths. Each vector keeps its own scale.
+
+\subsection{How many residue products suffice?}
+\label{sec:width-method}
+
+Consider two columns of an operand. Values of $2^{400}$ and $3\cdot2^{400}$
+occupy only two binary positions after removing their common scale.
+Values of $1$ and $2^{40}$ occupy a span of 41 positions. The latter
+column can require more work in its dot products even though its
+entries have smaller absolute values.
+
+For a nonzero row $i$ of $A$, let $e_i$ and $H_i$ be the lowest
+and highest bit positions occupied across the magnitudes of all
+entries. Write $w_i=H_i-e_i+1$. Define $f_j$ and $v_j$ analogously
+as the scale exponent and occupied width of column $j$ of $B$. An all-zero
+vector has scale exponent and width zero.
+
+\begin{lemma}[Lossless row and column scaling]\label{lem:feature-width}
+The scaled coefficients $a_{ih}=2^{-e_i}A_{ih}$ and
+$b_{hj}=2^{-f_j}B_{hj}$ are integers of magnitude at most
+$2^{w_i}-1$ and $2^{v_j}-1$, respectively.
+\end{lemma}
+
+In an Ozaki-II product, a \emph{channel} computes a matrix product
+modulo one small prime. Several channels identify the result over
+a larger integer range \citep{ozaki,mazumder}. Let $P_q$ be the product
+of the first $q$ moduli $p_1,\ldots,p_q$ in a fixed list of distinct primes. For a nonempty
+row group $I$ and column group $J$, set $a=\max_{i\in I} w_i$ and
+$b=\max_{j\in J}v_j$.
+
+\begin{theorem}[Local channel certificate]\label{thm:rectangle}
+For $a,b>0$, any $q$ satisfying
+\begin{equation}
+        P_q>2K(2^a-1)(2^b-1)
+        \label{eq:local-range}
+\end{equation}
+suffices to recover every exact scaled dot product in $I\times J$
+from its $q$ residues. Rounding each restored dyadic value once gives
+\eqref{eq:product-target} for every partition of the rows and columns.
+If $a=0$ or $b=0$, every result in the rectangle is $+0$.
+\end{theorem}
+
+Lemma~\ref{lem:feature-width} places the signed integer sum
+strictly between $-P_q/2$ and $P_q/2$, where its residues identify it
+uniquely. The bound holds even under complete cancellation.
+Proofs~\ref{prf:feature-width} and~\ref{prf:local-range} in
+Appendix~\ref{app:arithmetic} give the details and the exact fallback. We use the shortest
+prime prefix satisfying \eqref{eq:local-range}. The sums can occupy a smaller range if large coefficients occur at different inner indices or terms cancel. Table~\ref{tab:certificate-tightness} measures the surplus channels in both ordinary and cancellation-prone inputs.
+
+Figure~\ref{fig:local-channels} illustrates the difference when one
+row in four and one column in four has a wider bit span. Grouping
+reduces the channel count for fifteen out of sixteen output entries.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ICML2027-Fig01-Local-Channel-Counts.pdf}
+\caption{Device-independent channel counts from the bound for $K=256$.
+In each panel, area represents the fraction of output entries.
+Row and column widths are 53 or 117 bits, labeled at the margins.
+Numbers inside the rectangles give the shortest prefix of descending
+primes at most 251 satisfying \eqref{eq:local-range}. Only the
+intersection of wide rows and wide columns needs all 34 channels
+under this bound.}
+\label{fig:local-channels}
+\end{figure}
+
+\subsection{From a certificate to a GPU plan}
+\label{sec:gpu-plan}
+
+The uniform plan uses a single rectangle. For bin width $d$, a grouped plan assigns each vector of bit width $w$ to bucket $\lceil w/d\rceil$, rounding the quotient up to an integer. Pairs of occupied row and column buckets form the output rectangles. The
+certificate uses the largest \emph{observed} width in each bucket.
+A bucket containing only widths 9 and 13 thus uses 13 even when
+$d=8$. The uniform, fixed-8 and fixed-32 policies use the same
+rounding rule. The numbers 8 and 32 refer to the width of a
+bucket in bits. Every modular product uses INT8 inputs and the
+complete inner dimension $K$.
+
+A narrow bucket can save a residue channel while leaving most of a
+GPU tile empty. Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of the tile size $s$. Write $|I|$ and $|J|$ for the numbers of rows and columns in a rectangle,
+and let $q_{IJ}$ be the certified channel count, zero for an all-zero
+side. For a partition $\mathcal{P}$ whose rectangles all admit residue
+evaluation or zero fill, the padded integer GEMM work is
+\begin{equation}
+ W(\mathcal{P})=[K]_{32}
+     \sum_{I\times J\in\mathcal{P}}[|I|]_{16}[|J|]_{16}q_{IJ}.
+ \label{eq:gpu-plan-work}
+\end{equation}
+Let $U$ and $G$ denote the padded work in \eqref{eq:gpu-plan-work}
+for uniform execution and fixed-8 grouping, and let $R$ be the number
+of grouped rectangles. We consider grouping when $MNK\ge 64\times
+10^6$ and $R>1$. The selector compares plans only when the nonzero uniform product fits the prime basis and the INT32 bound~\eqref{eq:channel-safe}, and all group pairs admit residues or zero fill. Otherwise it keeps the uniform plan, which can use the exact fallback. We then choose grouping if
+\begin{equation}
+        U-G>0.06U+350\times10^6(R-1).
+        \label{eq:gpu-plan-choice}
+\end{equation}
+We fixed both coefficients on the A100 development inputs. The
+right-hand side is the margin of padded multiply-adds we require
+to pay for packing and additional launches. At execution time,
+the selector needs only the current input's widths and dimensions.
+
+\begin{algorithm}[t]
+\caption{Correctly rounded GPU matrix product}
+\label{alg:adaptive-gemm}
+\begin{algorithmic}[1]
+\REQUIRE Finite binary64 $A,B$ with $M,N,K>0$
+\STATE Scan input rows and columns for scales and widths.
+\STATE Start with one rectangle covering the output.
+\IF{grouping is eligible and \eqref{eq:gpu-plan-choice} holds}
+    \STATE Adopt the fixed-8 width buckets.
+\ENDIF
+\STATE Assign each nonzero rectangle the least safe $q_{IJ}$ satisfying \eqref{eq:local-range} and \eqref{eq:channel-safe}, or mark it for wide accumulation if none exists.
+\STATE Encode each group up to its largest assigned channel count.
+\FOR{each output rectangle $I\times J$}
+    \IF{either side has width zero}
+        \STATE Write $+0$ for every output in the rectangle.
+    \ELSIF{the rectangle has an assigned $q_{IJ}$}
+        \STATE Compute $q_{IJ}$ dense INT8 products.
+        \STATE Recover each signed sum and its dyadic scale.
+        \STATE Round once and scatter to original indices.
+    \ELSE
+        \STATE Accumulate exact products in wide integers.
+        \STATE Round once and scatter to original indices.
+    \ENDIF
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:adaptive-gemm} packs each group once for every
+channel that any of its partners requires in the unpanelled execution. A strided batched GEMM
+computes the integer sums for each residue rectangle. Each row or column retains its original scale as results are reconstructed
+and scattered.

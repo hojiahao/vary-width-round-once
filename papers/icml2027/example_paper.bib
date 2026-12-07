@@ -1,0 +1,399 @@
+@article{ozaki,
+ author={Katsuhisa Ozaki and Yuki Uchino and Toshiyuki Imamura},
+ title={{Ozaki Scheme II}: A {GEMM}-oriented emulation of floating-point matrix multiplication using an integer modular technique},
+ journal={The International Journal of High Performance Computing Applications},
+ year={2026}, note={OnlineFirst}, doi={10.1177/10943420261467787}}
+
+@misc{mazumder,
+ author={Pratyai Mazumder and Alexandru Calotoiu and Torsten Hoefler},
+ title={{FP64} Is All You Want, {INT8} Is All You Need, {FP4/6/8} Is All You Have},
+ year={2026}, howpublished={arXiv:2609.37693v1}, doi={10.48550/arXiv.2609.37693}}
+
+@misc{brower,
+ author={Cole Brower and Peter Caday and John Gunnels},
+ title={Providing Accuracy Guarantees for the Fixed-Point Emulation of Matrix Multiplication},
+ year={2026}, howpublished={arXiv:2611.19008}, doi={10.48550/arXiv.2611.19008}}
+
+@misc{carson,
+ author={Erin Carson and Yuxin Ma},
+ title={Adaptive accuracy-driven splitting in {Ozaki} matrix multiplication and application to block {LU} factorization},
+ year={2026}, howpublished={arXiv:2611.03158}, doi={10.48550/arXiv.2611.03158}}
+
+@article{garner, author={Harvey L. Garner}, title={The Residue Number System},
+ journal={IRE Transactions on Electronic Computers}, volume={EC-8}, number={2}, pages={140--147},
+ year={1959}, doi={10.1109/TEC.1959.5219515}}
+
+@article{ogita, author={Takeshi Ogita and Siegfried M. Rump and Shin'ichi Oishi},
+ title={Accurate Sum and Dot Product}, journal={SIAM Journal on Scientific Computing},
+ year={2005}, volume={26}, number={6}, pages={1955--1988}, doi={10.1137/030601818}}
+
+@inproceedings{emugemm, author={Denghui Lu and Alexander Maeder and Mathieu Luisier and Alexandros Nikolaos Ziogas},
+ title={{EmuGEMM}: Fused Tensor Core Kernels for Precision Emulation in Matrix Multiplication},
+ booktitle={{SC26}: International Conference for High Performance Computing, Networking, Storage and Analysis},
+ year={2026}, publisher={IEEE}, pages={1504--1524}, address = {Piscataway, NJ, USA},
+ url={https://sc26.supercomputing.org/proceedings/papers/paper_pages/pap887.html}}
+
+@article{ozaki2012eft,
+  author = {Katsuhisa Ozaki and Takeshi Ogita and Shin'ichi Oishi and Siegfried M. Rump},
+  title = {Error-free transformations of matrix multiplication by using fast routines of matrix multiplication and its applications},
+  journal = {Numerical Algorithms},
+  volume = {59}, number = {1}, pages = {95--118}, year = {2012},
+  doi = {10.1007/s11075-011-9478-1}
+}
+
+@inproceedings{mukunoki2020tensor,
+  author = {Daichi Mukunoki and Katsuhisa Ozaki and Takeshi Ogita and Toshiyuki Imamura},
+  title = {{DGEMM} Using Tensor Cores, and Its Accurate and Reproducible Versions},
+  booktitle = {High Performance Computing (ISC High Performance 2020)},
+  series = {Lecture Notes in Computer Science}, volume = {12151},
+  pages = {230--248}, publisher = {Springer}, year = {2020},
+  address = {Cham, Switzerland}, doi = {10.1007/978-3-030-50743-5_12}
+}
+
+@article{ootomo2024integer,
+  author = {Hiroyuki Ootomo and Katsuhisa Ozaki and Rio Yokota},
+  title = {{DGEMM} on integer matrix multiplication unit},
+  journal = {The International Journal of High Performance Computing Applications},
+  volume = {38}, number = {4}, pages = {297--313}, year = {2024},
+  doi = {10.1177/10943420241239588}
+}
+
+@article{abdelfattah2026integer,
+  author = {Ahmad Abdelfattah and Jack Dongarra and Massimiliano Fasi and Mantas Mikaitis and Fran{\c{c}}oise Tisseur},
+  title = {Analysis of Floating-Point Matrix Multiplication Computed via Integer Arithmetic},
+  journal = {SIAM Journal on Scientific Computing},
+  volume = {48}, number = {6}, pages = {A3398--A3426}, year = {2026},
+  doi = {10.1137/25M1768539}
+}
+
+@misc{uchino2026error,
+  author = {Yuki Uchino and Katsuhisa Ozaki and Toshiyuki Imamura},
+  title = {Error Analysis of Matrix Multiplication Emulation Using {Ozaki-II} Scheme},
+  howpublished = {arXiv:2602.02549}, year = {2026},
+  doi = {10.48550/arXiv.2602.02549}
+}
+
+@misc{kawakami2026scaling,
+  author = {Shota Kawakami and Daisuke Takahashi},
+  title = {Improved Scaling for Fast Mode of {Ozaki Scheme II}},
+  howpublished = {arXiv:2606.29129v2}, year = {2026},
+  doi = {10.48550/arXiv.2606.29129}
+}
+
+@inproceedings{schwarz2026adp,
+  author = {Angelika Schwarz and Anton Anders and Cole Brower and Harun Bayraktar and John Gunnels and Kate Clark and RuQing G. Xu and Samuel Rodriguez and Sebastien Cayrols and Pawe{\l} Tabaszewski and Victor Podlozhnyuk},
+  title = {Guaranteed {DGEMM} Accuracy While Using Reduced Precision Tensor Cores Through Extensions of the {Ozaki} Scheme},
+  booktitle = {Proceedings of the Supercomputing Asia and International Conference on High Performance Computing in Asia Pacific Region},
+  pages = {91--101}, publisher = {ACM}, year = {2026},
+  address = {New York, NY, USA}, doi = {10.1145/3773656.3773670}
+}
+
+@article{fasi2026width,
+  author = {Massimiliano Fasi and Theo Mary and Mantas Mikaitis},
+  title = {Sharper Bounds on the Required Fixed-Point Precision for Emulating Floating-Point Matrix Multiplication},
+  journal = {ACM Transactions on Mathematical Software},
+  year = {2026}, doi = {10.1145/3858628}
+}
+
+@inproceedings{johansson2019dot,
+  author = {Fredrik Johansson},
+  title = {Faster Arbitrary-Precision Dot Product and Matrix Multiplication},
+  booktitle = {2019 IEEE 26th Symposium on Computer Arithmetic (ARITH)},
+  publisher = {IEEE}, pages = {15--22}, year = {2019},
+  address = {Piscataway, NJ, USA}, doi = {10.1109/ARITH.2019.00012}
+}
+
+@misc{hayashi2026awe,
+  author = {Shun-ichiro Hayashi and Daichi Mukunoki and Tetsuya Hoshino and Takahiro Katagiri},
+  title = {{AWE}: Adaptive Weight Encoding for Exact Integer Matrix Products with Fewer {GEMMs} on {FP4} Tensor Cores},
+  howpublished = {arXiv:2609.24519}, year = {2026},
+  doi = {10.48550/arXiv.2609.24519}
+}
+
+@misc{neal-xsum,
+  author = {Radford M. Neal},
+  title = {Fast Exact Summation Using Small and Large Superaccumulators},
+  howpublished = {arXiv:1505.05571}, year = {2015},
+  doi = {10.48550/arXiv.1505.05571}, url = {https://arxiv.org/abs/1505.05571}
+}
+
+@article{collange-reduce,
+  author = {Caroline Collange and David Defour and Stef Graillat and Roman Iakymchuk},
+  title = {Numerical Reproducibility for the Parallel Reduction on Multi- and Many-Core Architectures},
+  journal = {Parallel Computing}, year = {2015}, volume = {49},
+  pages = {83--97}, doi = {10.1016/j.parco.2015.09.001}
+}
+
+@inproceedings{demmel-repro,
+  author = {James Demmel and Hong Diep Nguyen},
+  title = {Fast Reproducible Floating-Point Summation},
+  booktitle = {2013 IEEE 21st Symposium on Computer Arithmetic (ARITH)},
+  publisher = {IEEE}, year = {2013}, pages = {163--172}, address = {Piscataway, NJ, USA}, doi = {10.1109/ARITH.2013.9}
+}
+
+@article{ahrens-binned,
+  author = {Willow Ahrens and James Demmel and Hong Diep Nguyen},
+  title = {Algorithms for Efficient Reproducible Floating Point Summation},
+  journal = {ACM Transactions on Mathematical Software}, year = {2020},
+  volume = {46}, number = {3}, articleno = {22}, numpages = {49},
+  pages = {1--49}, doi = {10.1145/3389360}
+}
+
+@article{xblas,
+  author = {Xiaoye S. Li and James W. Demmel and David H. Bailey and Greg Henry and Yozo Hida and Jimmy Iskandar and William Kahan and Suh Y. Kang and Anil Kapur and Michael C. Martin and Brandon J. Thompson and Teresa Tung and Daniel J. Yoo},
+  title = {Design, Implementation and Testing of Extended and Mixed Precision {BLAS}},
+  journal = {ACM Transactions on Mathematical Software}, year = {2002},
+  volume = {28}, number = {2}, pages = {152--205}, doi = {10.1145/567806.567808}
+}
+
+@article{level3,
+  author = {Jack J. Dongarra and {Du Croz}, Jeremy and Sven Hammarling and Iain S. Duff},
+  title = {A Set of Level 3 Basic Linear Algebra Subprograms},
+  journal = {ACM Transactions on Mathematical Software},
+  year = {1990}, volume = {16}, number = {1}, pages = {1--17},
+  doi = {10.1145/77626.79170}
+}
+
+@article{gotogemm,
+  author = {Kazushige Goto and Robert A. van de Geijn},
+  title = {Anatomy of High-Performance Matrix Multiplication},
+  journal = {ACM Transactions on Mathematical Software},
+  year = {2008}, volume = {34}, number = {3}, articleno = {12}, numpages = {25}, pages = {1--25},
+  doi = {10.1145/1356052.1356053}
+}
+
+@inproceedings{batchedgemm,
+  author = {Ahmad Abdelfattah and Azzam Haidar and Stanimire Tomov and Jack Dongarra},
+  title = {Performance, Design, and Autotuning of Batched {GEMM} for {GPUs}},
+  booktitle = {High Performance Computing: 31st International Conference, ISC High Performance},
+  year = {2016}, pages = {21--38}, publisher = {Springer},
+  address = {Cham, Switzerland}, doi = {10.1007/978-3-319-41321-1_2}
+}
+
+@article{tsm2x,
+  author = {Cody Rivera and Jieyang Chen and Nan Xiong and Jing Zhang and Shuaiwen Leon Song and Dingwen Tao},
+  title = {{TSM2X}: High-Performance Tall-and-Skinny Matrix--Matrix Multiplication on {GPUs}},
+  journal = {Journal of Parallel and Distributed Computing},
+  year = {2021}, volume = {151}, pages = {70--85},
+  doi = {10.1016/j.jpdc.2021.02.013}
+}
+
+@article{suntensor,
+  author = {Wei Sun and Ang Li and Tong Geng and Sander Stuijk and Henk Corporaal},
+  title = {Dissecting Tensor Cores via Microbenchmarks: Latency, Throughput and Numeric Behaviors},
+  journal = {IEEE Transactions on Parallel and Distributed Systems},
+  year = {2023}, volume = {34}, number = {1}, pages = {246--261},
+  doi = {10.1109/TPDS.2022.3217824}
+}
+
+@article{roofline,
+  author = {Samuel Williams and Andrew Waterman and David Patterson},
+  title = {Roofline: An Insightful Visual Performance Model for Multicore Architectures},
+  journal = {Communications of the ACM}, year = {2009}, volume = {52}, number = {4}, pages = {65--76},
+  doi = {10.1145/1498765.1498785}
+}
+
+@misc{demmel2026grading,
+  author = {James Demmel and Greg Henry and Igor Kozachenko and Julien Langou and Xiaoye Sherry Li and Jason Riedy and Jackson Vanover},
+  title = {How to grade the accuracy of the {BLAS}},
+  howpublished = {arXiv:2609.12307}, year = {2026},
+  doi = {10.48550/arXiv.2609.12307}
+}
+
+@inproceedings{exgemm,
+  author = {Iakymchuk, Roman and Defour, David and Collange, Caroline and Graillat, Stef},
+  title = {Reproducible and Accurate Matrix Multiplication},
+  booktitle = {Scientific Computing, Computer Arithmetic, and Validated Numerics},
+  year = {2016},
+  pages = {126--137},
+  publisher = {Springer International Publishing},
+  address = {Cham, Switzerland}, doi = {10.1007/978-3-319-31769-4_11}
+}
+
+@article{brout22,
+  author = {Brout, Dillon and Scolnic, Dan and Popovic, Brodie and others},
+  title = {The {Pantheon+} Analysis: Cosmological Constraints},
+  journal = {The Astrophysical Journal},
+  year = {2022},
+  volume = {938},
+  number = {2},
+  pages = {110},
+  doi = {10.3847/1538-4357/ac8e04}
+}
+
+@article{fflas,
+  author = {Dumas, Jean-Guillaume and Giorgi, Pascal and Pernet, Cl{\'e}ment},
+  title = {Dense Linear Algebra over Word-Size Prime Fields: The {FFLAS} and {FFPACK} Packages},
+  journal = {ACM Transactions on Mathematical Software},
+  year = {2008}, articleno = {19}, numpages = {42},
+  volume = {35},
+  number = {3},
+  pages = {1--42},
+  doi = {10.1145/1391989.1391992}
+}
+
+@inproceedings{kalibera,
+  author = {Kalibera, Tomas and Jones, Richard},
+  title = {Rigorous benchmarking in reasonable time},
+  booktitle = {Proceedings of the 2013 International Symposium on Memory Management},
+  year = {2013},
+  pages = {63--74},
+  publisher = {ACM},
+  address = {New York, NY, USA}, doi = {10.1145/2464157.2464160}
+}
+
+@inproceedings{hoeflerbelli,
+  author = {Hoefler, Torsten and Belli, Roberto},
+  title = {Scientific Benchmarking of Parallel Computing Systems: Twelve Ways to Tell the Masses When Reporting Performance Results},
+  booktitle = {Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis (SC15)},
+  year = {2015},
+  pages = {1--12},
+  publisher = {ACM},
+  address = {New York, NY, USA}, doi = {10.1145/2807591.2807644}
+}
+
+@article{cosmosis,
+  author = {Zuntz, J. and Paterno, M. and Jennings, E. and Rudd, D. and Manzotti, A. and Dodelson, S. and Bridle, S. and Sehrish, S. and Kowalkowski, J.},
+  title = {{CosmoSIS}: Modular cosmological parameter estimation},
+  journal = {Astronomy and Computing},
+  year = {2015},
+  volume = {12},
+  pages = {45--59},
+  doi = {10.1016/j.ascom.2015.05.005}
+}
+
+@article{efronbootstrap,
+  author = {Bradley Efron},
+  title = {Bootstrap Methods: Another Look at the Jackknife},
+  journal = {The Annals of Statistics}, year = {1979}, volume = {7}, number = {1},
+  pages = {1--26}, doi = {10.1214/aos/1176344552}
+}
+
+@article{hoshi-verification,
+  author = {Takeo Hoshi and Takeshi Ogita and Katsuhisa Ozaki and Takeshi Terao},
+  title = {An a posteriori verification method for generalized real-symmetric eigenvalue problems in large-scale electronic state calculations},
+  journal = {Journal of Computational and Applied Mathematics},
+  volume = {376}, pages = {112830}, year = {2020},
+  doi = {10.1016/j.cam.2020.112830}
+}
+
+@article{rabitq,
+  author = {Gao, Jianyang and Long, Cheng},
+  title = {{RaBitQ}: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search},
+  journal = {Proceedings of the ACM on Management of Data}, year = {2024},
+  volume = {2}, number = {3}, articleno = {167}, numpages = {27},
+  pages = {1--27}, doi = {10.1145/3654970}
+}
+
+@inproceedings{turboquant,
+  author = {Zandieh, Amir and Daliri, Majid and Hadian, Majid and Mirrokni, Vahab},
+  title = {{TurboQuant}: Online Vector Quantization with Near-optimal Distortion Rate},
+  booktitle = {International Conference on Learning Representations}, year = {2026},
+  pages = {56418--56439},
+  url = {https://proceedings.iclr.cc/paper_files/paper/2026/file/5c802ef38ab6e366c2ea06eee554c088-Paper-Conference.pdf}
+}
+
+@article{rump-faith,
+  author = {Siegfried M. Rump and Takeshi Ogita and Shin'ichi Oishi},
+  title = {Accurate Floating-Point Summation Part {I}: Faithful Rounding},
+  journal = {SIAM Journal on Scientific Computing}, year = {2008},
+  volume = {31}, number = {1}, pages = {189--224}, doi = {10.1137/050645671}
+}
+
+@article{rump-nearest,
+  author = {Siegfried M. Rump and Takeshi Ogita and Shin'ichi Oishi},
+  title = {Accurate Floating-Point Summation Part {II}: Sign, {$K$}-Fold Faithful and Rounding to Nearest},
+  journal = {SIAM Journal on Scientific Computing}, year = {2009},
+  volume = {31}, number = {2}, pages = {1269--1302}, doi = {10.1137/07068816X}
+}
+
+@inproceedings{boldo-fixed,
+  author = {Sylvie Boldo and Diane Gallois-Wong and Thibault Hilaire},
+  title = {A Correctly-Rounded Fixed-Point-Arithmetic Dot-Product Algorithm},
+  booktitle = {2020 IEEE 27th Symposium on Computer Arithmetic (ARITH)},
+  publisher = {IEEE}, year = {2020}, pages = {9--16}, address = {Piscataway, NJ, USA}, doi = {10.1109/ARITH48897.2020.00011}
+}
+
+@article{zhu-hybrid,
+  author = {Yong-Kang Zhu and Wayne B. Hayes},
+  title = {Correct Rounding and a Hybrid Approach to Exact Floating-Point Summation},
+  journal = {SIAM Journal on Scientific Computing}, year = {2009},
+  volume = {31}, number = {4}, pages = {2981--3001}, doi = {10.1137/070710020}
+}
+
+@article{kulisch-exact,
+  author = {Ulrich Kulisch and Van Snyder},
+  title = {The Exact Dot Product as Basic Tool for Long Interval Arithmetic},
+  journal = {Computing}, year = {2011}, volume = {91}, number = {3},
+  pages = {307--313}, doi = {10.1007/s00607-010-0127-7}
+}
+
+@inproceedings{smallbatched,
+  author = {Ahmad Abdelfattah and Stanimire Tomov and Jack Dongarra},
+  title = {Fast Batched Matrix Multiplication for Small Sizes Using Half-Precision Arithmetic on {GPUs}},
+  booktitle = {2019 IEEE International Parallel and Distributed Processing Symposium (IPDPS)},
+  year = {2019}, pages = {111--122}, publisher = {IEEE},
+  address = {Piscataway, NJ, USA}, doi = {10.1109/IPDPS.2019.00022}
+}
+
+@inproceedings{volkovgpu,
+  author = {Vasily Volkov and James W. Demmel},
+  title = {Benchmarking {GPUs} to Tune Dense Linear Algebra},
+  booktitle = {Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis},
+  year = {2008}, pages = {1--11}, publisher = {IEEE},
+  address = {Piscataway, NJ, USA}, doi = {10.1109/SC.2008.5214359}
+}
+
+@article{highammary,
+  author = {Higham, Nicholas J. and Mary, Theo},
+  title = {Mixed precision algorithms in numerical linear algebra},
+  journal = {Acta Numerica},
+  year = {2022},
+  volume = {31},
+  pages = {347--414},
+  doi = {10.1017/S0962492922000022}
+}
+
+@article{abdelfattah2021survey,
+  author = {Ahmad Abdelfattah and Hartwig Anzt and Erik G. Boman and Erin Carson and Terry Cojean and Jack Dongarra and Alyson Fox and Mark Gates and Nicholas J. Higham and Xiaoye S. Li and Jennifer Loe and Piotr Luszczek and Srikara Pranesh and Siva Rajamanickam and Tobias Ribizel and Barry F. Smith and Kasia Swirydowicz and Stephen Thomas and Stanimire Tomov and Yaohung M. Tsai and Ulrike Meier Yang},
+  title = {A survey of numerical linear algebra methods utilizing mixed-precision arithmetic},
+  journal = {The International Journal of High Performance Computing Applications},
+  volume = {35}, number = {4}, pages = {344--369}, year = {2021},
+  doi = {10.1177/10943420211003313}
+}
+
+@article{blanchard-blockfma,
+ author={Pierre Blanchard and Nicholas J. Higham and Florent Lopez and Theo Mary and Srikara Pranesh},
+ title={Mixed Precision Block Fused Multiply-Add: Error Analysis and Application to {GPU} Tensor Cores},
+ journal={SIAM Journal on Scientific Computing}, volume={42}, number={3},
+ year={2020}, pages={C124--C141}, doi={10.1137/19M1289546}}
+
+@article{fasi-multiword,
+ author={Massimiliano Fasi and Nicholas J. Higham and Florent Lopez and Theo Mary and Mantas Mikaitis},
+ title={Matrix Multiplication in Multiword Arithmetic: Error Analysis and Application to {GPU} Tensor Cores},
+ journal={SIAM Journal on Scientific Computing}, volume={45}, number={1},
+ year={2023}, pages={C1--C19}, doi={10.1137/21M1465032}}
+
+@article{fasi-tensor,
+ author={Massimiliano Fasi and Nicholas J. Higham and Mantas Mikaitis and Srikara Pranesh},
+ title={Numerical Behavior of {NVIDIA} Tensor Cores},
+ journal={PeerJ Computer Science}, volume={7}, pages={e330}, year={2021},
+ doi={10.7717/peerj-cs.330}}
+
+@article{ootomo-sgemm,
+ author={Hiroyuki Ootomo and Rio Yokota},
+ title={Recovering Single Precision Accuracy from Tensor Cores While Surpassing the {FP32} Theoretical Peak Performance},
+ journal={The International Journal of High Performance Computing Applications}, volume={36},
+ number={4}, pages={475--491}, year={2022}, doi={10.1177/10943420221090256}}
+
+@inproceedings{mixpert,
+ author={Zejia Lin and Aoyuan Sun and Xianwei Zhang and Yutong Lu},
+ title={{MixPert}: Optimizing Mixed-Precision Floating-Point Emulation on {GPU} Integer Tensor Cores},
+ booktitle={Proceedings of the 25th ACM SIGPLAN/SIGBED International Conference on Languages, Compilers, and Tools for Embedded Systems},
+ publisher={ACM}, year={2024}, pages={34--45}, doi={10.1145/3652032.3657567}}
+
+@article{mpfr-round,
+ author={Laurent Fousse and Guillaume Hanrot and Vincent Lef\`{e}vre and Patrick P\'{e}lissier and Paul Zimmermann},
+ title={{MPFR}: A Multiple-Precision Binary Floating-Point Library with Correct Rounding},
+ journal={ACM Transactions on Mathematical Software}, volume={33}, number={2},
+ pages={13}, year={2007}, doi={10.1145/1236463.1236468}}

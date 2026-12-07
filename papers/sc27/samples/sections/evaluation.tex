@@ -1,0 +1,203 @@
+% !TeX root = ../sigconf.tex
+\section{Experimental evaluation}
+\label{sec:evaluation}
+
+\subsection{Inputs and timing protocol}
+\label{subsec:inputs}
+
+Our 80\,GB A100 SXM4 ran with unlocked clocks under CUDA 12.8. H100 NVL, H200, B200, B300 and RTX PRO 6000 Blackwell Server Edition used CUDA 13.2. All six ran 51 held-out inputs, with two RTX processes on one allocation. Each of three families (standard normal, row-scaled normal, few wide indices) comprised seven shapes with two seeds and three additional shapes, including $(M,N,K)=(1537,777,997)$ (output rows, output columns, inner dimension). Large squares were development inputs. H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and six digits products. H200 and RTX ran the three learning applications. H100 NVL, B200 and RTX ran the polymer eigenproblems.\codexcitation
+
+Each timed product rescanned resident operands, planned, permuted, encoded, multiplied, reconstructed, scattered and synchronized. Workspace was reusable. We warmed each method and randomized its order within rounds. Product times exclude uploads, output initialization and reference checks. Solver times include transfers. Totals sum per-input medians. We bootstrap paired rounds within inputs~\cite{efronbootstrap} to distinguish timing variability from workload composition~\cite{kalibera,hoeflerbelli}.
+The C++17/CUDA source, reference tests and benchmarks are in \url{https://github.com/hojiahao/vary-width-round-once}.
+% For double-blind submission, comment out the repository sentence above.
+
+
+\subsection{When width grouping pays}
+\label{subsec:grouping}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/SC27-Fig02-Selector-Runtime-by-Input-Double-Column.pdf}
+\caption{A100 selector time divided by uniform time (top) or fixed 32-bit time (bottom), using per-input medians over 11 paired rounds. Each column sorts 17 inputs by the top-row ratio. Ratios below one favor the selector. Vertical scales differ.}
+\label{fig:selector-runtime-by-input}
+\paperdescription{Across 51 inputs, the largest gains over uniform execution occur with a few wide rows and columns. In that same family fixed 32-bit bins recover essentially the same runtime as automatic selection.}
+\end{figure*}
+
+
+\begin{table*}[t]
+\centering
+\caption{A100 product times, summed over per-input medians of 11 paired rounds for rectangles and replays and seven for squares. The selector chooses uniform or 8-bit grouping. The indented row is a subset of the first.}
+\label{tab:fourway}
+\normalsize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& & \multicolumn{4}{c}{Aggregate time (ms)} & Time ratio \\
+\cmidrule(lr){3-6}
+Workload & Inputs & Uniform & 8-bit bins & 32-bit bins & Selector &
+32-bit / selector \\
+\midrule
+Rectangular products & 51 & 284.050 & 247.385 & \textbf{238.004} & \textbf{236.816} & 1.005 \\
+\quad Of these, few wide indices & 17 & 117.806 & 72.760 & 72.761 & 72.756 & 1.000 \\
+Cholesky replay      & 23 &   5.013 &   9.429 &   6.963 &   5.011 & 1.390 \\
+Inverse replay       & 31 &  10.123 &  15.190 &  11.947 &  10.262 & 1.164 \\
+Order-8192 squares   &  2 & 287.569 & 269.913 & 289.598 & 269.414 & 1.075 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+Grouping gave a $1.62\times$ speedup on the 17 inputs with few wide indices (Table~\ref{tab:fourway}). The selector gained $1.009\times$ and $1.017\times$ over uniform on standard and row-scaled normals. It beat 32-bit bins on 30 of 51 inputs (\figref{fig:selector-runtime-by-input}), saving 0.499\% overall (95\% paired interval 0.488--0.524\%, 10,000 draws). Omitting single shapes gave $-0.327$\% to $1.109$\% (\figref{fig:shape-sensitivity}). In a separate run, per-input minima totaled 233.417\,ms among uniform and 4-, 8-, 16- and 32-bit bins, versus 235.160\,ms among uniform and 8-bit bins.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig03-Shape-Sensitivity-Single-Column.pdf}
+\caption{A100 time saved over fixed 32-bit bins after omitting each shape $(M,N,K)$ in turn. Each estimate uses the sum of the remaining per-input medians.}
+\label{fig:shape-sensitivity}
+\Description{The full sample saves 0.499 percent. Omitting the 1024 by 1024 by 8192 shape favors fixed bins by 0.327 percent. Omitting the 4096 by 4096 by 256 shape favors the selector by 1.109 percent.}
+\end{figure}
+
+\paragraph{Reusing a plan on inputs of the same shape.}
+The Automatically Tuned Linear Algebra Software (ATLAS) library tunes kernels for a target machine~\cite{whaleyatlas}. We profiled five plans on one seed and tested on the other, then reversed the seeds (Table~\ref{tab:transfer}). For each of seven shapes, training minimized the sum of medians across three families or the median for the matching family. Test medians cover nine calls and exclude profiling.
+
+\begin{table}[t]
+\centering
+\caption{A100 plan transfer across two seeds for seven shapes. Times sum per-input medians (ms) for 21 inputs per test set. The last row selects among five plans in hindsight.}
+\label{tab:transfer}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Plan & Seed set 1 & Seed set 2 & Both \\
+\midrule
+Uniform & 129.414 & 129.451 & 258.864 \\
+Fixed 32-bit bins & 107.667 & 107.685 & 215.353 \\
+Train on matching shape & 107.494 & 107.536 & 215.031 \\
+Train on shape and family & 106.782 & 106.080 & 212.862 \\
+Fastest per test input & 105.684 & 105.782 & 211.466 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Family information saved 1.01\% over shape alone and placed 38 of 42 choices within 1\% of the fastest. Per-input hindsight saved 1.80\% over fixed 32-bit bins.
+
+In a separate uniform-versus-8-bit run, the corresponding totals for uniform, grouping, selection and hindsight were 284.259, 247.552, 237.054 and 235.415\,ms. The worst selector overhead was 4.54\%. Table~\ref{tab:selector-ablation} separates the margin and rectangle penalties. Resampling 11 paired rounds per input gave a 95\% interval of $[1.1989,1.1992]$ for uniform time divided by selector time.
+
+\begin{table}[t]
+\centering
+\caption{Replaying 51 A100 decisions. A hit selects the faster of two timed plans. Excess time compares the sum of selected medians with the per-input fastest choices (235.415\,ms). Replay excludes decision time.}
+\label{tab:selector-ablation}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Decision rule & Hits / 51 & Excess time \\
+\midrule
+Full rule & 48 & 0.18\% \\
+Remove tile padding & 40 & 3.03\% \\
+Remove group-pair penalty & 46 & 0.65\% \\
+Remove 6\% margin & 35 & 4.11\% \\
+Remove size threshold & 48 & 0.18\% \\
+Use raw savings alone & 24 & 5.16\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The Cholesky and inverse replays used the same \href{https://github.com/PantheonPlusSH0ES/DataRelease/tree/7fc680548d1ea9fe6ee983a89d8b5635bb5784a8}{Pantheon+ covariance}~\cite{brout22} and followed the collaboration's \href{https://github.com/PantheonPlusSH0ES/DataRelease/blob/c447f0fea703fcd0fff57de5000947b5ca81286b/Pantheon\%2B_Data/5_COSMOLOGY/cosmosis_likelihoods/Pantheon\%2B_only_cosmosis_likelihood.py}{likelihood module} for the CosmoSIS framework~\cite{cosmosis}. Uniform execution beat 8-bit grouping on all 23 nonempty Cholesky and 31 captured double-precision matrix multiplications (DGEMMs) from the inverse stage, which covered 97.78\% of that stage's DGEMM multiply-adds. The selector chose uniform throughout, adding 1.37\% on the inverse replay. Timings cover the product after applying the recorded transposes. The recorded scalars $\alpha$ and $\beta$ and destination matrix $C$ enter only in the untimed update $C\leftarrow\alpha AB+\beta C$. The remaining LAPACK (Linear Algebra Package) operations also ran outside the timed interval.
+
+On the ETH row-scaled normal distribution~\cite{mazumder}, 8-bit grouping gave median paired speedups over uniform of $1.040\times$, $1.097\times$ and $1.050\times$ at orders 8192, 16384 and 32768 (seed 20261203, nine, nine and four pairs). At order 32768 both methods re-encoded $4096\times4096$ output panels with full inner dimension. At order 8192 grouping saved 9.94\% of logical channel multiply-adds, versus 13.66\% for per-output modulus selection under the same bound. For a $4096\times4096\times256$ product with few wide indices, grouping cut reconstruction and scatter from 10.131 to 3.736\,ms. For $1024\times1024\times8192$ standard normals it raised INT8 GEMM time from 0.918 to 1.798\,ms (\figref{fig:profiled-stages}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig04-Profiled-Stage-Times-Single-Column.pdf}
+\caption{A100 stage times for a few wide indices ($4096\times4096\times256$, left) and standard normals ($1024\times1024\times8192$, right). Dimensions are output rows by output columns by inner dimension. CRT denotes Chinese remainder reconstruction. Points are medians of five profiled rounds. Total wall time is measured separately.}
+\label{fig:profiled-stages}
+\Description{For the few-wide-index input, grouping cuts reconstruction and scatter from 10.13 to 3.74 milliseconds. For the standard-normal input, grouping raises GEMM time from 0.92 to 1.80 milliseconds.}
+\end{figure}
+
+\subsection{Output bits and external implementations}
+\label{subsec:output}
+
+The two exhaustively checked matrices repeated row and column patterns across indices and panel boundaries. We tested regular output and $128\times128$ panels (Table~\ref{tab:correctness-coverage}). The $97\times67\times33$ case contained 1,775 exact ties, 1,529 subnormal results, 220 nonzero sums rounding to signed zero and 770 overflows.
+
+\input{\paperdir sections/table-correctness}
+
+Demmel et al.~\cite{demmel2026grading} distinguish matrix-product accuracy grades. We compare against exact dot products rounded once. On the first row-scaled square of order 8192, GEMMul8 3.5.7 (\href{https://github.com/RIKEN-RCCS/GEMMul8/tree/d8d390125964c7f1c60d5f1e0e5d9656e5614852}{revision d8d3901}, 20 moduli) took 61.13\,ms in fast mode and 64.81\,ms in accurate mode. Both matched 1024 prespecified reference dots. The full comparison against our lossless output found 906 and 1710 differences among 67,108,864 entries, respectively. At order 32768 they differed at 27,806 and 56,672 of 1,073,741,824. An independent CPU integer calculation confirmed our result at all 77,761 distinct disputed entries across seven large products. Both modes matched all 21,162,712 coordinates on the 54 Pantheon+ products. These timings used identical inputs on separate same-model A100s. In one process on the order-8192 input, uniform, 8-bit and cuOzBLAS NearSum took 160.42, 154.55 and 1693.35\,ms (\href{https://www.r-ccs.riken.jp/labs/lpnctrt/projects/ozblas/}{NearSum 1.5 alpha 02}, 8\,GiB workspace, tail-block correction).
+
+Across 51 rectangles in one process (five rounds, same 8\,GiB workspace), uniform, 8-bit and NearSum totaled 285.92, 248.49 and 998.25\,ms. Each matched all 512 reference positions per input. Eight-bit grouping gained a median $5.73\times$ over NearSum with few wide indices. NearSum won on four of 17 inputs in each Gaussian family (\figref{fig:external-baselines}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig05-External-Baselines-Single-Column.pdf}
+\caption{A100 speedups relative to cuOzBLAS NearSum. Each input contributes
+one ratio of median NearSum time to median method time over five paired
+rounds. Each family contains 17 inputs. Values above one favor the indicated
+method.}
+\label{fig:external-baselines}
+\Description{Against NearSum, the medians for uniform execution and for fixed 8-bit grouping are 3.61 and 5.73 times for a few wide indices, 2.92 and 2.39 times for row-scaled inputs, and 2.86 and 2.61 times for standard normals.}
+\end{figure}
+
+\input{\paperdir sections/b300-transfer}
+\input{\paperdir sections/width-study}
+
+\subsection{Verified linear solves}
+\label{subsec:verified}
+
+We solved systems with right-hand side $e_1=(1,0,\ldots,0)^{\mathsf T}$, the first coordinate vector, using the original binned Pantheon covariance~\cite{pantheon18} and three Harwell--Boeing BCSSTK matrices~\cite{duffhb}. \href{https://www2.math.uni-wuppertal.de/wrswt/xsc/cxsc_new.html}{C-XSC 2.5.4 LinSolve} certifies its approximate inverse $R$ by rounding each entry of the exact inverse residual down and up as in \eqref{eq:directed-certificate}. We replaced that loop with GPU code. Paired timings after warmup cover entry to LinSolve through return of the enclosure, including inversion, refinement, conversion, transfers, GPU setup and final verification. The CPU baseline is single-threaded.
+
+\begin{table}[t]
+\centering
+\caption{C-XSC solves with single-thread CPU or A100-assisted certificate construction on the same host. Times are medians. Bold entries give median paired speedups for the complete solve. Both paths returned identical interval endpoints.}
+\label{tab:solver}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& & \multicolumn{3}{c@{}}{BCSSTK} \\
+\cmidrule(l){3-5}
+Matrix & Pantheon & 02 & 06 & 10 \\
+\midrule
+Order        & 40 & 66 & 420 & 1086 \\
+Paired runs  &  9 &  9 &   9 &    3 \\
+\midrule
+\multicolumn{5}{@{}l}{Complete solve} \\
+CPU (ms)     & 10.73 & 37.06 & 1513.15 & 11073.10 \\
+GPU-assisted (ms) & 6.81 & 20.87 & 967.81 & 5067.31 \\
+Speedup & $\mathbf{1.57}\times$ & $\mathbf{1.78}\times$ &
+          $\mathbf{1.56}\times$ & $\mathbf{2.19}\times$ \\
+\midrule
+\multicolumn{5}{@{}l}{Certificate construction} \\
+CPU (ms)     & 4.70 & 17.22 & 544.66 & 6036.11 \\
+GPU (ms)     & 0.79 &  0.93 &   4.26 &   29.09 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:solver} measures the gain from moving certificate construction off a single CPU thread. In a separate grouping comparison the selector chose uniform in all nine runs at order 420 and all three at order 1086. At order 420, uniform, grouped and selected certificate medians were 4.34, 7.03 and 4.37\,ms. At order 1086 the complete solves took 5058.51, 5070.34 and 5060.70\,ms. Fresh-process GPU calls took 202 and 228\,ms at orders 40 and 66, exceeding CPU time.
+
+Independent rational arithmetic matched all 182,356 intervals on the three smaller matrices. Subtracting the rounded dot product from one missed the tight enclosure at all 526 diagonal positions and erased 38 nonzero residuals. An order-1701 Pantheon+ certificate-only replay matched both endpoints at all 2,893,401 entries.
+
+\subsection{Verifying an electronic eigenspectrum}
+\label{subsec:eigenspectra}
+We solved two generalized eigenproblems, PPE354 and PPE3594, from the ELSES polymer collection used by Hoshi et al.~\cite{hoshi2020spectrum}. On each pair of in-memory binary64 Hamiltonian and overlap matrices, a four-thread LAPACK solve supplied approximate eigenpairs. Our verifier used outward-rounded sparse arithmetic and two correctly rounded dense GPU products to bound the orthogonality error and residual. A separation test certified one eigenvalue per interval. Timing through the final test included transfers. All four plans returned bitwise-identical interval endpoints on every run. Independent rational checks covered 228 coordinates of each dense product on each problem.
+
+\begin{table}[t]
+\centering
+\caption{Time saved by fixed 32-bit bins in the CPU eigensolve and GPU verification. PPE354 and PPE3594 have orders 354 and 3594. Median differences (uniform minus fixed) and 95\% bootstrap intervals use seven paired rounds per host and problem.}
+\label{tab:eigenspectra}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Host GPU & PPE354 (ms) & PPE3594 (s) \\
+\midrule
+H100 NVL & $-0.294$ & $2.580$ \\
+\quad 95\% interval & $[-0.353,-0.203]$ & $[2.555,2.653]$ \\
+B200 & $-0.348$ & $0.712$ \\
+\quad 95\% interval & $[-0.415,-0.238]$ & $[0.704,0.715]$ \\
+RTX PRO 6000 & $-0.367$ & $2.311$ \\
+\quad 95\% interval & $[-0.552,0.215]$ & $[1.805,2.753]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+On PPE3594, fixed 32-bit bins left 315,356 orthogonality entries and 314,336 residual entries in wide accumulation out of 12,916,836 per product (Table~\ref{tab:eigenspectra}). The original rule sent every entry to that path. A revised rule prices wide accumulation per rectangle and selected 32-bit bins for both products. On A100, median solve and verification time fell from 10.716 to 5.890\,s with identical product and endpoint bits.
+
+We froze the rule and tested a certified linear solve on the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness matrix}. The revised rule beat uniform execution in four of seven pairs. In a fresh process, it won 27 of 31 pairs and saved a median 1.61\,ms (0.70\%). Exact integer arithmetic verified all 3,261,636 product entries. Splitting the inner dimension into 16 segments increased median GPU call time relative to the revised rule on all 14 tested products.
+\input{\paperdir sections/kernel-audit}
+
+\input{\paperdir sections/certificate-audit}
+\input{\paperdir sections/independent-gp}

@@ -1,0 +1,73 @@
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{blue}{HTML}{006CA2}
+\definecolor{slate}{HTML}{667984}
+\definecolor{grid}{HTML}{D3DBDE}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+
+\useasboundingbox (0,0) rectangle (234.0,148);
+\node[anchor=west] at (2.000,140.000) {\textbf{Reduction relative to uniform execution (\%)}};
+\node[] at (65.000,120.000) {\textbf{(a)}\quad $1024^2,\ K=8192$};
+\draw[slate,line width=.5bp] (19.000,36.000) -- (111.000,36.000);
+\node[anchor=east] at (16.000,36.000) {0};
+\draw[grid,line width=.35bp] (19.000,60.667) -- (111.000,60.667);
+\node[anchor=east] at (16.000,60.667) {20};
+\draw[grid,line width=.35bp] (19.000,85.333) -- (111.000,85.333);
+\node[anchor=east] at (16.000,85.333) {40};
+\draw[grid,line width=.35bp] (19.000,110.000) -- (111.000,110.000);
+\node[anchor=east] at (16.000,110.000) {60};
+\node[] at (33.000,28.000) {$1/64$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (27.600,76.605) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (31.200,76.649) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (34.800,76.596) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (38.400,76.559) circle[radius=1.55bp];
+\node[] at (66.000,28.000) {$1/16$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (60.600,76.378) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (64.200,76.280) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (67.800,76.301) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (71.400,76.270) circle[radius=1.55bp];
+\node[] at (99.000,28.000) {$1/4$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (93.600,71.180) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (97.200,71.270) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (100.800,71.115) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (104.400,71.156) circle[radius=1.55bp];
+\draw[ink,densely dashed,line width=.55bp] (33.000,101.960) -- (66.000,98.974);
+\draw[ink,densely dashed,line width=.55bp] (66.000,98.974) -- (99.000,86.875);
+\draw[draw=ink,fill=white,line width=.7bp] (33.000,104.560) -- (35.600,101.960) -- (33.000,99.360) -- (30.400,101.960) -- cycle;
+\draw[draw=ink,fill=white,line width=.7bp] (66.000,101.574) -- (68.600,98.974) -- (66.000,96.374) -- (63.400,98.974) -- cycle;
+\draw[draw=ink,fill=white,line width=.7bp] (99.000,89.475) -- (101.600,86.875) -- (99.000,84.275) -- (96.400,86.875) -- cycle;
+\node[] at (176.000,120.000) {\textbf{(b)}\quad $4096^2,\ K=256$};
+\draw[slate,line width=.5bp] (130.000,36.000) -- (222.000,36.000);
+\draw[grid,line width=.35bp] (130.000,60.667) -- (222.000,60.667);
+\draw[grid,line width=.35bp] (130.000,85.333) -- (222.000,85.333);
+\draw[grid,line width=.35bp] (130.000,110.000) -- (222.000,110.000);
+\node[] at (144.000,28.000) {$1/64$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (138.600,108.602) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (142.200,108.620) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (145.800,108.629) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (149.400,108.617) circle[radius=1.55bp];
+\node[] at (177.000,28.000) {$1/16$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (171.600,106.335) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (175.200,106.290) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (178.800,106.331) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (182.400,106.279) circle[radius=1.55bp];
+\node[] at (210.000,28.000) {$1/4$};
+\path[draw=blue,fill=blue!70,line width=.4bp] (204.600,93.339) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (208.200,93.314) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (211.800,93.363) circle[radius=1.55bp];
+\path[draw=blue,fill=blue!70,line width=.4bp] (215.400,93.315) circle[radius=1.55bp];
+\draw[ink,densely dashed,line width=.55bp] (144.000,103.900) -- (177.000,100.827);
+\draw[ink,densely dashed,line width=.55bp] (177.000,100.827) -- (210.000,88.371);
+\draw[draw=ink,fill=white,line width=.7bp] (144.000,106.500) -- (146.600,103.900) -- (144.000,101.300) -- (141.400,103.900) -- cycle;
+\draw[draw=ink,fill=white,line width=.7bp] (177.000,103.427) -- (179.600,100.827) -- (177.000,98.227) -- (174.400,100.827) -- cycle;
+\draw[draw=ink,fill=white,line width=.7bp] (210.000,90.971) -- (212.600,88.371) -- (210.000,85.771) -- (207.400,88.371) -- cycle;
+\node[] at (117.000,15.000) {Fraction of wide rows and columns};
+\draw[draw=ink,fill=white,line width=.7bp] (33.000,6.600) -- (35.600,4.000) -- (33.000,1.400) -- (30.400,4.000) -- cycle;
+\node[anchor=west] at (39.000,4.000) {Channel work};
+\path[draw=blue,fill=blue!70,line width=.4bp] (124.000,4.000) circle[radius=1.65bp];
+\node[anchor=west] at (130.000,4.000) {B300 wall time};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,62 @@
+% !TeX root = ../example_paper.tex
+\subsection{How does plan selection transfer across GPUs?}
+\label{sec:device-transfer}
+
+We ran the A100-calibrated rule on the same 51 inputs on A100, H100 NVL, H200,
+B200, B300 and RTX PRO 6000 Blackwell Server Edition. SHA-256 matched the operand
+and reference files across runs. All four policies matched all 26,112
+sampled entries in every round on each GPU. We used CUDA 12.8 on A100
+and 13.2 on the other five GPUs. The H100 NVL played no part in calibrating the rule.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ICML2027-Fig05-Six-GPU-Selector-Transfer.pdf}
+\caption{Time saved by the frozen selector relative to fixed 32-bit bins.
+Each point compares sums of median times over 51 inputs. For RTX,
+we averaged the totals from two fresh processes on the same GPU
+before computing the percentage. The 95\% intervals use 5,000
+bootstrap resamples of paired rounds within each input and process.
+Positive values favor the selector.}
+\label{fig:device-transfer}
+\end{figure}
+
+Across the 51 inputs, the selector saved 0.44\% over fixed 32-bit bins on
+H100 NVL (95\% paired bootstrap interval 0.13--0.78\%). Savings on A100,
+H200, B200 and B300 ranged from 0.46\% to 2.75\%
+(Figure~\ref{fig:device-transfer}).
+On RTX PRO 6000 the selector took 110.583\,ms against 110.261\,ms
+for fixed 32-bit bins, or 0.29\% longer. Relative to uniform execution,
+it saved 14.2\%.
+
+Reusing identical input bytes isolates the effect of the measured platforms for this workload.
+We separately examined transfer to new inputs on B300. On 21 B300 calibration inputs, the original A100 coefficients minimized
+total time among 16 candidate coefficient pairs. The two rules therefore
+chose the same plans on 21 inputs with new seeds and nine with new shapes.
+
+How much faster could selection be among these plans? For each input we
+took the shortest median among uniform, fixed-8 and fixed-32 execution.
+We also chose a plan using even-numbered rounds and timed it on odd
+rounds, then exchanged the subsets. Both calculations assume a free
+choice and condition on the measured inputs (Table~\ref{tab:plan-headroom}).
+
+\begin{table}[t]
+\centering
+\caption{Percentage of fixed-32 time saved on 51 inputs. The measured
+selector includes planning. The hindsight choice uses all rounds.
+The split-round estimate pools the held-out times from both halves.
+RTX percentages use the mean time totals across two processes.}
+\label{tab:plan-headroom}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+GPU & Selector & Hindsight & Split rounds\\
+\midrule
+A100 & 0.50 & 1.89 & 1.88\\
+H100 NVL & 0.44 & 1.73 & 1.68\\
+H200 & 0.46 & 1.89 & 1.87\\
+B200 & 0.86 & 2.41 & 2.41\\
+B300 & 2.75 & 3.47 & 3.46\\
+RTX PRO 6000 & $-0.29$ & 2.68 & 2.66\\
+\bottomrule
+\end{tabular*}
+\end{table}

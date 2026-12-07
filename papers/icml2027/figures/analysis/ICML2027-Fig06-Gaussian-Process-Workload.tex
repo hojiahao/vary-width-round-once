@@ -1,0 +1,76 @@
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{blue}{HTML}{17618C}
+\definecolor{rust}{HTML}{A44D26}
+\definecolor{grid}{HTML}{CFD8DC}
+\definecolor{slate}{HTML}{657881}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+\useasboundingbox (0,0) rectangle (234,158);
+\node[anchor=west] at (2.00,152.00) {\textbf{A\quad CPU time in kernel products}};
+\draw[grid,line width=.40bp] (29.00,100.00) -- (226.00,100.00);
+\node[anchor=east] at (24.00,100.00) {16\%};
+\draw[grid,line width=.40bp] (29.00,118.00) -- (226.00,118.00);
+\node[anchor=east] at (24.00,118.00) {17\%};
+\draw[grid,line width=.40bp] (29.00,136.00) -- (226.00,136.00);
+\node[anchor=east] at (24.00,136.00) {18\%};
+\draw[slate,line width=.65bp,dash pattern=on 3bp off 2bp] (29.00,117.36) -- (226.00,117.36);
+\fill[blue] (29.000,104.883) circle[radius=1.65bp];
+\fill[blue] (38.850,120.375) circle[radius=1.65bp];
+\fill[blue] (48.700,121.993) circle[radius=1.65bp];
+\fill[blue] (58.550,118.461) circle[radius=1.65bp];
+\fill[blue] (68.400,111.690) circle[radius=1.65bp];
+\fill[blue] (78.250,109.203) circle[radius=1.65bp];
+\fill[blue] (88.100,109.738) circle[radius=1.65bp];
+\fill[blue] (97.950,110.185) circle[radius=1.65bp];
+\fill[blue] (107.800,112.154) circle[radius=1.65bp];
+\fill[blue] (117.650,118.427) circle[radius=1.65bp];
+\fill[blue] (127.500,115.910) circle[radius=1.65bp];
+\fill[blue] (137.350,118.757) circle[radius=1.65bp];
+\fill[blue] (147.200,120.224) circle[radius=1.65bp];
+\fill[blue] (157.050,112.848) circle[radius=1.65bp];
+\fill[blue] (166.900,130.974) circle[radius=1.65bp];
+\fill[blue] (176.750,122.255) circle[radius=1.65bp];
+\fill[blue] (186.600,117.356) circle[radius=1.65bp];
+\fill[blue] (196.450,115.954) circle[radius=1.65bp];
+\fill[blue] (206.300,118.162) circle[radius=1.65bp];
+\fill[blue] (216.150,126.627) circle[radius=1.65bp];
+\fill[blue] (226.000,115.661) circle[radius=1.65bp];
+\node[anchor=center] at (29.00,93.00) {1};
+\node[anchor=center] at (78.25,93.00) {6};
+\node[anchor=center] at (127.50,93.00) {11};
+\node[anchor=center] at (176.75,93.00) {16};
+\node[anchor=center] at (226.00,93.00) {21};
+\node[anchor=center] at (127.50,83.00) {Timed round};
+\node[anchor=west] at (2.00,68.00) {\textbf{B\quad Channel work saved by grouping}};
+\fill[blue] (75.000,55.000) circle[radius=1.65bp];
+\node[anchor=west] at (81.00,55.00) {Logical};
+\draw[fill=white,draw=rust,line width=.85bp] (132.150,53.150) rectangle (135.850,56.850);
+\node[anchor=west] at (140.00,55.00) {Tile-padded};
+\draw[grid,line width=.4bp] (53.00,21.00) -- (53.00,47.00);
+\node[anchor=center] at (53.00,15.00) {\textminus{}1};
+\draw[slate,line width=.7bp] (81.00,21.00) -- (81.00,47.00);
+\node[anchor=center] at (81.00,15.00) {0};
+\draw[grid,line width=.4bp] (109.00,21.00) -- (109.00,47.00);
+\node[anchor=center] at (109.00,15.00) {1};
+\draw[grid,line width=.4bp] (137.00,21.00) -- (137.00,47.00);
+\node[anchor=center] at (137.00,15.00) {2};
+\draw[grid,line width=.4bp] (165.00,21.00) -- (165.00,47.00);
+\node[anchor=center] at (165.00,15.00) {3};
+\draw[grid,line width=.4bp] (193.00,21.00) -- (193.00,47.00);
+\node[anchor=center] at (193.00,15.00) {4};
+\draw[grid,line width=.4bp] (221.00,21.00) -- (221.00,47.00);
+\node[anchor=center] at (221.00,15.00) {5};
+\node[anchor=east] at (47.00,41.00) {8-bit bins};
+\draw[slate,line width=.65bp] (194.42,41.00) -- (175.46,41.00);
+\fill[blue] (194.422,41.000) circle[radius=1.65bp];
+\draw[fill=white,draw=rust,line width=.85bp] (173.607,39.150) rectangle (177.307,42.850);
+\node[anchor=east] at (47.00,26.00) {32-bit bins};
+\draw[slate,line width=.65bp] (91.37,26.00) -- (72.23,26.00);
+\fill[blue] (91.372,26.000) circle[radius=1.65bp];
+\draw[fill=white,draw=rust,line width=.85bp] (70.379,24.150) rectangle (74.079,27.850);
+\node[anchor=center] at (137.00,5.00) {Reduction from uniform (\%)};
+\end{tikzpicture}
+\end{document}

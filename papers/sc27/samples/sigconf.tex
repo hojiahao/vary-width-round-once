@@ -1,0 +1,78 @@
+% !TeX program = pdflatex
+% Comment out the next line for a signed copy.
+\def\AnonymousReview{1}
+% Edit the title, author details and abstract here.
+% The six section files are listed after \maketitle.
+\IfFileExists{./acmart.cls}
+  {\def\classdir{./}\def\paperdir{samples/}}
+  {\def\classdir{../}\def\paperdir{./}}
+\ifdefined\AnonymousReview
+  \PassOptionsToClass{anonymous}{\classdir acmart}
+\fi
+\documentclass[sigconf,review,balance=false]{\classdir acmart}
+\graphicspath{{\paperdir}}
+\settopmatter{printfolios=true}
+\setcopyright{none}
+\acmConference[SC27]{International Conference for High Performance Computing, Networking, Storage and Analysis}{November 2027}{Denver, CO, USA}
+\acmYear{2027}
+\acmDOI{}
+\acmISBN{}
+\newcommand{\paperdescription}[1]{\Description{#1}}
+\newcommand{\sectionlink}[1]{\hyperref[#1]{Section~\ref*{#1} (\nameref*{#1})}}
+\newcommand{\figref}[1]{\hyperref[#1]{Figure~\ref*{#1}}}
+\RequirePackage{amsmath,amsthm,algpseudocode}
+\makeatletter
+\@ifpackageloaded{hyperref}{}{\RequirePackage[hidelinks]{hyperref}}
+\newtheorem{widthlemma}{Lemma}
+\newtheorem{rectangletheorem}{Theorem}
+\newcounter{paperproof}
+\newenvironment{numberedproof}[2]{%
+  \par\refstepcounter{paperproof}\label{#1}%
+  \begin{proof}[Proof \thepaperproof\ of #2]}{\end{proof}}
+\newcounter{paperalgorithm}
+\newenvironment{paperpseudocode}[2]{%
+  \par\addvspace{\medskipamount}\noindent\begin{minipage}{\columnwidth}%
+  \refstepcounter{paperalgorithm}\label{#1}%
+  \textbf{Algorithm \thepaperalgorithm.} #2\par
+}{\end{minipage}\par\addvspace{\medskipamount}}
+\makeatother
+\newcommand{\codexcitation}{\textsuperscript{\hyperlink{codex-disclosure}{Codex}}}
+\begin{document}
+\title[Q-Ozaki: Storage and Compute Precision for GPU Matrix Products]{Q-Ozaki: Joint Selection of Storage and Compute Precision for GPU Matrix Products}
+% 中文姓名：贺家豪
+% 单位：深圳市智软通科技有限公司
+% 通讯地址：中国广东省深圳市南山区深南大道9982号汉京金融中心54层
+\ifdefined\AnonymousReview
+  \author{Anonymous Author}
+\else
+  \author{Jiahao He}
+  \affiliation{%
+    \institution{Shenzhen Zhiruantong Technology Co., Ltd.}
+    \city{Shenzhen}
+    \state{Guangdong}
+    \country{China}}
+  \email{hojiahao@outlook.com}
+\fi
+\begin{abstract}
+Storing every residue plane before a matrix multiply can save repeated encoding at the cost of a larger working set. Q-Ozaki asks which planes to store, generate or correct when a GPU must meet an output accuracy target within a memory budget. We establish the exact-arithmetic baseline. A local range bound determines how many signed 8-bit modular products recover each block of dot products for one final rounding to double precision (FP64). Across 51 matched inputs, a rule calibrated on A100 took 0.44--2.75\% less aggregate time than fixed 32-bit bins on A100, H100 NVL, H200, B200 and B300, and 0.29\% more on RTX PRO 6000. On three hosts, fixed bins saved 0.712--2.580\,s in a complete electronic eigensolve and verification. CPU replays recovered all 4,996 entries of two Gram products with lossless four-bit main codes and corrections. The packed operands shrank on one input and grew on the other. A one-head attention replay tests selective reads at fixed key capacity. GPU traffic and latency for the new formats remain open.\codexcitation
+\end{abstract}
+\ccsdesc[500]{Mathematics of computing~Mathematical software performance}
+\ccsdesc[300]{Theory of computation~Numeric approximation algorithms}
+\keywords{GPU matrix multiplication, correct rounding, residue number systems, vector quantization}
+\emergencystretch=1em
+\maketitle
+\emergencystretch=0pt
+\input{\paperdir sections/introduction}
+\input{\paperdir sections/related-work}
+\input{\paperdir sections/certification}
+\input{\paperdir sections/execution}
+\input{\paperdir sections/evaluation}
+\input{\paperdir sections/conclusion}
+
+\section*{Acknowledgments}
+The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help draft and refine parts of the manuscript, including the abstract and introduction (Sections~\ref{sec:introduction}--\ref{sec:discussion}).
+Codex also assisted with the pseudocode, CUDA implementation, analysis and plotting scripts, comparisons with prior work, and experimental design and execution.
+Section~\ref{subsec:output} reports the numerical checks against independently rounded exact dot products.
+\bibliographystyle{\classdir ACM-Reference-Format}
+\bibliography{\paperdir bibliography/references}
+\end{document}

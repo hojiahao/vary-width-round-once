@@ -1,0 +1,7 @@
+call,bin,min_x,max_x,min_right,max_right,rectangles,fallback_rectangles,fallback_outputs,modular_work,padded_modular_work,max_required_channels
+orthogonality,0,62,127,61,127,1,0,0,1641388968,1924104192,37
+orthogonality,8,62,127,61,127,81,0,0,943140606,1831206912,37
+orthogonality,32,62,127,61,127,9,0,0,1193156292,1406435328,37
+residual,0,62,127,14,79,1,0,0,1330855920,1560084480,30
+residual,8,62,127,14,79,72,0,0,641180376,1234599936,30
+residual,32,62,127,14,79,9,0,0,789992064,985104384,30

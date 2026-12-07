@@ -1,0 +1,13 @@
+\section{Discussion}\label{sec:discussion}
+Grouping changes the cost of a reference kernel matrix while preserving
+its entries. On the $4096\times4096$ output with a few wide rows and
+columns, most entries needed fewer residues, so reconstruction took
+less time. On the Gaussian input with a longer inner dimension, the
+extra time in the smaller GEMMs exceeded the saving in encoding
+(Table~\ref{tab:stages}).
+
+On the 51 rectangular inputs, even a free choice of the fastest
+measured plan for each input saved at most 3.47\% over fixed 32-bit
+bins across the six devices (Table~\ref{tab:plan-headroom}). That
+comparison covers uniform execution and two fixed bin widths. The original selector sent both PPE3594 products entirely to wide accumulation. Pricing that work per rectangle recovered the benefit of grouping on A100. The smaller effect in the independent structural solve illustrates how much the complete program matters (Appendix~\ref{app:rtx-runs}).
+Whether a compact code saves time depends on which corrections future queries read. For the exact products we replayed on the CPU, 6,148 checked outputs gave the same channel counts under rounding-based stopping and integer uniqueness (Appendix~\ref{sec:stopping-check}). For attention, an inner-product error can move probability between keys whose values differ. The 65-token replay measures the final weighted sum as well as the scores (Appendix~\ref{sec:representation-test}).

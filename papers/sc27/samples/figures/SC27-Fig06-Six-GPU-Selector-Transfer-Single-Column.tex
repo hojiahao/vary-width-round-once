@@ -1,0 +1,47 @@
+% Build from this folder with pdflatex. The display CSV has one row per GPU.
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[tt=false,type1=true]{libertine}
+\usepackage{pgfplotstable}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{pointcolor}{HTML}{17618C}
+\definecolor{gridcolor}{HTML}{D1D8DB}
+\pgfplotstableread[col sep=comma]{data/cross-gpu/six-device-display.csv}\measurements
+
+% The row index corresponds to the named device in the source CSV.
+\newcommand{\plotx}[1]{81+((#1)+0.65)*(240.246565-86)/3.75}
+\newcommand{\devicepoint}[4]{%
+  \pgfplotstablegetelem{#1}{device}\of\measurements
+  \edef\actualdevice{\pgfplotsretval}%
+  \def\expecteddevice{#2}%
+  \ifx\actualdevice\expecteddevice\else\errmessage{Unexpected device on CSV row #1}\fi
+  \pgfplotstablegetelem{#1}{selector_saved_pct}\of\measurements
+  \edef\estimate{\pgfplotsretval}%
+  \pgfplotstablegetelem{#1}{paired_bootstrap_selector_pct_lo}\of\measurements
+  \edef\lowerendpoint{\pgfplotsretval}%
+  \pgfplotstablegetelem{#1}{paired_bootstrap_selector_pct_hi}\of\measurements
+  \edef\upperendpoint{\pgfplotsretval}%
+  \node[anchor=west] at (1,#4) {#3};
+  \draw[pointcolor,line width=.8bp] ({\plotx{\lowerendpoint}},#4) -- ({\plotx{\upperendpoint}},#4);
+  \foreach \endpoint in {\lowerendpoint,\upperendpoint}
+      \draw[pointcolor,line width=.65bp] ({\plotx{\endpoint}},#4-2.4) -- ({\plotx{\endpoint}},#4+2.4);
+  \fill[pointcolor] ({\plotx{\estimate}},#4) circle[radius=1.8bp];
+}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+\useasboundingbox (0,0) rectangle (240.246565,117);
+\foreach \tick/\ticklabel in {-0.5/{\textminus0.5},0/{0},1/{1},2/{2},3/{3}} {
+  \draw[gridcolor,line width=.45bp] ({\plotx{\tick}},26) -- ({\plotx{\tick}},115);
+  \node at ({\plotx{\tick}},18) {\ticklabel};
+}
+\draw[ink,line width=.65bp] ({\plotx{0}},26) -- ({\plotx{0}},115);
+\devicepoint{0}{a100}{A100}{110}
+\devicepoint{5}{h100}{H100 NVL}{95}
+\devicepoint{1}{h200}{H200}{80}
+\devicepoint{4}{b200}{B200}{65}
+\devicepoint{2}{b300}{B300}{50}
+\devicepoint{3}{rtxpro6000}{RTX PRO 6000}{35}
+\node at (240.246565/2,4.8) {Time saved by selector vs. fixed 32-bit bins (\%)};
+\end{tikzpicture}
+\end{document}

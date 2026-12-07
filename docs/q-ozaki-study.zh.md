@@ -1,5 +1,7 @@
 # Q-Ozaki：在精度约束下联合选择 GPU 矩阵乘的存储表示与计算精度
 
+下述 Q-Ozaki 方案研究存储表示与计算精度的联合选择。仓库的正确舍入矩阵乘主线与复现入口见[项目说明](../README.md)。
+
 *Q-Ozaki: Joint Selection of Storage and Compute Precision for GPU Matrix Products*
 
 研究允许有损近似。科学矩阵乘由调用者给定输出误差预算，正确舍入模式可作为独立精度目标与数值参考。解码注意力规定输出误差、质量及缓存预算。两种用途分别比较达到目标时所需的完整调用时间、实际字节数和修正开销。

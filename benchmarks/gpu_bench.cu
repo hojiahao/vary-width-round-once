@@ -33,7 +33,7 @@ __global__ void gather_checks(const double* out, const uint64_t* ids, uint64_t* 
     if (i < n) bits[i] = __double_as_longlong(out[ids[i]]);
 }
 
-const std::vector<std::string> method_names = {"global", "tile16", "group8", "native", "auto", "group4", "group16", "group32"
+const std::vector<std::string> method_names = {"global", "tile16", "group8", "native", "auto", "group4", "group16", "group32", "auto-mixed"
 #ifdef ENABLE_OZBLAS
     , "ozblas_nearsum"
 #endif
@@ -83,7 +83,7 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
 #endif
     auto run = [&](int method) {
 #ifdef ENABLE_OZBLAS
-        if(method==8) oz.gemm(da.p,db.p,dc.p,m,n,k);
+        if(method_names[method]=="ozblas_nearsum") oz.gemm(da.p,db.p,dc.p,m,n,k);
         else
 #endif
         methods.run(static_cast<ozbench::Method>(method),da.p,db.p,dc.p);
@@ -93,13 +93,15 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
     for(int rep=paired_warmup ? 0 : -1;rep<repetitions;++rep) {
         std::shuffle(order.begin(),order.end(),rng);
         for(auto method:order) {
+            const bool certified = method_names[method] != "native" && method_names[method] != "ozblas_nearsum";
+            const bool automatic = method_names[method] == "auto" || method_names[method] == "auto-mixed";
             if (paired_warmup) run(method);
             cuda_check(cudaMemset(dc.p,0xff,outputs*sizeof(double))); // catch unwritten outputs
             cuda_check(cudaDeviceSynchronize());
             auto begin=steady_clock::now();
             run(method);
             double ms=duration<double,std::milli>(steady_clock::now()-begin).count();
-            if(rep==0 && (method!=3 && method!=8) && panel_size)
+            if(rep==0 && certified && panel_size)
                 std::cerr<<path.stem().string()<<' '<<method_names[method]<<": batches="<<methods.batch_calls()
                          <<" low_precision_products="<<methods.low_precision_products()
                          <<" fallback_rectangles="<<methods.fallback_rectangles()<<'\n';
@@ -111,15 +113,15 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
                 const auto& v=checks[j];
                 uint64_t got=observed[j];
                 if(got==v.bits) continue;
-                if(!wrong && (method!=3 && method!=8))
+                if(!wrong && certified)
                     std::cerr<<path<<" method="<<method_names[method]<<" index="<<v.index<<" expected="<<std::hex<<v.bits<<" observed="<<got<<std::dec<<'\n';
                 ++wrong;
                 if(((got>>52)&2047)==2047 || ((v.bits>>52)&2047)==2047){++nonfinite;continue;}
                 auto x=ordered(got), y=ordered(v.bits);
                 max_ulp=std::max(max_ulp,x>=y?x-y:y-x);
             }
-            if(rep>=0) os<<path.stem().string()<<','<<m<<','<<n<<','<<k<<','<<rep<<','<<method_names[method]<<','<<std::fixed<<std::setprecision(6)<<ms<<','<<checks.size()<<','<<wrong<<','<<nonfinite<<','<<max_ulp<<','<<(method==4 ? method_names[static_cast<int>(methods.selected())] : method_names[method])<<std::endl;
-            if(wrong && (method!=3 && method!=8)) throw std::runtime_error("incorrect rounding in experimental path");
+            if(rep>=0) os<<path.stem().string()<<','<<m<<','<<n<<','<<k<<','<<rep<<','<<method_names[method]<<','<<std::fixed<<std::setprecision(6)<<ms<<','<<checks.size()<<','<<wrong<<','<<nonfinite<<','<<max_ulp<<','<<(automatic ? method_names[static_cast<int>(methods.selected())] : method_names[method])<<std::endl;
+            if(wrong && certified) throw std::runtime_error("incorrect rounding in experimental path");
         }
     }
     std::cerr<<"completed "<<path.stem().string()<<'\n';

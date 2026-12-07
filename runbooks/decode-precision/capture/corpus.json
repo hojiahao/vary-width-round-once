@@ -1,0 +1,50 @@
+[
+  {
+    "prompt": "cal-bash",
+    "split": "cal",
+    "file": "cal-bash.txt",
+    "source": "usr/share/doc/bash/INTRO.gz",
+    "bytes": 7072,
+    "sha256": "88d4f438af6af108d5970aed3a88208a295b6dafc2d55b549169bb0a372ec1fb"
+  },
+  {
+    "prompt": "cal-heap",
+    "split": "cal",
+    "file": "cal-heap.txt",
+    "source": "usr/lib/python3.14/heapq.py",
+    "bytes": 23440,
+    "sha256": "f2d644de141a488db66fc13608a794ef5f2d33162299f6751ea92c3cb0b4c9ea"
+  },
+  {
+    "prompt": "test-gzip",
+    "split": "test",
+    "file": "test-gzip.txt",
+    "source": "usr/share/doc/gzip/NEWS.gz",
+    "bytes": 26330,
+    "sha256": "7ef072767775f052e7dae645a5fec1a3a071641199c09431a3fcaceb7d40a6e6"
+  },
+  {
+    "prompt": "test-license",
+    "split": "test",
+    "file": "test-license.txt",
+    "source": "usr/share/common-licenses/Apache-2.0",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "prompt": "test-fractions",
+    "split": "test",
+    "file": "test-fractions.txt",
+    "source": "usr/lib/python3.14/fractions.py",
+    "bytes": 41453,
+    "sha256": "7a95f1c506c9ac4b2277df5f2bdd9d61cc67b520c45021a5a961939770221ef6"
+  },
+  {
+    "prompt": "test-mpl",
+    "split": "test",
+    "file": "test-mpl.txt",
+    "source": "usr/share/common-licenses/MPL-1.1",
+    "bytes": 25755,
+    "sha256": "f849fc26a7a99981611a3a370e83078deb617d12a45776d6c4cada4d338be469"
+  }
+]

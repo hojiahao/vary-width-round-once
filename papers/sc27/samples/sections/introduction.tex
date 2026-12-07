@@ -1,0 +1,19 @@
+% !TeX root = ../sigconf.tex
+\section{Introduction}
+\label{sec:introduction}
+On an A100, grouping a $256\times256$ product by input width removed 52.56\% of its logical modular multiply-adds yet took $1.33\times$ as long. One row in sixteen and one column in sixteen had a wide exponent range. The $240\times240$ narrow rectangle needed 15 moduli, compared with 34 for the whole matrix. At order 1024 the same proportion of wide rows and columns gave a $1.47\times$ speedup. Both ratios are medians of nine paired measurements (\figref{fig:channel-counts-runtime}).\codexcitation
+
+Each modulus requires encoded operands, a multiply and reconstruction. Keeping a plane resident can save subsequent encodes. Computing it on demand can reduce the working set. Q-Ozaki asks which planes to materialize, read or regenerate to minimize elapsed time under a memory budget and an output accuracy requirement. We evaluate local arithmetic on six GPUs. CPU replays measure exact operand storage and the key bytes read for a captured attention query (Section~\ref{sec:planned-storage}).
+
+Mixed-precision methods vary precision across operations~\cite{highammary,abdelfattah2021survey}. Ozaki-II extends the recoverable integer range with each additional coprime modulus~\cite{ozaki}. Mazumder et al.\ minimize low-precision products within a family of schemes for a prescribed range and hardware format. Their timings allow input truncation, and they give a criterion for retaining every bit over a prescribed exponent span~\cite{mazumder}. We preserve each input row and column by dyadic scaling. Their integer widths and the inner dimension bound every sum in an output rectangle (Theorem~\ref{thm:rectangle}). Both modular reconstruction and wide integer accumulation recover each exact sum for one rounding to binary64.
+
+Tile padding and launch costs determine whether computing rectangles separately pays (Section~\ref{sec:execution}). In the 3,594-dimensional PPE3594 electronic eigenproblem, fixed 32-bit bins confined wide accumulation to less than one output in forty in each verification product. The median savings in the complete solve and verification were 2.580\,s on H100 NVL, 0.712\,s on B200 and 2.311\,s on RTX PRO 6000 (Table~\ref{tab:eigenspectra}). The original automatic rule chose uniform execution (Section~\ref{subsec:eigenspectra}). Section~\ref{sec:tightness} tests another way to save work by certifying the rounded answer before the exact integer is unique.
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/SC27-Fig01-Channel-Counts-and-Runtime-Double-Column.pdf}
+\caption{Channel counts and the cost of grouping on an A100. (A) Rectangle areas give the number of outputs in a $256\times256$ product after sorting rows and columns by width. (B) Each dot gives grouped time divided by uniform time in one paired round. Diamonds mark the medians of nine paired rounds at each order. Ratios below one favor grouping. One in sixteen rows and one in sixteen columns is wide at every order.}
+\label{fig:channel-counts-runtime}
+\paperdescription{A 240 by 240 region uses 15 modular channels, and the thin edge regions use 24 or 34. The median grouped to uniform time ratio falls from 1.33 to 0.86 to 0.68 as the order rises from 256 to 512 to 1024.}
+\end{figure*}

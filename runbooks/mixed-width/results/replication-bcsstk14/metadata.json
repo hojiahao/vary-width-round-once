@@ -1,0 +1,42 @@
+{
+  "case": "BCSSTK14",
+  "rhs": "first unit load",
+  "dim": 1806,
+  "nnz": 63454,
+  "source": "https://math.nist.gov/pub/MatrixMarket2/Harwell-Boeing/bcsstruc2/bcsstk14.mtx.gz",
+  "source_sha256": "9ec9a34b7df5c84a819ded555a2ef2cb398127b593d24bcd88f5e407b1eaa1aa",
+  "matrix_sha256": "5f8629ae29e97ce8674b234643dedb27a04d3452c19684ad3afe35368f50202a",
+  "shuffle_seed": 81753,
+  "python": "3.12.13",
+  "numpy": "1.26.4",
+  "scipy": "1.17.1",
+  "blas": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 4,
+      "prefix": "libopenblas",
+      "version": "0.3.23.dev",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 4,
+      "prefix": "libscipy_openblas",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    },
+    {
+      "user_api": "scipy",
+      "internal_api": "scipy_mmio",
+      "num_threads": 0,
+      "prefix": "_fmm_core",
+      "version": "_fmm_version"
+    }
+  ],
+  "gpu_lib_sha256": "e87f77e3d070881900066211b6ddef4921f38633b5d4be49dd97d3aec93575b5",
+  "certificate_lib_sha256": "2a7afe3ed12963d03fef7e248741f9cf6a0b162ea3409549209eaba349560bd5"
+}

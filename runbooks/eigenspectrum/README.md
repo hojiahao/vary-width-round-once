@@ -21,3 +21,5 @@ python3 runs/eigen/audit.py PPE3594
 ```
 
 Each case writes the full per-round timings, plan choices, interval endpoints and operand checksums. In `summary.csv`, `total_ms` includes the CPU solve and GPU verification. `verify_ms` covers the verifier. Median time saved is computed from within-round differences.
+
+Use `experiment.py PPE3594 --mixed` in a fresh run directory to compare the mixed-plan selector with uniform execution and fixed 8- and 32-bit bins. C callers can request this selector with policy `-2`; the selected physical bin width is returned in `stats[0]`. The standalone GPU benchmark accepts `--methods=global,group8,group32,auto-mixed`.

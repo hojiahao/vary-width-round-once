@@ -22,6 +22,7 @@ Method policy(int method) {
         case 8: return Method::group8;
         case 32: return Method::group32;
         case -1: return Method::automatic;
+        case -2: return Method::automatic_mixed;
         default: throw std::invalid_argument("invalid policy");
     }
 }

@@ -1,0 +1,45 @@
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{blue}{HTML}{006CA2}
+\definecolor{slate}{HTML}{667984}
+\definecolor{grid}{HTML}{D3DBDE}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+
+\useasboundingbox (0,0) rectangle (234.0,161);
+\node[anchor=west] at (2.000,154.000) {\textbf{Shape omitted} $(m\!\times\!n\!\times\!k)$};
+\node[] at (164.000,154.000) {\textbf{Time saved (\%)}};
+\draw[grid,line width=.35bp] (103.000,23.000) -- (103.000,146.000);
+\node[] at (103.000,17.000) {$-0.5$};
+\draw[ink,line width=.65bp] (139.000,23.000) -- (139.000,146.000);
+\node[] at (139.000,17.000) {0};
+\node[] at (175.000,17.000) {0.5};
+\draw[grid,line width=.35bp] (211.000,23.000) -- (211.000,146.000);
+\node[] at (211.000,17.000) {1};
+\draw[slate,densely dashed,line width=.65bp] (174.917,23.000) -- (174.917,146.000);
+\node[anchor=west] at (2.000,140.000) {4096\,\texttimes\,4096\,\texttimes\,256};
+\path[draw=ink,fill=blue,line width=.35bp] (218.832,140.000) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,127.700) {8192\,\texttimes\,512\,\texttimes\,1024};
+\path[draw=ink,fill=blue,line width=.35bp] (200.848,127.700) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,115.400) {512\,\texttimes\,8192\,\texttimes\,1024};
+\path[draw=ink,fill=blue,line width=.35bp] (192.070,115.400) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,103.100) {4096\,\texttimes\,1024\,\texttimes\,4096};
+\path[draw=ink,fill=blue,line width=.35bp] (181.531,103.100) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,90.800) {1537\,\texttimes\,777\,\texttimes\,997};
+\path[draw=ink,fill=blue,line width=.35bp] (174.989,90.800) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,78.500) {3072\,\texttimes\,768\,\texttimes\,1536};
+\path[draw=ink,fill=blue,line width=.35bp] (170.985,78.500) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,66.200) {192\,\texttimes\,3072\,\texttimes\,2048};
+\path[draw=ink,fill=blue,line width=.35bp] (168.945,66.200) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,53.900) {64\,\texttimes\,4096\,\texttimes\,512};
+\path[draw=ink,fill=blue,line width=.35bp] (165.295,53.900) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,41.600) {4096\,\texttimes\,64\,\texttimes\,512};
+\path[draw=ink,fill=blue,line width=.35bp] (163.095,41.600) circle[radius=2.35bp];
+\node[anchor=west] at (2.000,29.300) {1024\,\texttimes\,1024\,\texttimes\,8192};
+\path[draw=ink,fill=blue,line width=.35bp] (115.478,29.300) circle[radius=2.35bp];
+\draw[slate,densely dashed,line width=.7bp] (66.000,5.000) -- (80.000,5.000);
+\node[anchor=west] at (84.000,5.000) {All 51 inputs (0.499\%)};
+\end{tikzpicture}
+\end{document}

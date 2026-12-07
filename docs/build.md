@@ -24,7 +24,7 @@ build/residue_replay runs/smoke.bin
 
 The case file has four native little-endian uint32 values (m, n, k, reference count), row-major binary64 A, row-major binary64 B-transpose, and reference pairs of uint64 output index and once-rounded binary64 bits. Interpret an output index as i*n+j. The Gram examples elsewhere in the artifact have the same on-disk layout. Cross-platform regeneration of normal draws may depend on the C++ standard library's implementation.
 
-## CUDA benchmark for the four-policy comparison
+## CUDA benchmark for fixed and automatic policies
 
 Use a CUDA toolkit with cuBLAS, a compatible NVIDIA GPU and driver, and a CUDA-supported host compiler. The historical experiments used an NVIDIA A100-SXM4-80GB and CUDA 12.8. The local CPU build machine had no nvcc and no NVIDIA device. The following commands select the historical A100 architecture. Set CMAKE_CUDA_ARCHITECTURES to 90 for H100 or H200, 100 for B200, 103 for B300, or 120 for RTX PRO 6000 Blackwell when using a toolkit that supports that target. They require a pre-existing case file, for example the smoke input above.
 
@@ -38,11 +38,11 @@ CUDA_VISIBLE_DEVICES=0 build-cuda/gpu_bench 11 runs/smoke-timing.csv \
 
 The benchmark accepts several binary inputs after the flags. Give each new run its own output CSV path. Each measured round randomizes method order and warms up the selected method immediately before timing it. The operands are already on the device. Host-side planning, device work, reconstruction and synchronization are inside the interval. The later sample check is outside the interval. Each CSV row records the shape, method, round, time in milliseconds, check count, mismatches, and selected plan. The full input archive and hardware details matter for comparing timings.
 
-The CUDA dispatch also includes fixed 4- and 16-bit bins, 16-row/column tiles, and native cuBLAS DGEMM. The latter uses its native floating-point contract. The frozen selector chooses between uniform execution and fixed 8-bit bins. Fixed 32-bit bins are an independently selectable comparison. Source placement in this artifact does not affect the measured kernels.
+The CUDA dispatch also includes fixed 4- and 16-bit bins, 16-row/column tiles, and native cuBLAS DGEMM. The latter uses its native floating-point contract. The original selector (`auto`) chooses between uniform execution and fixed 8-bit bins. The mixed selector (`auto-mixed`) compares uniform execution and fixed 8- and 32-bit bins and can retain wide accumulators for a subset of rectangles. Use `--methods=global,group8,group32,auto-mixed` for the mixed-plan comparison. The scientific applications and segment certificate have a dedicated [reproduction runbook](../runbooks/mixed-width/README.md).
 
 ## CUDA source identity
 
-The original study recorded the base benchmark, methods header, residue and wide kernels, bin-width patch, and GPU executable. The original recipe copied the base files and applied `buckets/granularity.patch` before compiling for sm_80 with nvcc -O3 and cuBLAS. We reapplied this patch and compared its outputs byte for byte with the packaged benchmark and methods header. The two device arithmetic headers are byte-identical to the original unpatched files. The following file digests identify the packaged four-policy version.
+The original study recorded the base benchmark, methods header, residue and wide kernels, bin-width patch, and GPU executable. The original recipe copied the base files and applied `buckets/granularity.patch` before compiling for sm_80 with nvcc -O3 and cuBLAS. We reapplied this patch and compared its outputs byte for byte with the packaged benchmark and methods header. The two device arithmetic headers are byte-identical to the original unpatched files. The following digests identify the historical four-policy sources used for the original timings. Those benchmark and planner versions can be retrieved from [the source snapshot](https://github.com/hojiahao/vary-width-round-once/tree/c31f4f24ed9b923c9a0434ba00b907a885ca4c7b).
 
 | Path | SHA-256 |
 | --- | --- |

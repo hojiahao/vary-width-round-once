@@ -18,7 +18,7 @@
 
 namespace ozbench {
 
-enum class Method { global, tile16, group8, native, automatic, group4, group16, group32 };
+enum class Method { global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed };
 
 namespace detail {
 inline void cuda_check(cudaError_t status, const char* what) {
@@ -178,6 +178,28 @@ inline bool prefer_grouped(const Partition& rows, const Partition& cols,
     return uniform - grouped > 0.06 * uniform + 350000000.0 * (rectangles - 1);
 }
 
+// Work proxy for choosing a physical plan. The execution path still checks
+// the original strict CRT bound for every rectangle in the selected plan.
+inline double mixed_plan_cost(const Partition& rows, const Partition& cols,
+                              int k, int kpad, ConfigCache& cache,
+                              const ozgpu::Tables& basis) {
+    constexpr double wide_weight = 2.0 * ozgpu::max_q;
+    constexpr double extra_rectangle_cost = 350000000.0;
+    const auto rectangles = rows.groups.size() * cols.groups.size();
+    double work = extra_rectangle_cost * (rectangles - 1);
+    for (const auto& r : rows.groups) {
+        for (const auto& c : cols.groups) {
+            const int q = get_channels(r.width,c.width,k,cache,basis);
+            if (q < 0) {
+                work += static_cast<double>(r.count) * c.count * k * wide_weight;
+            } else {
+                work += static_cast<double>(r.pad) * c.pad * kpad * q;
+            }
+        }
+    }
+    return work;
+}
+
 inline void assign_offsets(Partition& p, int kpad) {
     for (auto& g : p.groups) {
         g.plane_start = p.elements;
@@ -270,15 +292,33 @@ public:
         right_.read_widths();
 
         detail::ConfigCache cache;
-        const bool evaluate_buckets = method == Method::automatic &&
-            static_cast<double>(m_) * n_ * k_ >= 64000000.0;
+        const bool large_product = static_cast<double>(m_) * n_ * k_ >= 64000000.0;
+        const bool evaluate_buckets = method == Method::automatic && large_product;
         if (method == Method::automatic) selected_ = evaluate_buckets ? Method::group8 : Method::global;
+        if (method == Method::automatic_mixed) selected_ = Method::global;
         auto rows = detail::partition(left_.host_width, selected_);
         auto cols = detail::partition(right_.host_width, selected_);
         if (evaluate_buckets && !detail::prefer_grouped(rows,cols,m_,n_,k_,kpad_,cache,basis_)) {
             selected_ = Method::global;
             rows = detail::partition(left_.host_width, selected_);
             cols = detail::partition(right_.host_width, selected_);
+        }
+        if (method == Method::automatic_mixed && large_product) {
+            // Retain uniform unless a grouped proxy clears the legacy 6% margin.
+            // Evaluating coarse bins first breaks exact ties in their favor.
+            double best = 0.94 * detail::mixed_plan_cost(rows,cols,k_,kpad_,cache,basis_);
+            for (Method candidate : {Method::group32, Method::group8}) {
+                auto candidate_rows = detail::partition(left_.host_width, candidate);
+                auto candidate_cols = detail::partition(right_.host_width, candidate);
+                const double cost = detail::mixed_plan_cost(candidate_rows,candidate_cols,
+                                                           k_,kpad_,cache,basis_);
+                if (cost < best) {
+                    best = cost;
+                    selected_ = candidate;
+                    rows = std::move(candidate_rows);
+                    cols = std::move(candidate_cols);
+                }
+            }
         }
         std::vector<int> qplan;
         qplan.reserve(rows.groups.size() * cols.groups.size());

@@ -1,0 +1,86 @@
+\subsection{From a certified Gram matrix to a prediction}
+\label{sec:gp-audit}
+We traced the nine dense products in a linear Gaussian process (GP)
+on the \href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_diabetes.html}{diabetes data}
+(442 observations, ten features). Each of three folds standardized
+features using the training split, formed the training Gram matrix
+twice, and formed one test-by-training matrix. We fixed both the kernel
+offset and the diagonal regularizer at one. Native CPU fitting and
+prediction took 22.73\,ms across the three folds (median of 21 rounds).
+The products occupied 16.96\% of the time in instrumented runs
+(Figure~\ref{fig:gp-opportunity}). Relative to uniform execution,
+8-bit bins saved 3.37\% of padded work and 32-bit bins added 0.31\%.
+Ordinary CPU BLAS differed from the once-rounded reference at 331,680
+of 651,214 entries, counting repeated calls. All 1,152 rational
+checks matched the reference. Substituting the reference products
+changed 440 of 442 posterior means by at most $1.035\times10^{-11}$.
+The largest change in fold root mean squared error was
+$1.56\times10^{-13}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ICML2027-Fig06-Gaussian-Process-Workload.pdf}
+\caption{Diabetes Gaussian process, three folds. (A) Share of single-threaded
+CPU fit-and-predict time spent in nine dense products. Each point is one
+of 21 rounds. The dashed line marks the median. (B) Calculated reduction
+in channel multiply-adds for the same nine calls, before and after tile
+padding. Negative values denote extra work.}
+\label{fig:gp-opportunity}
+\end{figure}
+
+\begin{table}[t]
+\caption{Median application wall time (ms). Compare the four policies within
+each application and host. Columns 8 and 32 give bin widths in bits. The
+PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Their timings include the CPU solve, verification and transfers.}
+\label{tab:h200-applications}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Application & Uniform & 8 & 32 & Selector\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{H100 NVL}}\\
+PPE354 & 26.96 & 30.26 & 27.20 & 26.80\\
+PPE3594 & 7161 & 8667 & 4560 & 7174\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textit{H200 SXM}}\\
+Diabetes GP   & 12.89 & 12.98 & 12.92 & 12.90\\
+California GP & 106.37 & 106.62 & 106.34 & 106.36\\
+Adult ridge   & 165.04 & 164.34 & 165.77 & 162.78\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textit{RTX PRO 6000}}\\
+Diabetes GP & 44.81 & 44.78 & 50.35 & 35.61\\
+California GP & 110.55 & 110.92 & 110.58 & 109.45\\
+Adult ridge & 164.57 & 164.63 & 167.80 & 162.36\\
+PPE354 & 25.79 & 28.80 & 26.04 & 25.78\\
+PPE3594 & 6842 & 7515 & 4407 & 6301\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textit{B200}}\\
+PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
+PPE3594 & 3368 & 6173 & 2656 & 3370\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The H200 rows in Table~\ref{tab:h200-applications} include
+both host--device transfers. For diabetes, we timed all three fits and predictions (21 rounds).
+The selector chose uniform execution on every call. Fixed 8-bit bins
+added a median 0.068\,ms per paired round (95\% bootstrap interval
+0.014 to 0.193\,ms). All four policies reproduced the 651,214 reference
+entries and all 442 posterior means bit for bit.
+For California housing, we timed a spatial GP from the in-memory split
+through the joint posterior covariance (11 rounds, 1,536 training
+and 1,024 test sites). Let $V$ be the training--test covariance after the forward solve with the lower Cholesky factor of the regularized training covariance. The certified product $V^{\mathsf T}V$, where $\mathsf T$ denotes transpose, cost 3.28\,ms
+under uniform execution. The selector again chose uniform execution.
+
+For UCI Adult, we timed reading the train and test files, encoding
+features, solving ridge regression, and predicting test labels
+(13 rounds). The selector chose 8-bit bins for the $109\times109$
+Gram matrix of 32,561 training rows. Against uniform execution,
+its median paired time saving was $-0.75$\,ms (95\% bootstrap
+interval $-3.84$ to $2.79$\,ms). The four policies produced identical
+labels. Table~\ref{tab:h200-applications} gives the median
+for each policy. We computed savings from differences within paired rounds.
+
+On RTX, the paired intervals for selector savings included zero for all three regressions (Table~\ref{tab:rtx-applications}). The original rule chose uniform execution for both PPE3594 products. A revised rule prices wide accumulation per rectangle and chose 32-bit bins for both. On A100, median solve and verification time fell from 10.716 to 5.890\,s, with identical product and interval bits. We froze the rule and tested it on a structural solve using the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness matrix}. It beat uniform execution in four of seven pairs and in 27 of 31 pairs in a fresh process, with a median saving of 1.61\,ms (0.70\%) in the repeat. Splitting the inner dimension into 16 segments increased median GPU call time on all 14 products tested against the revised rule.

@@ -1,0 +1,39 @@
+% !TeX root = ../sigconf.tex
+\subsection{Does the A100 rule transfer across GPU architectures?}
+\label{subsec:b300-transfer}
+
+All six GPUs used the same A100 rule and matched all 26,112 sampled results in every round. Per-input SHA-256 checksums covered both operands and 512 reference entries.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig06-Six-GPU-Selector-Transfer-Single-Column.pdf}
+\caption{Time saved by the frozen selector relative to fixed 32-bit bins. Savings divide the difference between fixed and selector times by fixed time. Each process total sums 51 per-input medians. On RTX PRO 6000 we average the two process totals for each plan before computing savings. Bars show 95\% bootstrap intervals from resampling paired rounds within each input and process.}
+\label{fig:b300-transfer}
+\Description{Compared with fixed 32-bit bins, the selector saves 0.50 percent on A100, 0.44 percent on H100 NVL, 0.46 percent on H200, 0.86 percent on B200 and 2.75 percent on B300. It takes 0.29 percent longer on RTX PRO 6000.}
+\end{figure}
+
+On H100 NVL, uniform, fixed 32-bit and selector totals were 214.115, 178.451 and 177.659\,ms. On B200, fixed and selector took 114.091 and 113.109\,ms. On RTX the selector saved 14.20\% over uniform despite its 0.29\% overhead over fixed bins (\figref{fig:b300-transfer}).
+
+On 21 first-seed B300 inputs we replayed 16 coefficient pairs. The A100 coefficients (6\% margin, $3.5\times10^8$ padded channel multiply-adds per extra rectangle) uniquely minimized total time. The rules therefore agreed on 21 new-seed and nine new-shape inputs. Replayed totals were 82.52 and 16.48\,ms, rising to 82.76 and 16.54\,ms with selection.
+
+On B300, five profiled rounds per input reproduced the effects in \figref{fig:profiled-stages}. Grouping raised INT8 GEMM time from 2.65 to 4.03\,ms on the $K=8192$ Gaussian product and cut reconstruction and scatter from 4.85 to 1.79\,ms on the $K=256$ few-wide product. Peak live allocations were 691 and 3,152\,MiB, including library and shared workspaces but excluding operands, outputs and witnesses.
+
+Splitting the rounds for plan selection and testing gave savings close to hindsight across the three fixed plans (Table~\ref{tab:plan-headroom}).
+
+\begin{table}[t]
+\centering
+\caption{Time saved over fixed 32-bit bins on 51 inputs (\%), with RTX process totals averaged as in \figref{fig:b300-transfer}. Hindsight chooses the fastest fixed plan for each input. Split selects on even rounds and scores on odd rounds, then reverses the split and pools the two held-out totals.}
+\label{tab:plan-headroom}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+GPU & Selector & Hindsight & Split \\
+\midrule
+A100 & 0.50 & 1.89 & 1.88 \\
+H100 NVL & 0.44 & 1.73 & 1.68 \\
+H200 & 0.46 & 1.89 & 1.87 \\
+B200 & 0.86 & 2.41 & 2.41 \\
+B300 & 2.75 & 3.47 & 3.46 \\
+RTX PRO 6000 & $-0.29$ & 2.68 & 2.66 \\
+\bottomrule
+\end{tabular*}
+\end{table}

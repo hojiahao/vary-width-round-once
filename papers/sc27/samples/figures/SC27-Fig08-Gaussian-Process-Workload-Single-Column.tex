@@ -1,0 +1,76 @@
+\documentclass[border=0bp,tikz]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[tt=false,type1=true]{libertine}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{blue}{HTML}{17618C}
+\definecolor{rust}{HTML}{A44D26}
+\definecolor{grid}{HTML}{CFD8DC}
+\definecolor{slate}{HTML}{657881}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+\useasboundingbox (0,0) rectangle (240.24656537982565,158);
+\node[anchor=west] at (2.00,152.00) {\textbf{A\quad CPU time in kernel products}};
+\draw[grid,line width=.40bp] (29.00,100.00) -- (232.25,100.00);
+\node[anchor=east] at (24.00,100.00) {16\%};
+\draw[grid,line width=.40bp] (29.00,118.00) -- (232.25,118.00);
+\node[anchor=east] at (24.00,118.00) {17\%};
+\draw[grid,line width=.40bp] (29.00,136.00) -- (232.25,136.00);
+\node[anchor=east] at (24.00,136.00) {18\%};
+\draw[slate,line width=.65bp,dash pattern=on 3bp off 2bp] (29.00,117.36) -- (232.25,117.36);
+\fill[blue] (29.000,104.883) circle[radius=1.65bp];
+\fill[blue] (39.162,120.375) circle[radius=1.65bp];
+\fill[blue] (49.325,121.993) circle[radius=1.65bp];
+\fill[blue] (59.487,118.461) circle[radius=1.65bp];
+\fill[blue] (69.649,111.690) circle[radius=1.65bp];
+\fill[blue] (79.812,109.203) circle[radius=1.65bp];
+\fill[blue] (89.974,109.738) circle[radius=1.65bp];
+\fill[blue] (100.136,110.185) circle[radius=1.65bp];
+\fill[blue] (110.299,112.154) circle[radius=1.65bp];
+\fill[blue] (120.461,118.427) circle[radius=1.65bp];
+\fill[blue] (130.623,115.910) circle[radius=1.65bp];
+\fill[blue] (140.786,118.757) circle[radius=1.65bp];
+\fill[blue] (150.948,120.224) circle[radius=1.65bp];
+\fill[blue] (161.110,112.848) circle[radius=1.65bp];
+\fill[blue] (171.273,130.974) circle[radius=1.65bp];
+\fill[blue] (181.435,122.255) circle[radius=1.65bp];
+\fill[blue] (191.597,117.356) circle[radius=1.65bp];
+\fill[blue] (201.760,115.954) circle[radius=1.65bp];
+\fill[blue] (211.922,118.162) circle[radius=1.65bp];
+\fill[blue] (222.084,126.627) circle[radius=1.65bp];
+\fill[blue] (232.247,115.661) circle[radius=1.65bp];
+\node[anchor=center] at (29.00,93.00) {1};
+\node[anchor=center] at (79.81,93.00) {6};
+\node[anchor=center] at (130.62,93.00) {11};
+\node[anchor=center] at (181.43,93.00) {16};
+\node[anchor=center] at (232.25,93.00) {21};
+\node[anchor=center] at (130.62,83.00) {Timed round};
+\node[anchor=west] at (2.00,68.00) {\textbf{B\quad Channel work saved by grouping}};
+\fill[blue] (75.000,55.000) circle[radius=1.65bp];
+\node[anchor=west] at (81.00,55.00) {Logical};
+\draw[fill=white,draw=rust,line width=.85bp] (132.150,53.150) rectangle (135.850,56.850);
+\node[anchor=west] at (140.00,55.00) {Tile-padded};
+\draw[grid,line width=.4bp] (53.00,21.00) -- (53.00,47.00);
+\node[anchor=center] at (53.00,15.00) {\textminus{}1};
+\draw[slate,line width=.7bp] (82.04,21.00) -- (82.04,47.00);
+\node[anchor=center] at (82.04,15.00) {0};
+\draw[grid,line width=.4bp] (111.08,21.00) -- (111.08,47.00);
+\node[anchor=center] at (111.08,15.00) {1};
+\draw[grid,line width=.4bp] (140.12,21.00) -- (140.12,47.00);
+\node[anchor=center] at (140.12,15.00) {2};
+\draw[grid,line width=.4bp] (169.16,21.00) -- (169.16,47.00);
+\node[anchor=center] at (169.16,15.00) {3};
+\draw[grid,line width=.4bp] (198.21,21.00) -- (198.21,47.00);
+\node[anchor=center] at (198.21,15.00) {4};
+\draw[grid,line width=.4bp] (227.25,21.00) -- (227.25,47.00);
+\node[anchor=center] at (227.25,15.00) {5};
+\node[anchor=east] at (47.00,41.00) {8-bit bins};
+\draw[slate,line width=.65bp] (199.68,41.00) -- (180.01,41.00);
+\fill[blue] (199.681,41.000) circle[radius=1.65bp];
+\draw[fill=white,draw=rust,line width=.85bp] (178.160,39.150) rectangle (181.860,42.850);
+\node[anchor=east] at (47.00,26.00) {32-bit bins};
+\draw[slate,line width=.65bp] (92.80,26.00) -- (72.94,26.00);
+\fill[blue] (92.798,26.000) circle[radius=1.65bp];
+\draw[fill=white,draw=rust,line width=.85bp] (71.094,24.150) rectangle (74.794,27.850);
+\node[anchor=center] at (140.12,5.00) {Reduction from uniform (\%)};
+\end{tikzpicture}
+\end{document}

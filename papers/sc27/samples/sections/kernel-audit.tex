@@ -1,0 +1,34 @@
+% !TeX root = ../sigconf.tex
+\subsection{Auditing the kernel matrices in a learning workload}
+\label{sec:kernel-audit}
+We recorded the training and prediction kernel matrices that scikit-learn's kernel ridge estimator computed on three stratified folds of the
+\href{https://doi.org/10.24432/C50P49}{UCI handwritten digits}
+subset distributed with scikit-learn. We standardized the 64 features
+using each training fold and regressed one-hot labels with unit ridge
+penalty. Each fold issued one $1198\times1198$ training product and
+one $599\times1198$ prediction product, both with inner dimension 64.
+
+\begin{table}[t]
+\centering
+\caption{Time in ms for six digits kernel products (three for training and
+three for prediction). Each cell sums the per-call medians of 11 paired
+rounds with operands on the GPU. The 8 and 32 columns use fixed bin widths
+in bits. On each GPU, the first four policies matched all 3,072 sampled
+entries of the CPU rational reference. Native FP64 DGEMM differed at 2,398.}
+\label{tab:digits-kernel}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+GPU & Uniform & 8 & 32 & Selector & DGEMM\\
+\midrule
+H100 NVL & 1.881 & 2.134 & 2.133 & 1.906 & 0.126\\
+B200 & 1.435 & 1.749 & 1.752 & 1.455 & 0.120\\
+B300 & 1.511 & 1.813 & 1.814 & 1.530 & 1.032\\
+RTX PRO 6000 & 1.417 & 1.615 & 1.616 & 1.449 & 0.705\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The selector chose uniform execution for all six calls on each GPU
+(Table~\ref{tab:digits-kernel}). We then computed every kernel entry with an exact integer accumulator on the CPU and rounded it once. Ordinary CPU BLAS differed from that reference at 4,989,543 of 6,458,418 entries. Replacing both training and prediction kernels with their correctly rounded values changed individual class scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels were identical across the two runs.

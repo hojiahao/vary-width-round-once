@@ -1,0 +1,35 @@
+\documentclass[tikz,border=0bp]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\definecolor{ink}{HTML}{243641}
+\definecolor{light}{HTML}{E7F2F6}
+\definecolor{middle}{HTML}{A6CEDD}
+\definecolor{dark}{HTML}{24546C}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,
+  every node/.style={inner sep=0pt,font=\fontsize{9}{10}\selectfont,text=ink},
+  count/.style={font=\fontsize{11}{12}\selectfont\bfseries}]
+  \useasboundingbox (0,0) rectangle (234,118);
+  \node at (52,111) {\textbf{Uniform}};
+  \node at (183,111) {\textbf{Grouped}};
+  \node at (172.5,94) {53};
+  \node at (214.5,94) {117};
+  \node[anchor=east] at (136,56.5) {53};
+  \node[anchor=east] at (136,14.5) {117};
+
+  \fill[dark] (10,4) rectangle (94,88);
+  \node[count,text=white] at (52,46) {34};
+
+  % Row and column groups have relative sizes 3:1, in both axes.
+  \fill[light] (141,25) rectangle (204,88);
+  \fill[middle] (204,25) rectangle (225,88);
+  \fill[middle] (141,4) rectangle (204,25);
+  \fill[dark] (204,4) rectangle (225,25);
+  \draw[ink!70,line width=.4bp] (141,4) rectangle (225,88);
+  \draw[white,line width=1bp] (204,4) -- (204,88) (141,25) -- (225,25);
+  \node[count] at (172.5,56.5) {15};
+  \node[count] at (214.5,56.5) {24};
+  \node[count] at (172.5,14.5) {24};
+  \node[count,text=white] at (214.5,14.5) {34};
+\end{tikzpicture}
+\end{document}

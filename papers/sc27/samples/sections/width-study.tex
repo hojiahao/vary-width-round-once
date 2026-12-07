@@ -1,0 +1,32 @@
+% !TeX root = ../sigconf.tex
+\subsection{Width concentration at fixed geometry}
+\label{sec:width-density}
+How much of the gain survives as more rows and columns require extra channels? We kept the geometry fixed on the B300. Ordinary
+rows and columns spanned 53 bits and wide ones spanned 117 bits.
+We varied the wide fraction from $1/64$ to $1/4$ at each of two
+shapes, using two seeds and two physical layouts. A stride-17
+permutation scattered the same operand vectors used in the clustered
+layout. Fixed 8-bit bins reduced wall time relative to uniform execution on all 24 products
+(Figure~\ref{fig:width-density}). At $1/64$, grouping removed 53.5\%
+and 55.1\% of the channel multiply-adds for $K=8192$ and $K=256$,
+respectively. The corresponding median wall-time savings were 32.9\%
+and 58.9\%. At $1/4$, they fell to 28.5\% and 46.5\%.
+Across the 24 inputs, the sums of median times were 185.29\,ms for
+uniform execution and 107.12, 107.10, and 107.10\,ms for 8-bit bins,
+32-bit bins, and the selector. Both bin widths separated the two
+classes. Repeating all 24 inputs on H100 NVL, fixed 8-bit bins saved 22.1--28.7\% at $K=8192$ and 47.7--61.0\% at $K=256$ over uniform execution.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig07-Width-Density-B300-Single-Column.pdf}
+\caption{B300 savings for fixed 8-bit bins at two output sizes and
+inner dimensions $K$. Both savings use uniform execution as the denominator. Diamonds give the reduction in channel
+multiply-adds. Each dot compares the median times of two policies on
+one input over 11 paired rounds. The four dots at each fraction cover
+both seeds and both layouts.}
+\label{fig:width-density}
+\Description{As the wide fraction grows from one sixty-fourth to one
+quarter, measured time savings fall from 32.9 to 28.5 percent at
+inner dimension 8192 and from 58.9 to 46.5 percent at inner
+dimension 256.}
+\end{figure}

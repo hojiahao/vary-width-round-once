@@ -1,0 +1,117 @@
+\section{Arithmetic Baselines and Timing Protocol}\label{app:evidence}
+\paragraph{What a smaller channel count buys.}
+One channel is a matrix--matrix multiplication in the Level 3 BLAS interface \citep{level3}. Splitting the output changes both the work and tile reuse. Packed GEMM reuses input panels across tiles \citep{gotogemm}, while specialized tall-and-skinny kernels exploit the aspect ratio \citep{tsm2x}. Batched implementations can amortize submission cost across many multiplications of like size \citep{batchedgemm}. The attainable throughput also depends on the underlying matrix instruction \citep{suntensor} and on operations per byte transferred \citep{roofline}. Our comparison holds the GEMM backend fixed across plans. Table~\ref{tab:stages} reports the stage medians for two contrasting inputs.
+
+\begin{table*}[t]
+\centering
+\caption{Paired wall times within each application and host, including CPU work.
+Each round ran all four policies. Three columns give the median times for
+uniform execution, fixed 32-bit bins and the selector. The last two give
+the median within-round saving over uniform and its 95\% paired bootstrap
+interval. GP denotes Gaussian process, PPE labels the polymer eigenproblems, and DF-MP2 denotes density-fitted second-order M{\o}ller--Plesset perturbation theory. Units follow each application name.}
+\label{tab:rtx-applications}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrll@{}}
+\toprule
+Application (unit) & Rounds & Uniform & Fixed 32 & Selector & Fixed 32 saving [95\%] & Selector saving [95\%]\\
+\midrule
+\multicolumn{7}{@{}l}{\textit{H100 NVL}}\\
+PPE354 (ms) & 7 & 26.96 & 27.20 & 26.80 & $-0.294$ [$-0.353$, $-0.203$] & 0.035 [0.018, 0.160]\\
+PPE3594 (s) & 7 & 7.161 & 4.560 & 7.174 & 2.580 [2.555, 2.653] & 0.002 [$-0.006$, 0.025]\\
+\addlinespace[2pt]
+\multicolumn{7}{@{}l}{\textit{RTX PRO 6000}}\\
+Diabetes GP (ms)    & 21 & 44.81 & 50.35 & 35.61 & $-9.85$ [$-21.18$, 0.10] & 5.53 [$-7.44$, 12.15]\\
+California GP (ms)  & 11 & 110.55 & 110.58 & 109.45 & 0.29 [$-2.72$, 4.39] & 1.29 [$-0.80$, 2.23]\\
+Adult ridge (ms)    & 13 & 164.57 & 167.80 & 162.36 & $-7.13$ [$-13.20$, 5.68] & $-1.39$ [$-8.43$, 9.14]\\
+Water DF-MP2 (ms)   & 7 & 61.73 & 61.39 & 60.80 & 1.98 [$-0.36$, 3.02] & 1.62 [$-0.24$, 1.82]\\
+PPE354 (ms)         & 7 & 25.79 & 26.04 & 25.78 & $-0.367$ [$-0.552$, 0.215] & $-0.10$ [$-0.49$, 1.23]\\
+PPE3594 (s)         & 7 & 6.842 & 4.407 & 6.301 & 2.311 [1.805, 2.753] & 0.046 [$-0.102$, 0.714]\\
+\addlinespace[2pt]
+\multicolumn{7}{@{}l}{\textit{B200}}\\
+PPE354 (ms)         & 7 & 15.74 & 16.12 & 15.75 & $-0.348$ [$-0.415$, $-0.238$] & $-0.037$ [$-0.046$, 0.656]\\
+PPE3594 (s)         & 7 & 3.368 & 2.656 & 3.370 & 0.712 [0.704, 0.715] & $-0.001$ [$-0.006$, 0.003]\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\paragraph{Accuracy of external baselines.}
+Cancellation-sensitive testing can reveal the precision of a BLAS implementation \citep{xblas}. Demmel et al. grade matrix multiplication using componentwise and normwise forward-error bounds \citep{demmel2026grading}. We counted bit differences from an independently rounded integer sum. On one row-scaled matrix of order 8192, GEMMul8 3.5.7 with 20 moduli matched 1024 prespecified reference coordinates in both fast and accurate modes. Full comparison found 906 and 1710 differences, respectively, among 67,108,864 outputs. For differing coordinates on this and six other large products, an independent CPU integer check reproduced the value from the lossless implementation. The cuOzBLAS NearSum timings in Section~\ref{sec:evaluation} used version 1.5 alpha 02, an 8\,GiB workspace and a correction for the last output tile. On all 26,112 coordinates checked across the rectangular suite, NearSum and both tested lossless GPU plans agreed with the reference.
+
+\paragraph{Repeated timing and diversity of inputs.}
+We follow the distinction between variation over timings within a fixed workload and differences between workloads \citep{kalibera,hoeflerbelli}. For the four-way rectangular comparison we resampled the eleven paired rounds within each input, preserving the pairing between policies, and recalculated the aggregate from the per-input medians. The 95\% percentile interval from 10,000 empirical bootstrap replicates \citep{efronbootstrap} for savings over fixed 32-bit bins was $[0.488,0.524]\%$. That interval conditions on the 51 inputs and one A100. The change of sign in the leave-one-shape-out analysis in Section~\ref{sec:evaluation} concerns a different source of variability.
+
+\paragraph{Application replays.}
+One external check used covariance data from the Pantheon+ analysis \citep{brout22} and the collaboration's \href{https://github.com/PantheonPlusSH0ES/DataRelease/blob/c447f0fea703fcd0fff57de5000947b5ca81286b/Pantheon\%2B_Data/5_COSMOLOGY/cosmosis_likelihoods/Pantheon\%2B_only_cosmosis_likelihood.py}{likelihood module} for the CosmoSIS framework \citep{cosmosis}. The selector used uniform execution on 23 captured Cholesky products and 31 inverse-stage products. Eight-bit grouping was slower than uniform execution on every one. The replay preserved the recorded transposition flags and timed only the products. The remaining LAPACK (Linear Algebra Package) steps and the update with scalar coefficients ran outside the timed interval.
+
+\section{Whole-application timings and spectral verification}
+\label{app:rtx-runs}
+
+On RTX PRO 6000 we used the H200 input bytes, order seeds and timing
+boundaries for the diabetes and California Gaussian processes and the Adult
+ridge classifier. Table~\ref{tab:rtx-applications} gives the paired savings
+for these applications, a molecular calculation and two electronic spectra.
+The spectral calculations also ran on H100 NVL and B200. For molecular correlation
+energy, PySCF solved the water molecule with a correlation-consistent polarized valence double-zeta (cc-pVDZ) basis from
+geometry through the final density-fitted MP2 energy. Fifteen
+$19\times84$ by $84\times19$ contractions used the chosen arithmetic.
+The four certified policies agreed with an independent integer
+reference at all 5,415 entries. The native CPU contractions differed
+at 4,648 entries, yet every policy returned the same correlation
+energy in binary64.
+
+
+
+For the electronic spectra, we used the public PPE354 and PPE3594
+Hamiltonian and overlap matrix pairs from the ELSES collection.
+Following the two-stage verification of \citet{hoshi-verification},
+our implementation solves each generalized symmetric eigenproblem on the
+CPU, then bounds the orthogonality and residual errors with outward
+sparse arithmetic and two correctly rounded dense products. Timing runs
+from the sparse matrices in host memory through the separation check
+for every eigenvalue interval, including transfers for both products.
+All four policies produced bit-identical interval endpoints. A second
+LAPACK driver returned approximations inside each of the intervals.
+
+In each of the two PPE3594 products, uniform execution sent all
+12,916,836 entries to the exact wide-integer fallback. Fixed 32-bit
+bins formed 108 rectangles per product and left only 315,356 and
+314,336 entries on that path. Across seven paired rounds on the RTX host, fixed grouping saved a median
+2.123\,s within verification and 2.311\,s for the complete solve and verification. Fixed 8-bit bins formed 960
+and 900 rectangles and increased total time. The two products failed
+the frozen rule's uniform residue-range test, so it chose uniform
+execution for both (Section~\ref{sec:gpu-plan}).
+
+\subsection{Can a coarse product settle the rounding decision?}
+\label{sec:stopping-check}
+Two integers can have the same compressed residue codes and different binary64 values. Consider the length-one products $177\cdot1$ and $179\cdot1$. Their row and column widths and scales agree. For each prime $p$ in $\{251,241\}$, encode the least nonnegative residue $r$ as $\lfloor16r/p\rfloor$. Both products give codes $(11,11)$. A decoder given these codes, widths and scales must give the same answer for both.
+
+We therefore tested a different use of low precision on the CPU. We kept the original operands and formed one integer dot product from the leading seven magnitude bits of each scaled coefficient. Norm bounds on the discarded parts enclosed the exact scaled sum. Each additional exact residue restricted the candidate integers in this interval. After restoring the dyadic scale, we compared the binary64 bit patterns of the least and greatest candidates. Agreement suffices to stop, by monotonicity of nearest rounding with the stated signed-zero convention. The comparison rule for the ablation waited until a single integer remained. We also ran both rules using a norm bound alone, with no leading product.
+
+\begin{table}[ht]
+\centering
+\caption{CPU replay of exact modular products. Each of the two stopping rules gave the same count. Columns report the maximum over the checked outputs. The leading-product column counts that product explicitly.}
+\label{tab:stopping-ablation}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Input & Checked & Norm only & Leading + residues\\
+\midrule
+Breast cancer Gram & 900 & 18 & $1+17$\\
+Digits Gram & 4,096 & 3 & $1+0$\\
+Diabetes GP (9 calls) & 1,152 & 17 & $1+16$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both Gram products were checked in full against archived reference bits. In each Gaussian process (GP) call we checked 128 archived coordinates. Across all 6,148 coordinates, the rounding test never stopped before integer uniqueness under either bound (Table~\ref{tab:stopping-ablation}). The scaled Digits inputs already fit signed INT8, so one integer product recovered the exact sums. In a constructed control, the candidates $2^{62}-251$, $2^{62}$ and $2^{62}+251$ all round to $2^{62}$. The rounding test stopped with one modulus and integer uniqueness required two. These CPU counts complement the GPU timings for the width-based plans in Section~\ref{sec:evaluation}.
+
+\subsection{Storage and compute precision in two CPU replays}
+\label{sec:representation-test}
+\paragraph{Exact products.}
+For the $64\times64$ Digits and $30\times30$ Breast Cancer feature Gram matrices, three CPU paths reproduced all 4,996 independently rounded FP64 outputs. We compared retained signed-byte planes, on-demand encoding from original operands and a lossless four-bit main code with exact upper-bit corrections. Under fixed 32-bit width bins, the retained residue payload changed from 657,702 to 512,424 bytes on Digits and from 614,520 to 625,320 bytes on Breast Cancer. The decoder also needed 219,234 and 34,140 bytes of plane scratch, respectively. A smaller payload can therefore require more peak space during consumption. The GPU comparison will hold the row and column partition, channel counts and operands fixed. It compares materializing exact planes before multiplication, generating exact planes on demand, and computing from compact codes with sufficient corrections to recover the exact result. Under the last policy, an unresolved rounding decision triggers exact work. A coding collision in Section~\ref{sec:stopping-check} illustrates the need for additional information. We will check every output bit against independently rounded exact dot products. Within each device memory budget we will report complete call time, correction frequency, peak allocated bytes and measured device-memory traffic. Repeated uses of an operand will include its encoding cost in the first call.
+
+\paragraph{Decode attention.}
+We captured one final-layer head in a 260,000-parameter TinyStories model at the 65th token of a prompt. Its eight-dimensional query attended to 64 historical keys and the current FP32 key. Direct four-bit keys and the same codes split into a two-bit main stream and two-bit correction both occupied 544 bytes in total, including scales and the current key. With an absolute score tolerance of two relative to full four-bit scoring, the CPU read 530 logical key bytes and refined 57 historical keys. The relative Euclidean error in the final attention output rose from 0.09429 to 0.09481 against a reference computed from the captured FP32 inputs. All values used 2,080 bytes. On the same query we ran one-bit RaBitQ and three bit allocations for TurboQuant across three random seeds. For instance, RaBitQ and three-plus-one-bit TurboQuant occupied 352 and 800 key bytes plus 256 and 544 bytes of shared tables, respectively. These distinct budgets require accounting before a quality comparison. As a cost control, we quantized both queries and keys to four bits and reproduced the integer dot products with modular arithmetic. The direct INT4 and residue paths yielded the same attention output, with relative error 0.12405. The residue representation used 992 key bytes versus 544 for direct INT4.
+
+We replayed four prompts across eight final-layer heads of this trained model on CPU (32 replays). At append time, each historical key used two bits per coordinate if its two-bit approximation differed from INT4 by at most 25\% in relative $\ell_2$ norm, and four bits otherwise. Serialized key bytes fell from 16,768 for fixed INT4 to 16,248, while median relative $\ell_2$ error of the attention output rose from 0.2454 to 0.3912. Losslessly packing the INT4 scales reduced the same 16,768 bytes to 15,222 (1.94\% fewer bytes for keys and values combined) and reproduced all 1,968 INT4 attention scores. GPU latency remains unmeasured.
+
+For additional held-out prompts and decode positions, we will capture the query, its causal history of keys, and the corresponding values after applying the model's positional transformation wherever the model specifies it. Settings for codes and corrections will be chosen on separate prompts. Keeping queries and values fixed first isolates key compression. Each method will have the same total byte budget per stored key, including norms, shared tables amortized over a specified history, residuals, indices and any retained full-precision copy. We will compare these residue and scalar codes with RaBitQ and the inner-product variant of TurboQuant (Section~\ref{sec:related}), and use an uncompressed fused attention kernel as a timing reference. Outcomes include scaled score error, error after softmax and value aggregation, and error quantiles across held-out queries and independent random seeds. Encoding newly appended keys, reading corrections and executing attention will all enter the time per step. Full-model decode latency and task quality require runs through the serving implementation.
