@@ -172,11 +172,11 @@ RTX PRO 6000 & $-0.367$ & $2.311$ \\
 \end{tabular*}
 \end{table}
 
-The original selector kept the uniform plan on PPE3594 because both products exceeded its 54-prime basis. The mixed selector in \eqref{eq:mixed-score} assigns a cost to wide accumulation in each rectangle. It chose 32-bit bins for both products on the A100, and uniform execution for both on PPE354. All PPE3594 outputs then agreed bit for bit across the four policies. In each of the seven paired rounds the mixed plan finished earlier than uniform execution; the median paired saving was 4.833\,s (45.03\%). The fixed 32-bit and mixed plan medians differed by 18\,ms (Table~\ref{tab:a100-mixed}). At order 354, the planner added a small overhead.
+Both PPE3594 products exceed the original selector's 54-prime basis. Pricing wide accumulation in \eqref{eq:mixed-score} selected 32-bit bins for both and uniform execution on PPE354. On PPE3594, the mixed plan saved a paired median of 4.833\,s (45.03\%) over uniform execution, winning all seven rounds (Table~\ref{tab:a100-mixed}).
 
 \begin{table}[t]
 \centering
-\caption{Median complete application times on A100 over seven paired rounds, including transfers. The two PPE cases use the same eigenvalue verification routine. The BCSSTK14 stiffness solve tests the frozen selector on a different application. All columns use the same input within a row.}
+\caption{Complete A100 solve and verification times. Top, medians for four policies. Bottom, a separate run with five policies. Saved is the median within-round difference (NearSum minus mixed), and wins count faster mixed runs. Each run used seven measured rounds.}
 \label{tab:a100-mixed}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -186,12 +186,20 @@ Application & Uniform & 8-bit & 32-bit & Mixed \\
 PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890 \\
 PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503 \\
 BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875 \\
+\midrule
+Input & NearSum & Mixed & Saved & Wins\\
+\midrule
+PPE3594 (s) & 6.327 & 5.287 & 1.044 & 7/7\\
+PPE354 (ms) & 27.191 & 26.296 & 0.958 & 7/7\\
+BCSSTK14 (ms) & 250.707 & 213.508 & 37.457 & 7/7\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
+In a separate trial we added cuOzBLAS NearSum to the randomized order, using the same warmup, four CPU BLAS threads and an 8\,GiB NearSum workspace. Timing ran from the in-memory solve through final verification. All five policies agreed on every product entry and interval endpoint. At order 3594 NearSum beat uniform execution in seven of seven rounds. The mixed selector recovered 1.044\,s over NearSum (16.5\%, Table~\ref{tab:a100-mixed}). On BCSSTK14 it saved 37.457\,ms over NearSum and 0.144\,ms over uniform execution in the same trial.
+
 \paragraph{Cost of a tighter bound.}
-Dividing the inner dimension into 16 contiguous segments lets the planner sum a separate magnitude bound for each segment. On the two A100 PPE3594 products at bin width 32, the resulting channel savings amounted to 0.066\% and 0.143\% of modular multiply-adds. Both retained the same wide outputs. Across 14 products (four polymer, nine Gaussian-process and one stiffness product), the 16-segment implementation had a higher median complete GPU call time than the mixed selector in every case (seven paired rounds per input).
+Sixteen inner-dimension segments saved 0.066\% and 0.143\% of modular multiply-adds on the two PPE3594 products at bin width 32. The wide outputs were unchanged. All 14 tested products (four polymer, nine Gaussian-process, one stiffness) had a higher median complete call time with this bound (seven paired rounds per input).
 
 \input{\paperdir sections/kernel-audit}
 
@@ -200,9 +208,9 @@ Dividing the inner dimension into 16 contiguous segments lets the planner sum a 
 
 \subsection{A held-out structural solve}
 \label{subsec:heldout}
-After freezing the selector, we solved a stiffness system for the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof structure} with a unit load at the first coordinate. The timer covered CPU Cholesky factorization, a dense approximate inverse, GPU multiplication to certify the inverse residual, transfers and the final solution enclosure. The selector chose 32-bit bins. An independent integer calculation followed by ties-to-even rounding matched every one of the 3,261,636 product entries. The policies also agreed on all solution interval endpoints.
+We applied a unit load at the first coordinate of the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof structure}. The timer covered CPU factorization and inverse, GPU product, transfers and final displacement enclosure. The selector chose 32-bit bins. Independently rounded exact dots matched all 3,261,636 entries, and all policies returned identical interval endpoints.
 
-Across seven rounds the paired median saving over uniform execution was 1.273\,ms, with four positive differences. Repeating the same input in a fresh process with a new shuffle seed gave 27 positive differences in 31 pairs and a median saving of 1.612\,ms (about 0.70\% of solve time, \figref{fig:paired-solve-savings}). Each pair compares policies within a round. Subtracting the separate medians in Table~\ref{tab:a100-mixed} gives a different statistic.
+Selection saved a median 1.273\,ms over uniform execution in seven paired rounds (four wins). A fresh process and shuffle seed gave 27 wins in 31 pairs and a median saving of 1.612\,ms (0.70\%, \figref{fig:paired-solve-savings}).
 
 \begin{figure}[t]
 \centering

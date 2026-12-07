@@ -27,7 +27,9 @@ Use `experiment.py PPE3594 --mixed` in a fresh run directory to compare the mixe
 
 ## Full-application cuOzBLAS comparison
 
-The optional NearSum backend plugs into the same applications, transfers both inputs and the FP64 result on every call, and reuses its 8 GiB workspace after warmup. It compares cuOzBLAS to the uniform, fixed 8-bit, fixed 32-bit and frozen mixed policies in the same process. Build and run from the repository root on a CUDA host. Use a new run directory to preserve earlier timing series.
+The completed A100 comparison includes the original timings, numerical audits, and a CPU-only script that reproduces the paired savings. [A100 results](results/nearsum-a100/README.md)
+
+The optional NearSum backend plugs into the same applications, transfers both inputs and the FP64 result on every call, and reuses its 8 GiB workspace after warmup. It compares cuOzBLAS to the uniform, fixed 8-bit, fixed 32-bit and frozen mixed policies in the same process. Build and run from the repository root on a CUDA host with Boost multiprecision headers for the independent C++ audit. Use a new run directory to preserve earlier timing series.
 
 ```bash
 set -euo pipefail
