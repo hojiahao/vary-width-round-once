@@ -67,6 +67,7 @@ def main():
         ap.add_argument("--"+name, type=Path, required=True)
     ap.add_argument("--rounds", type=int, default=7)
     ap.add_argument("--seed", type=int, default=81752)
+    ap.add_argument("--nearsum-lib", type=Path, help="add cuOzBLAS NearSum to the paired comparison")
     args = ap.parse_args()
     if args.rounds < 0:
         ap.error("--rounds must be nonnegative")
@@ -94,17 +95,24 @@ def main():
                     python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__,
                     blas=threadpool_info(), gpu_lib_sha256=hashlib.sha256(args.lib.read_bytes()).hexdigest(),
                     certificate_lib_sha256=hashlib.sha256(args.cert.read_bytes()).hexdigest())
+    methods = dict(POLICIES)
+    backends = {name: gpu for name in methods}
+    if args.nearsum_lib is not None:
+        near = C.CDLL(str(args.nearsum_lib.resolve())).run_certified
+        near.restype, near.argtypes = gpu.restype, gpu.argtypes
+        methods["nearsum"], backends["nearsum"] = -10, near
+        metadata.update(nearsum_workspace_mib=8192, nearsum_lib_sha256=hashlib.sha256(args.nearsum_lib.read_bytes()).hexdigest())
     (dest/"metadata.json").write_text(json.dumps(metadata, indent=2, default=lambda x: getattr(x, "__qualname__", str(x)))+"\n")
     rng = random.Random(seed)
     refs = {}
     with (dest/"timings.csv").open("w", newline="") as outfile:
         writer = None
         for rep in range(args.rounds+1):
-            order = list(POLICIES)
+            order = list(methods)
             if rep:
                 rng.shuffle(order)
             for pos, method in enumerate(order):
-                stats, arrays, r, at = measured(a, POLICIES[method], gpu, cert)
+                stats, arrays, r, at = measured(a, methods[method], backends[method], cert)
                 record = dict(case="BCSSTK14", round=rep, position=pos, method=method, **stats)
                 for label, array in zip(("product","lower","upper"), arrays):
                     words = array.view(np.uint64)

@@ -23,17 +23,22 @@ out.sparse_enclosure.argtypes=[I,IP,IP,DP,DP,DP,DP]
 out.residual_enclosure.argtypes=[I]+[DP]*9
 out.bound_rows.argtypes=[I,DP,DP,DP,I,DP]
 out.endpoints.argtypes=[I]+[DP]*6
-lib=None
+libs = {}
+
+def load_gemm(path):
+    fn = C.CDLL(str(Path(path).resolve())).run_certified
+    fn.restype = C.c_char_p
+    fn.argtypes = [DP, DP, I, I, I, I, DP, C.POINTER(C.c_uint64)]
+    return fn
+
 def gemm(a,b,policy):
-    global lib
-    if lib is None:
-        lib=C.CDLL(os.environ.get('OZAKI_LIB', str(D/'libcertified.so')))
-        lib.run_certified.restype=C.c_char_p
-        lib.run_certified.argtypes=[DP,DP,I,I,I,I,DP,C.POINTER(C.c_uint64)]
+    if "local" not in libs:
+        libs["local"] = load_gemm(os.environ.get('OZAKI_LIB', str(D/'libcertified.so')))
+    backend = libs["nearsum"] if policy == -10 else libs["local"]
     bt=np.ascontiguousarray(b.T)
     dest=np.empty_like(a); stats=(C.c_uint64*4)()
     n=len(a)
-    code=lib.run_certified(dp(a),dp(bt),n,n,n,policy,dp(dest),stats)
+    code=backend(dp(a),dp(bt),n,n,n,policy,dp(dest),stats)
     if code: raise RuntimeError(code.decode())
     return dest, stats[0]
 def enclose(mat,x):
@@ -94,7 +99,7 @@ def solve_verify(a,b,policy,case,save=False,reference=None):
                 w.writerow((i,j,*[v[i,j].hex() for v in (alo,ahi,blo,bhi,rlo,rhi,gproduct,rproduct)]))
         (D/(case+'-operands.json')).write_text(json.dumps({k:sha(v) for k,v in (('x',x),('blo',blo),('rlo',rlo),('gproduct',gproduct),('rproduct',rproduct))},indent=2))
     return row
-def run(case,rounds,mixed=False):
+def run(case,rounds,mixed=False,nearsum=None):
     a,b=[mmread(D/f'ELSES_MATRIX_{case}_{s}.mtx').tocsr() for s in 'AB']
     for z in (a,b):
         z.sort_indices()
@@ -104,8 +109,11 @@ def run(case,rounds,mixed=False):
     rng=np.random.default_rng(81751)
     methods={'uniform':0,'group8':8,'group32':32}
     methods.update({'auto-mixed':-2} if mixed else {'frozen':-1})
+    if nearsum is not None:
+        libs["nearsum"] = load_gemm(nearsum)
+        methods["nearsum"] = -10
     gold=None; writer=None
-    reference={} if mixed else None
+    reference={} if mixed or nearsum is not None else None
     with (D/(case+'-timings.csv')).open('w',newline='') as f:
         for rep in range(rounds+1):
             order=list(methods) if not rep else rng.permutation(list(methods))
@@ -127,6 +135,12 @@ if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('case',choices=['PPE354','PPE3594']);ap.add_argument('--rounds',type=int,default=7)
     ap.add_argument('--mixed',action='store_true',help='test the mixed-plan selector with the same three fixed controls')
+    ap.add_argument('--nearsum-lib', type=Path, help='add the cuOzBLAS NearSum shared library to the randomized comparison')
     args=ap.parse_args()
-    (D/'environment.json').write_text(json.dumps(dict(numpy=np.__version__,scipy=scipy.__version__,blas=threadpool_info()),indent=2))
-    run(args.case,args.rounds,args.mixed)
+    env = dict(numpy=np.__version__, scipy=scipy.__version__, blas=threadpool_info())
+    if args.nearsum_lib is not None:
+        local_lib = Path(os.environ.get('OZAKI_LIB', str(D/'libcertified.so')))
+        env.update(nearsum_workspace_mib=8192, nearsum_lib_sha256=hashlib.sha256(args.nearsum_lib.read_bytes()).hexdigest(),
+                   local_lib_sha256=hashlib.sha256(local_lib.read_bytes()).hexdigest(), shuffle_seed=81751)
+    (D/'environment.json').write_text(json.dumps(env,indent=2))
+    run(args.case,args.rounds,args.mixed,args.nearsum_lib)

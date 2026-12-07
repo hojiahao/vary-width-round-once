@@ -32,7 +32,9 @@ def main():
     for path in case_paths:
         rows = [r for r in read(path) if int(r["round"]) > 0]
         case = rows[0]["case"]
-        by_method = {m: {} for m in methods}
+        has_nearsum = any(row["method"] == "nearsum" for row in rows)
+        measured_methods = [*methods, "nearsum"] if has_nearsum else methods
+        by_method = {m: {} for m in measured_methods}
         for row in rows:
             samples = by_method[row["method"]]
             i = int(row["round"])
@@ -43,8 +45,11 @@ def main():
             raise ValueError("expected exactly seven complete rounds")
         for measure, value in (("total_ms",lambda r: float(r["total_ms"])), ("product_ms",product)):
             best = min(fixed, key=lambda m: median(value(r) for r in by_method[m].values()))
-            for m in methods:
-                for control in sorted({"uniform",best} - {m}):
+            control_methods = {"uniform", best}
+            if has_nearsum:
+                control_methods.add("nearsum")
+            for m in measured_methods:
+                for control in sorted(control_methods - {m}):
                     deltas, fractions, times, controls = [], [], [], []
                     for i in range(1,8):
                         cand = by_method[m][i]
