@@ -1,0 +1,7 @@
+case,m,n,k,rep,method,selected,ms,endpoints,lower_mismatches,upper_mismatches,fallback_rectangles
+fraction_513,513,513,513,0,auto,group8,1.293788,526338,0,0,0
+fraction_513,513,513,513,0,global,global,0.986836,526338,0,0,0
+fraction_513,513,513,513,0,group8,group8,1.266087,526338,0,0,0
+fraction_97,97,97,97,0,auto,global,0.120432,18818,0,0,1
+fraction_97,97,97,97,0,global,global,0.126379,18818,0,0,1
+fraction_97,97,97,97,0,group8,group8,0.973398,18818,0,0,12

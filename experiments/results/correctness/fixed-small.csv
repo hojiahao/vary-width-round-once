@@ -1,0 +1,7 @@
+case,m,n,k,rep,method,ms,checked,mismatches,nonfinite_mismatches,max_finite_ulp,selected
+allcr_1537x1025x1025,1537,1025,1025,0,group8,1.438474,1575425,0,0,0,group8
+allcr_1537x1025x1025,1537,1025,1025,0,auto,1.420406,1575425,0,0,0,group8
+allcr_1537x1025x1025,1537,1025,1025,0,global,2.365141,1575425,0,0,0,global
+allcr_97x67x33,97,67,33,0,group8,0.794442,6499,0,0,0,group8
+allcr_97x67x33,97,67,33,0,auto,0.101796,6499,0,0,0,global
+allcr_97x67x33,97,67,33,0,global,0.104431,6499,0,0,0,global

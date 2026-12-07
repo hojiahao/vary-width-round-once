@@ -1,0 +1,3 @@
+case,entries,application_enclosure_mismatch,diagonal_nonzero_residual,diagonal_lost_to_zero_after_rounding_product,diagonal_two_step_outside_app_interval,max_abs_nonzero_diagonal_missed
+bcsstk02,4356,0,66,1,66,2.6541028055765732e-17
+pantheon40,1600,0,40,0,40,0.0

@@ -1,0 +1,9 @@
+case,rep,order,backend,solve_ms,certificate_ms,public_return_code,certificate_calls,solution_endpoints,solution_endpoint_differences
+bcsstk10,-1,0,cpu,11258.452220,6145.977528,0,1,2172,0
+bcsstk10,-1,1,gpu,5341.047326,244.637618,0,1,2172,0
+bcsstk10,0,0,cpu,11073.097007,5970.040691,0,1,2172,0
+bcsstk10,0,1,gpu,5067.308809,29.092687,0,1,2172,0
+bcsstk10,1,0,gpu,5070.757433,30.005168,0,1,2172,0
+bcsstk10,1,1,cpu,11065.299115,6036.107002,0,1,2172,0
+bcsstk10,2,0,gpu,5046.565367,18.122532,0,1,2172,0
+bcsstk10,2,1,cpu,11095.039768,6058.330052,0,1,2172,0

@@ -2,7 +2,7 @@
 \subsection{From wide accumulators to complete solve time}
 \label{sec:complete-a100}
 
-We developed the mixed selector on the PPE3594 polymer eigensystem. Verified generalized eigensolvers use residuals to enclose eigenvalues~\citep{miyajima2010eigen}. Our spectral verifier uses two dense products, one for orthogonality and one for the residual~\citep{hoshi-verification}. For both sets of A100 operands, the uniform output rectangle exceeded the available prime basis. In 32-bit bins, only 315,394 of 12,916,836 orthogonality entries and 314,336 of 12,916,836 residual entries required wide accumulation. This left ordinary INT8 products for the remaining entries (Section~\ref{sec:gpu-plan}). Product bits and all final interval endpoints agreed across policies. Independent rational arithmetic checked 228 coordinates of each dense product per problem.
+We developed the mixed selector on the PPE3594 polymer eigensystem. Verified generalized eigensolvers use residuals to enclose eigenvalues~\citep{miyajima2010eigen}. Our spectral verifier uses two dense products, one for orthogonality and one for the residual~\citep{hoshi-verification}. For each A100 product, the uniform range bound exceeded the available prime basis. In 32-bit bins, only 315,394 of 12,916,836 orthogonality entries and 314,336 of 12,916,836 residual entries required wide accumulation. This left ordinary INT8 products for the remaining entries (Section~\ref{sec:gpu-plan}). Product bits and all final interval endpoints agreed across policies. Independent rational arithmetic checked 228 coordinates of each dense product per problem.
 
 \begin{table}[t]
 \centering
@@ -31,7 +31,9 @@ On PPE3594 the mixed selector chose 32-bit bins for both products and shortened 
 
 On the held-out \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness problem}, all 3,261,636 entries of the inverse--stiffness product matched an independent integer reference. Selection saved a paired median of 1.273\,ms over uniform execution (four of seven rounds), and 1.612\,ms in a fresh process (27 of 31 rounds, Figure~\ref{fig:paired-solves-a100}).
 
-We also randomized cuOzBLAS NearSum alongside the four policies in one process per problem. After warmup, four BLAS threads performed the CPU solve. Timing included transfers, GPU products and final verification. Every product entry and interval endpoint agreed bit for bit across all five policies. On PPE3594 NearSum beat uniform execution in seven of seven rounds. Selecting 32-bit bins reversed the ordering, saving 1.044\,s over NearSum (16.5\%, Table~\ref{tab:solves-a100}). On BCSSTK14 the selector saved 37.457\,ms over NearSum and 0.144\,ms over uniform execution in the same trial.
+We also randomized cuOzBLAS NearSum alongside the four policies in one process per problem. After warmup, four BLAS threads performed the CPU solve. Timing included transfers, GPU products and final verification. Every product entry and interval endpoint agreed bit for bit across all five policies. On PPE3594 NearSum beat uniform execution in seven of seven rounds. Selecting 32-bit bins reversed the ordering, saving 1.044\,s over NearSum (16.5\%, Table~\ref{tab:solves-a100}). On BCSSTK14 the uniform plan already certified every output using 40 moduli. The selector saved 37.457\,ms over NearSum and 0.144\,ms over uniform execution (four of seven) in the same trial.
+
+We repeated the five-policy experiment from a clean build on an A100. On PPE3594, median complete solve times were 10.388\,s for uniform execution, 6.554\,s for NearSum, 5.485\,s for fixed 32-bit bins and 5.488\,s for the selector. Within rounds, the selector saved a median of 4.901\,s against uniform execution and 1.054\,s against NearSum, winning all seven pairs against each.
 
 \begin{figure}[t]
 \centering

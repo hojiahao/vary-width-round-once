@@ -1,0 +1,2 @@
+case,entries,application_enclosure_mismatch,diagonal_nonzero_residual,diagonal_lost_to_zero_after_rounding_product,diagonal_two_step_outside_app_interval,max_abs_nonzero_diagonal_missed
+bcsstk06,176400,0,420,37,420,1.0477868386838488e-16
