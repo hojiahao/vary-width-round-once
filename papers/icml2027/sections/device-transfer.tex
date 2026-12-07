@@ -22,21 +22,18 @@ Positive values favor the selector.}
 Across the 51 inputs, the selector saved 0.44\% over fixed 32-bit bins on
 H100 NVL (95\% paired bootstrap interval 0.13--0.78\%). Savings on A100,
 H200, B200 and B300 ranged from 0.46\% to 2.75\%
-(Figure~\ref{fig:device-transfer}).
+(\Cref{fig:device-transfer}).
 On RTX PRO 6000 the selector took 110.583\,ms against 110.261\,ms
 for fixed 32-bit bins, or 0.29\% longer. Relative to uniform execution,
 it saved 14.2\%.
 
-Reusing identical input bytes isolates the effect of the measured platforms for this workload.
-We separately examined transfer to new inputs on B300. On 21 B300 calibration inputs, the original A100 coefficients minimized
+The six-device comparison held the inputs fixed. To test new inputs on one device, we also varied seeds and shapes on B300. On 21 B300 calibration inputs, the original A100 coefficients minimized
 total time among 16 candidate coefficient pairs. The two rules therefore
 chose the same plans on 21 inputs with new seeds and nine with new shapes.
 
-How much faster could selection be among these plans? For each input we
-took the shortest median among uniform, fixed-8 and fixed-32 execution.
+To estimate how much time plan selection could still save, we took the shortest median among uniform, fixed-8 and fixed-32 execution on each input.
 We also chose a plan using even-numbered rounds and timed it on odd
-rounds, then exchanged the subsets. Both calculations assume a free
-choice and condition on the measured inputs (Table~\ref{tab:plan-headroom}).
+rounds, then exchanged the subsets. Both estimates exclude the cost of choosing a plan and apply to the measured inputs (\Cref{tab:plan-headroom}).
 
 \begin{table}[t]
 \centering

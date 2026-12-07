@@ -7,13 +7,12 @@ features using the training split, formed the training Gram matrix
 twice, and formed one test-by-training matrix. We fixed both the kernel
 offset and the diagonal regularizer at one. Native CPU fitting and
 prediction took 22.73\,ms across the three folds (median of 21 rounds).
-The products occupied 16.96\% of the time in instrumented runs
-(Figure~\ref{fig:gp-opportunity}). Relative to uniform execution,
+In separate instrumented runs, the nine products accounted for 16.96\% of fit-and-predict time
+(\Cref{fig:gp-opportunity}). Relative to uniform execution,
 8-bit bins saved 3.37\% of padded work and 32-bit bins added 0.31\%.
 Ordinary CPU BLAS differed from the once-rounded reference at 331,680
 of 651,214 entries, counting repeated calls. All 1,152 rational
-checks matched the reference. Substituting the reference products
-changed 440 of 442 posterior means by at most $1.035\times10^{-11}$.
+checks matched the reference. With the reference products, 440 of 442 posterior means changed. The largest change was $1.035\times10^{-11}$.
 The largest change in fold root mean squared error was
 $1.56\times10^{-13}$.
 
@@ -62,7 +61,7 @@ PPE3594 & 3368 & 6173 & 2656 & 3370\\
 \end{tabular}
 \end{table}
 
-The H200 rows in Table~\ref{tab:h200-applications} include transfers to and from the GPU. For diabetes, we timed all three fits and predictions (21 rounds).
+The H200 rows in \Cref{tab:h200-applications} include transfers to and from the GPU. For diabetes, we timed all three fits and predictions (21 rounds).
 The selector chose uniform execution on every call. Fixed 8-bit bins
 added a median 0.068\,ms per paired round (95\% bootstrap interval
 0.014 to 0.193\,ms). All four policies reproduced the 651,214 reference
@@ -78,7 +77,6 @@ features, solving ridge regression, and predicting test labels
 Gram matrix of 32,561 training rows. Against uniform execution,
 its median paired time saving was $-0.75$\,ms (95\% bootstrap
 interval $-3.84$ to $2.79$\,ms). The four policies produced identical
-labels. Table~\ref{tab:h200-applications} gives the median
-for each policy. We computed savings from differences within paired rounds.
+labels. \Cref{tab:h200-applications} gives each policy's median time. The savings above use differences within paired rounds.
 
-On RTX, the paired intervals for the original selector's savings included zero for all three learning applications (Table~\ref{tab:rtx-applications}). Section~\ref{sec:complete-a100} tests the mixed selector on a problem that sends part of the product to wide accumulation.
+On RTX, the paired intervals for the original selector's savings included zero for all three learning applications (\Cref{tab:rtx-applications}). \Cref{sec:complete-a100} tests the mixed selector on a problem that sends part of the product to wide accumulation.

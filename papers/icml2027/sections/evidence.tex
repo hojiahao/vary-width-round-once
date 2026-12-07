@@ -1,6 +1,6 @@
 \section{Arithmetic Baselines and Timing Protocol}\label{app:evidence}
 \paragraph{What a smaller channel count buys.}
-One channel is a matrix--matrix multiplication in the Level 3 BLAS interface \citep{level3}. Splitting the output changes both the work and tile reuse. Packed GEMM reuses input panels across tiles \citep{gotogemm}, while specialized tall-and-skinny kernels exploit the aspect ratio \citep{tsm2x}. Batched implementations can amortize submission cost across many multiplications of like size \citep{batchedgemm}. The attainable throughput also depends on the underlying matrix instruction \citep{suntensor} and on operations per byte transferred \citep{roofline}. Our comparison holds the GEMM backend fixed across plans. Table~\ref{tab:stages} reports the stage medians for two contrasting inputs.
+One channel is a matrix--matrix multiplication in the Level 3 BLAS interface \citep{level3}. Splitting the output changes both the work and tile reuse. Packed GEMM reuses input panels across tiles \citep{gotogemm}, while specialized tall-and-skinny kernels exploit the aspect ratio \citep{tsm2x}. Batched implementations can amortize submission cost across many multiplications of like size \citep{batchedgemm}. Throughput also depends on the underlying matrix instruction \citep{suntensor} and on operations per byte transferred \citep{roofline}. Our comparison holds the GEMM backend fixed across plans. \Cref{tab:stages} reports the stage medians for two contrasting inputs.
 
 \begin{table*}[t]
 \centering
@@ -35,10 +35,10 @@ PPE3594 (s)         & 7 & 3.368 & 2.656 & 3.370 & 0.712 [0.704, 0.715] & $-0.001
 \end{table*}
 
 \paragraph{Accuracy of external baselines.}
-Cancellation-sensitive testing can reveal the precision of a BLAS implementation \citep{xblas}. Demmel et al. grade matrix multiplication using componentwise and normwise forward-error bounds \citep{demmel2026grading}. We counted bit differences from an independently rounded integer sum. On one row-scaled matrix of order 8192, GEMMul8 3.5.7 with 20 moduli matched 1024 prespecified reference coordinates in both fast and accurate modes. Full comparison found 906 and 1710 differences, respectively, among 67,108,864 outputs. For differing coordinates on this and six other large products, an independent CPU integer check reproduced the value from the lossless implementation. The cuOzBLAS NearSum timings in Section~\ref{sec:evaluation} used version 1.5 alpha 02, an 8\,GiB workspace and a correction for the last output tile. On all 26,112 coordinates checked across the rectangular suite, NearSum and both tested lossless GPU plans agreed with the reference.
+Cancellation-sensitive testing can reveal the precision of a BLAS implementation \citep{xblas}. \citet{demmel2026grading} grade matrix multiplication using componentwise and normwise forward-error bounds. For each checked coordinate we compared the output bits with the rounded exact integer result after restoring its scale. On one row-scaled matrix of order 8192, GEMMul8 3.5.7 with 20 moduli matched 1024 prespecified reference coordinates in both fast and accurate modes. Full comparison found 906 and 1710 differences, respectively, among 67,108,864 outputs. At the differing coordinates on this and six other large products, an independent integer calculation on the CPU reproduced our implementation's result. The cuOzBLAS NearSum timings in \Cref{subsec:eval-arithmetic} used version 1.5 alpha 02, an 8\,GiB workspace and a correction for the last output tile. On all 26,112 coordinates checked across the rectangular suite, NearSum and both tested lossless GPU plans agreed with the reference.
 
 \paragraph{Repeated timing and diversity of inputs.}
-We follow the distinction between variation over timings within a fixed workload and differences between workloads \citep{kalibera,hoeflerbelli}. For the four-way rectangular comparison we resampled the eleven paired rounds within each input, preserving the pairing between policies, and recalculated the aggregate from the per-input medians. The 95\% percentile interval from 10,000 empirical bootstrap replicates \citep{efronbootstrap} for savings over fixed 32-bit bins was $[0.488,0.524]\%$. That interval conditions on the 51 inputs and one A100. The change of sign in the leave-one-shape-out analysis in Section~\ref{sec:evaluation} concerns a different source of variability.
+We follow the distinction between variation over timings within a fixed workload and differences between workloads \citep{kalibera,hoeflerbelli}. For the four-way rectangular comparison we resampled the eleven paired rounds within each input, preserving the pairing between policies, and recalculated the aggregate from the per-input medians. The 95\% percentile interval from 10,000 empirical bootstrap replicates \citep{efronbootstrap} for savings over fixed 32-bit bins was $[0.488,0.524]\%$. This interval measures run-to-run variation for the same 51 inputs on one A100. Omitting a matrix shape in \Cref{fig:shape-sensitivity} changes the workload itself.
 
 \paragraph{Application replays.}
 One external check used covariance data from the Pantheon+ analysis \citep{brout22} and the collaboration's \href{https://github.com/PantheonPlusSH0ES/DataRelease/blob/c447f0fea703fcd0fff57de5000947b5ca81286b/Pantheon\%2B_Data/5_COSMOLOGY/cosmosis_likelihoods/Pantheon\%2B_only_cosmosis_likelihood.py}{likelihood module} for the CosmoSIS framework \citep{cosmosis}. The selector used uniform execution on 23 captured Cholesky products and 31 inverse-stage products. Eight-bit grouping was slower than uniform execution on every one. The replay preserved the recorded transposition flags and timed only the products. The remaining LAPACK (Linear Algebra Package) steps and the update with scalar coefficients ran outside the timed interval.
@@ -48,7 +48,7 @@ One external check used covariance data from the Pantheon+ analysis \citep{brout
 
 On RTX PRO 6000 we used the H200 input bytes, order seeds and timing
 boundaries for the diabetes and California Gaussian processes and the Adult
-ridge classifier. Table~\ref{tab:rtx-applications} gives the paired savings
+ridge classifier. \Cref{tab:rtx-applications} gives the paired savings
 for these applications, a molecular calculation and two electronic spectra.
 The spectral calculations also ran on H100 NVL and B200. For molecular correlation
 energy, PySCF solved the water molecule with a correlation-consistent polarized valence double-zeta (cc-pVDZ) basis from
@@ -79,16 +79,16 @@ bins formed 108 rectangles per product and left only 315,356 and
 2.123\,s within verification and 2.311\,s for the complete solve and verification. Fixed 8-bit bins formed 960
 and 900 rectangles and increased total time. The two products failed
 the original selector's uniform residue-range test, so it chose uniform
-execution for both (Section~\ref{sec:gpu-plan}).
+execution for both (\Cref{sec:gpu-plan}).
 
 \section{Large square products and stage timings}
 \label{app:large-stages}
 \subsection{Large square products on row-scaled inputs}\label{sec:eth}
-We repeated the row-scaled Gaussian input construction of
+We generated row-scaled Gaussian inputs following
 \citet{mazumder} with our own seeds. Each row of each square operand
 contains independent standard normal draws multiplied by a common
 power of two. The exponent is drawn uniformly from the integers
-$-20$ through 19. Table~\ref{tab:eth-scales} compares three methods
+$-20$ through 19. \Cref{tab:eth-scales} compares three methods
 on identical operands. Uniform and grouped execution both return a
 once-rounded exact dot product. DGEMM, the native double-precision general matrix multiplication routine in cuBLAS, accumulates in floating point. The fixed-width input conversion studied by \citet{mazumder} can discard low bits when a row or column spans a wide exponent range.
 
@@ -113,13 +113,13 @@ Both lossless implementations matched the reference at all 1,024 prespecified co
 \label{sec:stages}
 On a $4096\times4096$ output with inner dimension 256 and a few wide
 rows and columns, grouping cut reconstruction and scatter from
-10.13 to 3.74\,ms (Table~\ref{tab:stages}). That saving exceeded the
+10.13 to 3.74\,ms (\Cref{tab:stages}). That saving exceeded the
 time spent in all the uniform plan's INT8 GEMMs combined. A Gaussian
 input with a longer inner dimension behaved differently. Dividing it
 into smaller products nearly doubled the time spent in GEMMs, while
 encoding saved only 0.18\,ms. The timings come from a separate
-instrumented run. The comparisons in Figure~\ref{fig:eval-groups}
-and Table~\ref{tab:eth-scales} use uninstrumented calls.
+instrumented run. The comparisons in \Cref{fig:eval-groups}
+and \Cref{tab:eth-scales} use uninstrumented calls.
 
 \begin{table}[t]
 \centering
@@ -145,9 +145,9 @@ The Gaussian case has $1024\times1024$ outputs and inner dimension 8192. Stage m
 
 \subsection{A second scan for a tighter integer bound}
 \label{app:segment}
-For each selected rectangle $I\times J$, partition the inner indices into contiguous, nonempty segments $H_t$, indexed by $t$, and let $|H_t|$ be the number of terms in segment $t$. With $a_{ih}$ and $b_{hj}$ from Lemma~\ref{lem:feature-width}, let $u_t=\max_{i\in I,h\in H_t}|a_{ih}|$ and $v_t=\max_{h\in H_t,j\in J}|b_{hj}|$. Applying the triangle inequality to each subset gives the range
+For each selected rectangle $I\times J$, partition the inner indices into contiguous, nonempty segments $H_t$, indexed by $t$, and let $|H_t|$ be the number of terms in segment $t$. With $a_{ih}$ and $b_{hj}$ from \Cref{lem:feature-width}, let $u_t=\max_{i\in I,h\in H_t}|a_{ih}|$ and $v_t=\max_{h\in H_t,j\in J}|b_{hj}|$. Applying the triangle inequality to each subset gives the range
 \begin{equation}
  |S_{ij}|\leq \sum_t |H_t|u_t v_t .
  \label{eq:segmented-width}
 \end{equation}
-A strict modulus product greater than twice the right-hand side of \eqref{eq:segmented-width} therefore suffices by the same uniqueness argument as Theorem~\ref{thm:rectangle}. The optional scan obtains these maxima and retains the INT32 capacity check. Timings in Section~\ref{sec:complete-a100} include transfers. Nine of 110 orthogonality rectangles and twelve of 120 residual rectangles saved a channel on PPE3594.
+A strict modulus product greater than twice the right-hand side of \labelcref{eq:segmented-width} therefore suffices by the same uniqueness argument as \Cref{thm:rectangle}. The optional scan computes these maxima. The separate INT32 capacity constraint still applies. Timings in \Cref{sec:complete-a100} include transfers. Nine of 110 orthogonality rectangles and twelve of 120 residual rectangles saved a channel on PPE3594.

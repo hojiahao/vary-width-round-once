@@ -46,7 +46,7 @@ Every nonzero row admits an integer representation with
 The corresponding column representation is
 $B_{hj}=b_{hj}2^{f_j}$ with $|b_{hj}|\le 2^{v_j}-1$.
 \end{widthlemma}
-\begin{numberedproof}{prf:scaling}{Lemma~\ref{lem:scaling}}
+\begin{numberedproof}{prf:scaling}{\paperref{Lemma}{lem:scaling}}
 By \eqref{eq:occupied-bits}, each nonzero entry is an odd integer
 times $2^{\ell(x)}$. Dividing by $2^{e_i}$ therefore gives an integer.
 The integer has no bits above position $H_i-e_i$, giving
@@ -64,10 +64,7 @@ and between columns in a group.
 For nonempty row and column groups $I$ and $J$, define
 $a=\max_{i\in I} w_i$ and $b=\max_{j\in J} v_j$.
 Each modulus defines one independent matrix product, or channel.
-The local widths $a$ and $b$ bound the magnitudes of the scaled
-coefficients throughout this rectangle. The signs of the coefficients
-and their positions along the inner dimension can make the actual
-dot products much smaller.
+The widths $a$ and $b$ bound every scaled coefficient in the rectangle, regardless of its sign or position along the inner dimension.
 Let $p_1,\ldots,p_q$ be pairwise coprime integers greater than one, and write
 $P_q=\prod_{t=1}^q p_t$.
 
@@ -85,8 +82,8 @@ produces \eqref{eq:rn-contract} for every partition of the rows and
 columns. If $a=0$ or $b=0$, all outputs of the rectangle are $+0$.
 \end{rectangletheorem}
 
-\begin{numberedproof}{prf:rectangle}{Theorem~\ref{thm:rectangle}}
-Lemma~\ref{lem:scaling} bounds each integer factor. Summing gives
+\begin{numberedproof}{prf:rectangle}{\paperref{Theorem}{thm:rectangle}}
+\paperref{Lemma}{lem:scaling} bounds each integer factor. Summing gives
 \begin{equation}
  S_{ij}=\sum_{h=1}^K a_{ih}b_{hj},\qquad
  |S_{ij}|\le K(2^a-1)(2^b-1)<P_q/2 .
@@ -104,10 +101,10 @@ destination of an output. Each output still sums all $K$ terms. If
 one group width is zero, every term in each of its dot products
 vanishes.
 \end{numberedproof}
-Table~\ref{tab:certificate-tightness} compares this sufficient bound
+\paperref{Table}{tab:certificate-tightness} compares this sufficient bound
 with the range of the exact scaled sums in individual rectangles.
 
-The two group maxima and $K$ suffice to evaluate \eqref{eq:rectangle-bound}.
+The planner needs only the two group maxima and $K$ to evaluate \eqref{eq:rectangle-bound}.
 For $1\le a,b\le53$, a row filled with $2^a-1$ and a column filled with $2^b-1$ attain the magnitude bound in \eqref{eq:dot-bound}.
 For a given pair of operands, the true sum can be much smaller. The largest entries can occur at different inner indices, and terms of opposite sign can cancel. The planner takes the shortest prefix of the fixed modulus list that satisfies the bound. A shorter prefix may suffice for the particular dot products in that rectangle.
 
@@ -117,7 +114,7 @@ For a given pair of operands, the true sum can be much smaller. The largest entr
 Our implementation in NVIDIA's Compute Unified Device Architecture (CUDA) orders the 54 primes at most 251 from
 largest to smallest. Their product has 335 bits. Each scaled input
 integer is encoded directly from its significand and power-of-two
-shift modulo each selected prime. Centering each residue gives a signed 8-bit integer of magnitude at most 125. To accumulate a complete channel
+shift modulo each selected prime. Centering each residue gives a signed 8-bit integer (INT8) of magnitude at most 125. To accumulate a complete channel
 in a signed 32-bit integer (INT32), the implementation requires
 \begin{equation}
  K\,125^2\le 2^{31}-1 .
@@ -136,8 +133,7 @@ Let $r_t$ be the residue of one output modulo $p_t$ and $X_t$ its least nonnegat
  \end{aligned}
  \label{eq:garner}
 \end{equation}
-The inverse is taken modulo $p_t$ and exists by coprimality. Here $d_t$ is the
-least nonnegative residue. The update preserves earlier residues, gives
+Coprimality ensures that $P_{t-1}$ has an inverse modulo $p_t$. The digit $d_t$ is the least nonnegative residue in the first line of \eqref{eq:garner}. The update preserves earlier residues, gives
 $X_t\equiv r_t\pmod{p_t}$, and yields $0\le X_t<P_t$. The kernel
 stores the representative in base $2^{32}$ and decodes it as
 \begin{equation}
@@ -150,7 +146,7 @@ stores the representative in base $2^{32}$ and decodes it as
 For even $P_q$, the strict bound in \eqref{eq:dot-bound} excludes the
 ambiguous midpoint $X_q=P_q/2$.
 
-If the table cannot certify a rectangle or the INT32 bound fails, a
+If the prime basis cannot certify a rectangle or \eqref{eq:int32-safe} fails, a
 GPU kernel computes its outputs with wide integer accumulation. Long accumulators also appear in ExGEMM, where floating-point expansions feed an exact accumulator for reproducible matrix products~\cite{exgemm}. All
 exact products of finite binary64 operands are multiples of $2^{-2148}$. Each has magnitude
 less than $2^{2048}$. Measured in units of this quantum, the separate
@@ -159,10 +155,7 @@ positive and negative magnitudes $T_+$ and $T_-$ obey
  \max(T_+,T_-) < K\,2^{4196}<2^{4227},\quad K\le 2^{31}-1 .
  \label{eq:fallback-bound}
 \end{equation}
-The kernel
-forms products from the decoded significands and accumulates by sign
-in two arrays of 133 unsigned 32-bit words each. Their 4256 bits
-suffice before the final exact subtraction. This bound covers the
+The kernel multiplies the decoded significands and sums the positive and negative terms separately. Each sum fits in an array of 133 unsigned 32-bit words (4256 bits) before the final exact subtraction. This bound covers the
 padded integer dimensions accepted by the implementation.
 
 Both paths return the sign and exact dyadic magnitude of the dot product.

@@ -2,7 +2,7 @@
 \section{Mapping local widths to GPU execution plans}
 \label{sec:execution}
 
-Algorithm~\ref{alg:certified-product} first scans the operands to find their widths (Section~\ref{sec:lossless-integers}), then uses those widths to choose the rectangles and their channel counts (Section~\ref{sec:signed-recovery}).
+\paperref{Algorithm}{alg:certified-product} first scans the operands to find their widths (\paperref{Section}{sec:lossless-integers}), then uses those widths to choose the rectangles and their channel counts (\paperref{Section}{sec:signed-recovery}).
 The GPU stores $A$ and the transpose $B^{\mathsf T}$ in row-major order, so it can scan both an input row and an input column contiguously. A reduction on each stored row finds its lowest and highest occupied bits. The host reads the
 $M+N$ widths to form a plan. The uniform plan covers the output with one rectangle. For a bin width of $g$ bits, an index of width $w$ goes in bucket $\lceil w/g\rceil$. Bins of 8 or 32 bits describe ranges of observed input widths.
 All zero-width indices therefore have their own bucket. The planner
@@ -31,7 +31,7 @@ The coefficient 108 estimates the cost of a wide term at twice the 54-prime basi
  H < 0.94 H_U .
  \label{eq:selection-rule}
 \end{equation}
-The margin and per-rectangle charge came from an earlier A100 rule, which tested 8-bit bins only when the uniform plan and every group fit the residue basis. That rule supplies the six-device and ablation results in Sections~\ref{subsec:grouping} and~\ref{subsec:b300-transfer}. We developed \eqref{eq:mixed-score} on PPE3594 and froze it before evaluating BCSSTK14. The plan uses only operand widths and dimensions.
+The six-device comparison and ablation use an earlier A100 rule. It uses the same margin and per-rectangle charge and tests 8-bit bins only when the uniform plan and every group fit the residue basis (\paperref{Sections}{subsec:grouping} and~\ref{subsec:b300-transfer}). For plans that can mix modular products and wide accumulation, we calibrated \eqref{eq:mixed-score} on PPE3594 and froze it before evaluating BCSSTK14. At run time, the rule needs only operand widths and dimensions.
 
 Each residue plane supplies a Level~3 BLAS product~\cite{level3}. Changing rectangle size changes packed-panel reuse~\cite{gotogemm}, register blocking and on-chip reuse~\cite{volkovgpu,fermigemm}. Tall-and-skinny~\cite{tsm2x} and batched kernels~\cite{batchedgemm,smallbatched} exploit different geometries. Operational intensity relates arithmetic to memory traffic~\cite{roofline}. Here the kernel stays fixed across the candidate partitions.
 
@@ -53,14 +53,13 @@ Each residue plane supplies a Level~3 BLAS product~\cite{level3}. Changing recta
   \Else
     \State Accumulate exact signed sums using \eqref{eq:fallback-bound}.
   \EndIf
-  \State Round once by \eqref{eq:round-even} at scale $2^{e_i+f_j}$ (residues) or $2^{-2148}$ (wide), with the boundary cases of Section~\ref{sec:integer-rounding}.
+  \State Round once by \eqref{eq:round-even} at scale $2^{e_i+f_j}$ (residues) or $2^{-2148}$ (wide), with the boundary cases of \paperref{Section}{sec:integer-rounding}.
   \State Store results at their original output indices.
 \EndFor
 \end{algorithmic}
 \end{paperpseudocode}
 
-In ordinary execution, the host uploads the row and column index
-lists. The GPU gathers and encodes each input group once, up to the
+Once the host has selected a plan, it uploads the row and column index lists. The GPU gathers and encodes each input group once, up to the
 largest channel count among the residue rectangles that use it. A
 rectangle consumes the first $q_{IJ}$ encoded planes on each side.
 One strided-batched general matrix multiplication (GEMM) call computes the independent integer products.

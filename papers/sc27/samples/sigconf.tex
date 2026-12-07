@@ -19,11 +19,12 @@
 \acmDOI{}
 \acmISBN{}
 \newcommand{\paperdescription}[1]{\Description{#1}}
-\newcommand{\sectionlink}[1]{\hyperref[#1]{Section~\ref*{#1} (\nameref*{#1})}}
-\newcommand{\figref}[1]{\hyperref[#1]{Figure~\ref*{#1}}}
 \RequirePackage{amsmath,amsthm,algpseudocode}
 \makeatletter
 \@ifpackageloaded{hyperref}{}{\RequirePackage[hidelinks]{hyperref}}
+% Link the whole reference while taking its number from the destination label.
+\newcommand{\paperref}[2]{\hyperref[#2]{#1~\ref*{#2}}}
+\renewcommand{\eqref}[1]{\hyperref[#1]{\textup{\tagform@{\ref*{#1}}}}}
 \newtheorem{widthlemma}{Lemma}
 \newtheorem{rectangletheorem}{Theorem}
 \newcounter{paperproof}
@@ -56,7 +57,8 @@
   \email{hojiahao@outlook.com}
 \fi
 \begin{abstract}
-When one integer width governs an entire matrix product, a single row or column spanning many exponents can send every entry to a wide accumulator. We group the rows and columns of the binary64 floating-point (FP64) inputs by their occupied bit widths. A bound on each output rectangle determines how many signed 8-bit integer (INT8) modular products suffice to recover its exact dot products and where wide accumulation is needed. Both paths round each result once. In two products used to verify a polymer eigenspectrum of order 3,594, grouping limited wide accumulation to about 2.4\% of the entries in each product. On an A100 graphics processing unit (GPU), the median time to solve and verify the spectrum fell from 10.716\,s with uniform execution to 5.890\,s with automatic selection. In a separate trial, the paired median saving over cuOzBLAS NearSum was 1.044\,s. On a held-out structural solve the selector saved 37.457\,ms over NearSum, and uniform execution captured nearly all of that gain. All five methods in that trial returned bitwise-identical products and interval endpoints.
+\phantomsection\label{sec:abstract}
+In a correctly rounded matrix product, a few rows or columns can set the integer width for millions of dot products. We group the rows and columns of binary64 floating-point (FP64) matrices by the span of their occupied bits. For each resulting rectangle, we bound the exact integer sums and choose enough modular products in signed 8-bit integer arithmetic to recover them. Rectangles beyond the available modular range use wide integer accumulation. Both paths round each exact dot product once to FP64. In the two products used to verify a polymer eigenspectrum of order 3,594, uniform execution sent every entry to the wide accumulator. Grouping reduced that share to about 2.4\% in each product. On an A100 graphics processing unit (GPU), the complete solve and verification took a median of 10.716\,s with uniform execution and 5.890\,s with automatic selection. A separate seven-round trial found a median paired saving of 1.044\,s over cuOzBLAS NearSum. On a held-out structural solve, the selector saved 37.457\,ms over NearSum and 0.144\,ms over our uniform plan in the same rounds. All five methods in that trial returned identical product bits and interval endpoints.
 \end{abstract}
 \ccsdesc[500]{Mathematics of computing~Mathematical software performance}
 \ccsdesc[300]{Theory of computation~Numeric approximation algorithms}
@@ -72,10 +74,10 @@ When one integer width governs an entire matrix product, a single row or column 
 \input{\paperdir sections/conclusion}
 
 \section*{Acknowledgments}
-The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help refine parts of the manuscript, including the abstract and introduction.
-Codex also assisted with the pseudocode and CUDA implementation.
-Its other contributions included drafting passages in Sections~\ref{sec:introduction}--\ref{sec:discussion}, checking proofs and references, preparing analysis and plotting scripts, and designing and running experiments.
-Section~\ref{subsec:output} reports the numerical checks against independently rounded exact dot products.
+The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help refine parts of the manuscript, including the \hyperref[sec:abstract]{abstract} and \hyperref[sec:introduction]{introduction}.
+Codex also assisted with the \hyperref[alg:certified-product]{pseudocode} and CUDA implementation.
+Its other contributions included drafting passages in \paperref{Sections}{sec:introduction}--\ref{sec:discussion}, checking proofs and references, preparing analysis and plotting scripts, and designing and running experiments.
+\paperref{Section}{subsec:output} reports the numerical checks against independently rounded exact dot products.
 \bibliographystyle{\classdir ACM-Reference-Format}
 \bibliography{\paperdir bibliography/references}
 \end{document}

@@ -6,8 +6,8 @@
 \label{subsec:eval-arithmetic}
 
 All six GPUs ran the same 51 rectangular inputs
-(Figure~\ref{fig:device-transfer}). H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and the six
-digits kernel products. The three regression and classification applications ran on H200 and RTX PRO 6000. The two PPE spectra ran on A100, H100 NVL, B200 and RTX PRO 6000. The mixed-selector tests in Section~\ref{sec:complete-a100} use A100.
+(\Cref{fig:device-transfer}). H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and the six
+digits kernel products. The three regression and classification applications ran on H200 and RTX PRO 6000. The two PPE spectra ran on A100, H100 NVL, B200 and RTX PRO 6000. The mixed-selector tests in \Cref{sec:complete-a100} use A100.
 The 80\,GB A100 SXM4 used NVIDIA's Compute Unified Device Architecture (CUDA) toolkit, version 12.8.
 In each of 11 paired rounds, we randomized method order and warmed
 each method before its timed call. Operands and workspace were already
@@ -38,7 +38,7 @@ was measured in 11 rounds.}
 \end{figure}
 
 Fixed 8-bit bins ran faster than uniform execution on every input with a few wide rows and columns. They increased runtime on most standard-normal and row-scaled inputs
-(Figure~\ref{fig:eval-groups}). For the 17 inputs with a few wide
+(\Cref{fig:eval-groups}). For the 17 inputs with a few wide
 indices, the sum of per-input median times fell from 117.806\,ms
 with uniform execution to 72.756\,ms with selection, a $1.62\times$
 speedup. Fixed bins of width 8 or 32 achieved essentially the same
@@ -46,9 +46,8 @@ speedup. Fixed bins of width 8 or 32 achieved essentially the same
 8-bit bins took 247.385\,ms, 32-bit bins took 238.004\,ms, and
 selection took 236.816\,ms. Relative to 32-bit bins the selector saved
 0.499\%. Omitting each shape in turn placed the saving between
-$-0.327$\% and $1.109$\%. Removing a single shape can therefore make
-fixed 32-bit bins the faster choice for the remaining inputs
-(Figure~\ref{fig:shape-sensitivity}).
+$-0.327$\% and $1.109$\%. Thus even the sign of the timing difference depends on which shapes enter the total
+(\Cref{fig:shape-sensitivity}).
 
 \begin{figure}[t]
 \centering
@@ -68,9 +67,7 @@ the count to 40, removing the cost per extra rectangle to 46, and
 removing the 6\% margin to 35. In a separate five-round comparison, cuOzBLAS
 NearSum~\citep{mukunoki2020ozblas}, uniform execution and 8-bit bins totaled 998.25, 285.92 and
 248.49\,ms, respectively. Among the 17 inputs with a few wide rows or columns, 8-bit bins gave a median $5.73\times$ speedup over NearSum. NearSum was faster on four of 17 inputs in each Gaussian family. All three matched an exact integer reference
-at the same 512 positions on each input. Further tests compared every
-entry of two constructed matrices to independently rounded exact rational
-sums. Uniform execution, 8-bit bins and selection matched all 1,581,924
+at the same 512 positions on each input. For two constructed matrices, we independently evaluated and rounded the exact rational sum at every output position. Uniform execution, 8-bit bins and selection matched all 1,581,924
 entries, including ties, subnormal results and overflows.
 
 
@@ -110,14 +107,13 @@ RTX PRO 6000 & 1.417 & 1.615 & 1.616 & 1.449 & 0.705\\
 \end{table}
 
 The selector chose uniform execution for all six calls on each GPU
-(Table~\ref{tab:digits-kernel}). To test whether rounding changed a
+(\Cref{tab:digits-kernel}). To test whether rounding changed a
 prediction, we also computed every kernel entry with an exact integer
 accumulator on the CPU and rounded it once. The CPU Basic Linear Algebra Subprograms (BLAS) library differed
 at 4,989,543 of 6,458,418 entries. Substituting the correctly rounded
 kernel matrices in both fitting and prediction changed individual class
 scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels
-were identical, with 1,677 correct in each case. The GPU timings in
-Table~\ref{tab:digits-kernel} cover the recorded matrix products.
+were identical, with 1,677 correct in each case. \Cref{tab:digits-kernel} times the six GPU products used to build the kernels.
 
 \input{sections/certificate-audit}
 \input{sections/independent-gp}

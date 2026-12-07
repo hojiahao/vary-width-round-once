@@ -1,10 +1,9 @@
 % !TeX root = ../example_paper.tex
 \subsection{How many rows and columns are wide?}
 \label{sec:width-density}
-To distinguish how often a difficult output occurs from how large its width is, we varied the fraction of wide rows and columns while holding their
-widths at 117 bits and all other widths at 53 bits. On a B300 SXM6
+We varied how many rows and columns were wide while holding the widths themselves fixed at 117 and 53 bits. On a B300 SXM6
 with CUDA 13.2, fixed 8-bit bins shortened all 24 products
-(Figure~\ref{fig:width-density}). Raising the wide fraction from
+(\Cref{fig:width-density}). Raising the wide fraction from
 $1/64$ to $1/4$ reduced the median time saving from 32.9\% to 28.5\%
 for inner dimension $K=8192$ and from 58.9\% to 46.5\% for $K=256$.
 At $1/64$, grouping removed a similar fraction of channel work

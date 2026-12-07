@@ -22,4 +22,4 @@ RTX PRO 6000 & 1.417 & 1.615 & 1.616 & 1.449 & 0.705\\
 \end{table}
 
 The selector chose uniform execution for all six calls on each GPU
-(Table~\ref{tab:digits-kernel}). We then computed every kernel entry with an exact integer accumulator on the CPU and rounded it once. Ordinary CPU BLAS differed from that reference at 4,989,543 of 6,458,418 entries. Replacing both training and prediction kernels with their correctly rounded values changed individual class scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels were identical across the two runs.
+(\paperref{Table}{tab:digits-kernel}). To measure the effect on predictions, we recomputed every kernel entry with exact CPU integer accumulation and one final rounding. Ordinary CPU BLAS differed from this reference at 4,989,543 of 6,458,418 entries. Replacing both training and prediction kernels with their correctly rounded values changed individual class scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels were identical across the two runs.

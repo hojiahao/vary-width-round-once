@@ -1,7 +1,7 @@
 % !TeX root = ../sigconf.tex
 \subsection{Width concentration at fixed geometry}
 \label{sec:width-density}
-On B300 we fixed the narrow and wide spans at 53 and 117 bits and varied the fraction of wide indices at two shapes. Two seeds and two layouts (clustered or permuted with stride 17) gave 24 products. Fixed 8-bit bins shortened every product (Figure~\ref{fig:width-density}). At wide fraction $1/64$, grouping removed 53.5\% of channel multiply-adds for $K=8192$ and 55.1\% for $K=256$. Median wall-time savings were 32.9\% and 58.9\%, falling to 28.5\% and 46.5\% at fraction $1/4$. Total median times were 185.29\,ms (uniform), 107.12\,ms (8-bit), 107.10\,ms (32-bit) and 107.10\,ms (selector). Both widths separated the two classes. On H100 NVL, fixed 8-bit bins saved 22.1--28.7\% at $K=8192$ and 47.7--61.0\% at $K=256$.
+On B300 we fixed the narrow and wide spans at 53 and 117 bits and varied the fraction of wide indices at two shapes. Two seeds and two layouts (clustered or permuted with stride 17) gave 24 products. Fixed 8-bit bins reduced wall time relative to uniform execution on all 24 products (\paperref{Figure}{fig:width-density}). At wide fraction $1/64$, grouping removed 53.5\% of channel multiply-adds for $K=8192$ and 55.1\% for $K=256$. Median wall-time savings were 32.9\% and 58.9\%, falling to 28.5\% and 46.5\% at fraction $1/4$. Total median times were 185.29\,ms (uniform), 107.12\,ms (8-bit), 107.10\,ms (32-bit) and 107.10\,ms (selector). Both bin widths separated the 53-bit indices from the 117-bit indices. On H100 NVL, fixed 8-bit bins saved 22.1--28.7\% at $K=8192$ and 47.7--61.0\% at $K=256$.
 
 \begin{figure}[t]
 \centering

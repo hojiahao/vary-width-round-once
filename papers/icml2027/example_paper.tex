@@ -8,7 +8,14 @@
 \usepackage{icml2027}
 \usepackage{amsmath,amssymb,mathtools,amsthm}
 \pdfstringdefDisableCommands{\def\\{ }}
-\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage[capitalize,noabbrev,nameinlink]{cleveref}
+\usepackage{etoolbox}
+% ICML formats numbered headings with its own macro; record their titles for \nameref.
+\makeatletter
+\pretocmd{\@sict}{\NR@gettitle{#7}}{}{\PackageError{paper}{Could not register ICML section titles}{}}
+\makeatother
+\crefname{arithproof}{Proof}{Proofs}
+\Crefname{arithproof}{Proof}{Proofs}
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -28,7 +35,8 @@
 ]
 \printAffiliationsAndNotice{}
 \begin{abstract}
-A few rows or columns with a wide exponent range can make correctly rounded binary64 floating-point (FP64) matrix multiplication expensive on a graphics processing unit (GPU). We group rows and columns by their occupied bit widths and use an integer range bound to choose the number of modular products for each output rectangle. Rectangles that exceed the available moduli use a wide integer accumulator. Both paths recover the exact dot product of the original inputs and round it once. In a polymer eigenproblem, grouping reduced the share of outputs requiring wide accumulation from 100\% to about 2.4\% in each of two products. In seven paired A100 runs, the selector saved a median of 4.901 seconds per complete solve over uniform execution and 1.054 seconds over cuOzBLAS NearSum. The same arithmetic lets us measure how kernel rounding affects predictions. In a digit classifier, conventional products on a central processing unit (CPU) differed from the reference at nearly five million kernel entries. Both calculations gave the same 1,797 predicted labels. In a diabetes Gaussian process, the largest change in a posterior mean was $1.035\times10^{-11}$.
+\phantomsection\label{sec:abstract}
+Ordinary matrix multiplication and a correctly rounded reference disagreed on nearly five million kernel entries in a digit classifier, yet both gave the same 1,797 predicted labels. Such a comparison requires a reference that rounds each exact dot product of the binary64 floating-point (FP64) inputs just once. We compute that reference on a graphics processing unit (GPU) by grouping rows and columns according to the span of their occupied bits. A bound for each output rectangle determines how many modular products suffice to recover the exact sums. Rectangles beyond the available range use wide integer accumulation. For two products in a polymer eigenproblem, grouping reduced the share of outputs sent to wide accumulation from 100\% to about 2.4\% in each. In seven paired A100 runs, automatic selection saved a median of 4.901\,s per complete solve over uniform execution and 1.054\,s over cuOzBLAS NearSum. In a diabetes Gaussian process, substituting the reference kernel matrices changed a posterior mean by at most $1.035\times10^{-11}$.
 \end{abstract}
 \input{sections/introduction}
 \input{sections/method}
@@ -38,14 +46,16 @@ A few rows or columns with a wide exponent range can make correctly rounded bina
 \section*{Impact Statement}
 A correctly rounded reference lets developers trace differences between numerical libraries to individual matrix entries, then test their effect on model predictions. For scientific verification it supplies exact dot products for rounding at a specified boundary.
 \section*{AI Disclosure Statement}
-The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help refine parts of the manuscript, including the abstract and introduction.
-Codex also assisted with the pseudocode and CUDA implementation.
+The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help refine parts of the manuscript, including the \hyperref[sec:abstract]{abstract} and \hyperref[sec:intro]{introduction}.
+Codex also assisted with the \hyperref[alg:adaptive-gemm]{pseudocode} and CUDA implementation.
 Its other contributions included drafting passages, checking proofs and references, preparing analysis and plotting scripts, and designing and running experiments.
-Section~\ref{subsec:eval-arithmetic} reports the numerical checks against independently rounded exact dot products.
+\Cref{subsec:eval-arithmetic} reports the numerical checks against independently rounded exact dot products.
 \bibliographystyle{icml2027}
 \bibliography{example_paper}
 \clearpage
 \appendix
+\crefalias{section}{appendix}
+\crefalias{subsection}{subappendix}
 \input{sections/method-appendix}
 \input{sections/evidence}
 \end{document}

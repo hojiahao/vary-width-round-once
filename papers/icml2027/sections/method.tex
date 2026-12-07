@@ -9,14 +9,12 @@ Let $C_{ij}$ denote the output in row $i$ and column $j$ of the $M\times N$ resu
  C_{ij}=\operatorname{RN}_{64}\!\left(\sum_{h=1}^{K} A_{ih}B_{hj}\right).
  \label{eq:product-target}
 \end{equation}
-All products and additions inside the parentheses are exact. For example, $1+2^{-53}$ lies halfway between $1$ and $1+2^{-52}$ and rounds to $1$. An exact
-zero returns $+0$. A negative nonzero sum that rounds to zero returns
+The sum in \labelcref{eq:product-target} uses exact products and exact addition. For example, $1+2^{-53}$ lies halfway between $1$ and $1+2^{-52}$ and rounds to $1$. An exact zero returns $+0$. A negative nonzero sum that rounds to zero returns
 $-0$, and overflow returns the signed infinity.
 A uniform plan uses the widest row and column to set one channel
 count for the entire product. We group rows of $A$ and columns of
 $B$ independently and compute a sufficient channel count for each
-resulting rectangle of $C$. A group can contain vectors of different
-widths. Each vector keeps its own scale.
+resulting rectangle of $C$. Rows or columns in one group can have different widths and retain their individual scales.
 
 \subsection{How many residue products suffice?}
 \label{sec:width-method}
@@ -33,7 +31,7 @@ entries. Write $w_i=H_i-e_i+1$. Define $f_j$ and $v_j$ analogously
 as the scale exponent and occupied width of column $j$ of $B$. An all-zero
 vector has scale exponent and width zero.
 
-\begin{lemma}[Lossless row and column scaling]\label{lem:feature-width}
+\begin{lemma}[Lossless row and column scaling]\label[lemma]{lem:feature-width}
 The scaled coefficients $a_{ih}=2^{-e_i}A_{ih}$ and
 $b_{hj}=2^{-f_j}B_{hj}$ are integers of magnitude at most
 $2^{w_i}-1$ and $2^{v_j}-1$, respectively.
@@ -54,18 +52,18 @@ For $a,b>0$, any $q$ satisfying
 \end{equation}
 suffices to recover every exact scaled dot product in $I\times J$
 from its $q$ residues. Rounding each restored dyadic value once gives
-\eqref{eq:product-target} for every partition of the rows and columns.
+\labelcref{eq:product-target} for every partition of the rows and columns.
 If $a=0$ or $b=0$, every result in the rectangle is $+0$.
 \end{theorem}
 
-Under \eqref{eq:local-range}, Lemma~\ref{lem:feature-width} bounds the signed integer sum
+Under \labelcref{eq:local-range}, \Cref{lem:feature-width} bounds the signed integer sum
 strictly between $-P_q/2$ and $P_q/2$, where its residues identify it
-uniquely. The bound holds even under complete cancellation.
-Proofs~\ref{prf:feature-width} and~\ref{prf:local-range} in
-Appendix~\ref{app:arithmetic} give the details and the exact fallback. We use the shortest
-prime prefix satisfying \eqref{eq:local-range}. The sums can occupy a smaller range if large coefficients occur at different inner indices or terms cancel. Table~\ref{tab:certificate-tightness} measures the surplus channels in both ordinary and cancellation-prone inputs.
+uniquely. Cancellation can reduce the magnitude of the sum without invalidating the bound.
+\Cref{prf:feature-width,prf:local-range} in
+\Cref{app:arithmetic} establish the scaling and recovery steps. The same appendix describes the wide-integer fallback. We use the shortest
+prime prefix satisfying \labelcref{eq:local-range}. The sums can occupy a smaller range if large coefficients occur at different inner indices or terms cancel. \Cref{tab:certificate-tightness} measures the surplus channels in both ordinary and cancellation-prone inputs.
 
-Figure~\ref{fig:local-channels} illustrates the difference when one
+\Cref{fig:local-channels} illustrates the difference when one
 row in four and one column in four has a wider bit span. Grouping
 reduces the channel count for fifteen out of sixteen output entries.
 
@@ -76,7 +74,7 @@ reduces the channel count for fifteen out of sixteen output entries.
 In each panel, area represents the fraction of output entries.
 Row and column widths are 53 or 117 bits, labeled at the margins.
 Numbers inside the rectangles give the shortest prefix of descending
-primes at most 251 satisfying \eqref{eq:local-range}. Only the
+primes at most 251 satisfying \labelcref{eq:local-range}. Only the
 intersection of wide rows and wide columns needs all 34 channels
 under this bound.}
 \label{fig:local-channels}
@@ -93,7 +91,7 @@ rounding rule. The numbers 8 and 32 refer to the width of a
 bucket in bits. Every modular product uses INT8 inputs and the
 complete inner dimension $K$.
 
-Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile size $s$. For a rectangle $I\times J$, let $m_I=|I|$, $n_J=|J|$ and let $q_{IJ}$ count the primes in its shortest valid prefix, when one exists. A zero rectangle uses $q_{IJ}=0$. A residue rectangle must meet both \eqref{eq:local-range} and the signed 32-bit accumulator condition~\eqref{eq:channel-safe}. The remaining rectangles use wide accumulation. With $K$ the inner dimension, we score the two paths by
+Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile size $s$. For a rectangle $I\times J$, let $m_I=|I|$, $n_J=|J|$ and let $q_{IJ}$ count the primes in its shortest valid prefix, when one exists. A zero rectangle uses $q_{IJ}=0$. A residue rectangle must meet both \labelcref{eq:local-range} and the signed 32-bit accumulator condition~\labelcref{eq:channel-safe}. The remaining rectangles use wide accumulation. With $K$ the inner dimension, we score the two paths by
 \begin{equation}
  w_{IJ}=\begin{cases}
  [m_I]_{16}[n_J]_{16}[K]_{32}q_{IJ}, &\text{residue or zero},\\
@@ -101,15 +99,15 @@ Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile siz
  \end{cases}
  \label{eq:gpu-plan-work}
 \end{equation}
-For a partition $\mathcal P$ with $R$ rectangles, the planner sums the rectangle scores $w_{IJ}$ and charges for the extra rectangles.
+For a partition $\mathcal P$ with $R$ rectangles, the planner sums the scores $w_{IJ}$ from \labelcref{eq:gpu-plan-work} and charges for the extra rectangles.
 \begin{equation}
  F(\mathcal P)=\sum_{I\times J\in\mathcal P} w_{IJ}
                  +350\times10^6(R-1).
  \label{eq:gpu-plan-choice}
 \end{equation}
-The coefficient 108 is twice the number of available primes. It prices each scalar product term on the wide path. It has no role in the range proof.
+The coefficient 108 is twice the number of available primes. It prices each scalar product term on the wide path. The range proof (\Cref{prf:local-range}) is independent of this coefficient.
 
-The original selector used in the six-GPU study compares uniform execution with 8-bit bins only when the uniform rectangle and all groups fit the residue path. The mixed selector also evaluates 32-bit bins and permits wide rectangles. Both choose uniform execution below $64\times10^6$ scalar product terms ($MNK$). Otherwise, a grouped score must beat 94\% of the uniform score. The mixed selector chooses the lowest qualifying score, breaking ties in favor of 32-bit bins. We fixed its coefficients before testing BCSSTK14. The scan supplies every input to the rule.
+The original selector used in the six-GPU study compares uniform execution with 8-bit bins only when the uniform rectangle and all groups fit the residue path. The mixed selector also evaluates 32-bit bins and permits wide rectangles. Both choose uniform execution below $64\times10^6$ scalar product terms ($MNK$). For larger products, a grouped score must fall below 94\% of the uniform score. The mixed selector chooses the lowest qualifying score, breaking ties in favor of 32-bit bins. We fixed its coefficients before testing BCSSTK14. The scan supplies every input to the rule.
 
 \begin{algorithm}[t]
 \caption{Correctly rounded GPU matrix product}
@@ -117,8 +115,8 @@ The original selector used in the six-GPU study compares uniform execution with 
 \begin{algorithmic}[1]
 \REQUIRE Finite binary64 $A,B$ with $M,N,K>0$
 \STATE Scan input rows and columns for scales and widths.
-\STATE For each candidate partition, test \eqref{eq:channel-safe}. Assign each nonzero rectangle the smallest sufficient $q_{IJ}$ from \eqref{eq:local-range}, or wide accumulation if either test fails.
-\STATE Score the candidates by \eqref{eq:gpu-plan-choice}. Select the lowest qualifying grouped score or keep the uniform plan.
+\STATE For each candidate partition, test \labelcref{eq:channel-safe}. Assign each nonzero rectangle the smallest sufficient $q_{IJ}$ from \labelcref{eq:local-range}, or wide accumulation if either test fails.
+\STATE Score the candidates by \labelcref{eq:gpu-plan-choice}. Select the lowest qualifying grouped score or keep the uniform plan.
 \STATE Encode each group up to its largest assigned channel count.
 \FOR{each output rectangle $I\times J$}
     \IF{either side has width zero}
@@ -135,7 +133,6 @@ The original selector used in the six-GPU study compares uniform execution with 
 \end{algorithmic}
 \end{algorithm}
 
-Algorithm~\ref{alg:adaptive-gemm} packs each group once for every
-channel that any of its partners requires in the unpanelled execution. One strided-batched general matrix multiplication (GEMM) call
-computes the integer sums for each residue rectangle. Each row or column retains its original scale as results are reconstructed
+\Cref{alg:adaptive-gemm} packs each group once for every
+channel that any of its partners requires in the unpanelled execution. For each residue rectangle, one strided-batched general matrix multiplication (GEMM) call computes its integer sums. Each row or column retains its original scale as results are reconstructed
 and scattered.
