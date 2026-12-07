@@ -30,8 +30,7 @@ padding. Negative values denote extra work.}
 
 \begin{table}[t]
 \caption{Median application wall time (ms) with the original selector. Compare the four policies within
-each application and host. Columns 8 and 32 give bin widths in bits. The
-PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Their timings include the CPU solve, verification and transfers.}
+each application and host. Columns 8 and 32 give bin widths in bits. PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Their timings include the CPU solve, verification and transfers.}
 \label{tab:h200-applications}
 \centering
 \small
@@ -63,8 +62,7 @@ PPE3594 & 3368 & 6173 & 2656 & 3370\\
 \end{tabular}
 \end{table}
 
-The H200 rows in Table~\ref{tab:h200-applications} include
-both host--device transfers. For diabetes, we timed all three fits and predictions (21 rounds).
+The H200 rows in Table~\ref{tab:h200-applications} include transfers to and from the GPU. For diabetes, we timed all three fits and predictions (21 rounds).
 The selector chose uniform execution on every call. Fixed 8-bit bins
 added a median 0.068\,ms per paired round (95\% bootstrap interval
 0.014 to 0.193\,ms). All four policies reproduced the 651,214 reference
@@ -83,4 +81,4 @@ interval $-3.84$ to $2.79$\,ms). The four policies produced identical
 labels. Table~\ref{tab:h200-applications} gives the median
 for each policy. We computed savings from differences within paired rounds.
 
-On RTX, the paired intervals for the original selector's savings included zero for all three regression applications (Table~\ref{tab:rtx-applications}). Section~\ref{sec:complete-a100} tests the mixed selector on a problem that sends part of the product to wide accumulation.
+On RTX, the paired intervals for the original selector's savings included zero for all three learning applications (Table~\ref{tab:rtx-applications}). Section~\ref{sec:complete-a100} tests the mixed selector on a problem that sends part of the product to wide accumulation.

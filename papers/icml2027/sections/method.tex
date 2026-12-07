@@ -3,8 +3,7 @@
 \label{sec:method}
 
 Let $A$ and $B$ be finite binary64 matrices of sizes $M\times K$ and
-$K\times N$, with $M,N,K>0$. Write $\operatorname{RN}_{64}$ for one
-rounding to IEEE binary64, to nearest with ties to an even significand.
+$K\times N$, with positive integer dimensions. Write $\operatorname{RN}_{64}$ for rounding once to binary64, to nearest with ties to even, as defined by the \href{https://doi.org/10.1109/IEEESTD.2019.8766229}{IEEE Standard for Floating-Point Arithmetic (IEEE 754-2019)}.
 Let $C_{ij}$ denote the output in row $i$ and column $j$ of the $M\times N$ result, and let $h$ index the $K$ terms in its dot product. We require
 \begin{equation}
  C_{ij}=\operatorname{RN}_{64}\!\left(\sum_{h=1}^{K} A_{ih}B_{hj}\right).
@@ -59,7 +58,7 @@ from its $q$ residues. Rounding each restored dyadic value once gives
 If $a=0$ or $b=0$, every result in the rectangle is $+0$.
 \end{theorem}
 
-Lemma~\ref{lem:feature-width} places the signed integer sum
+Under \eqref{eq:local-range}, Lemma~\ref{lem:feature-width} bounds the signed integer sum
 strictly between $-P_q/2$ and $P_q/2$, where its residues identify it
 uniquely. The bound holds even under complete cancellation.
 Proofs~\ref{prf:feature-width} and~\ref{prf:local-range} in
@@ -94,7 +93,7 @@ rounding rule. The numbers 8 and 32 refer to the width of a
 bucket in bits. Every modular product uses INT8 inputs and the
 complete inner dimension $K$.
 
-Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile size $s$. For a rectangle $I\times J$, let $m_I=|I|$, $n_J=|J|$ and let $q_{IJ}$ be its shortest valid prime prefix. A zero rectangle uses $q_{IJ}=0$. A residue rectangle must meet both \eqref{eq:local-range} and the signed 32-bit accumulator condition~\eqref{eq:channel-safe}. The remaining rectangles use wide accumulation. With $K$ the inner dimension, we score the two paths by
+Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile size $s$. For a rectangle $I\times J$, let $m_I=|I|$, $n_J=|J|$ and let $q_{IJ}$ count the primes in its shortest valid prefix, when one exists. A zero rectangle uses $q_{IJ}=0$. A residue rectangle must meet both \eqref{eq:local-range} and the signed 32-bit accumulator condition~\eqref{eq:channel-safe}. The remaining rectangles use wide accumulation. With $K$ the inner dimension, we score the two paths by
 \begin{equation}
  w_{IJ}=\begin{cases}
  [m_I]_{16}[n_J]_{16}[K]_{32}q_{IJ}, &\text{residue or zero},\\
@@ -102,13 +101,13 @@ Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile siz
  \end{cases}
  \label{eq:gpu-plan-work}
 \end{equation}
-For a partition $\mathcal P$ with $R$ rectangles, its score is
+For a partition $\mathcal P$ with $R$ rectangles, the planner sums the rectangle scores $w_{IJ}$ and charges for the extra rectangles.
 \begin{equation}
  F(\mathcal P)=\sum_{I\times J\in\mathcal P} w_{IJ}
                  +350\times10^6(R-1).
  \label{eq:gpu-plan-choice}
 \end{equation}
-The coefficient 108 is twice the number of available primes. It gives the selector a cost per wide output. It has no role in the range proof.
+The coefficient 108 is twice the number of available primes. It prices each scalar product term on the wide path. It has no role in the range proof.
 
 The original selector used in the six-GPU study compares uniform execution with 8-bit bins only when the uniform rectangle and all groups fit the residue path. The mixed selector also evaluates 32-bit bins and permits wide rectangles. Both choose uniform execution below $64\times10^6$ scalar product terms ($MNK$). Otherwise, a grouped score must beat 94\% of the uniform score. The mixed selector chooses the lowest qualifying score, breaking ties in favor of 32-bit bins. We fixed its coefficients before testing BCSSTK14. The scan supplies every input to the rule.
 
@@ -118,9 +117,8 @@ The original selector used in the six-GPU study compares uniform execution with 
 \begin{algorithmic}[1]
 \REQUIRE Finite binary64 $A,B$ with $M,N,K>0$
 \STATE Scan input rows and columns for scales and widths.
-\STATE Score uniform and eligible grouped partitions by \eqref{eq:gpu-plan-choice}, using \eqref{eq:local-range} and \eqref{eq:channel-safe}.
-\STATE Select the lowest qualifying partition as above.
-\STATE Assign each nonzero rectangle the least safe $q_{IJ}$ satisfying \eqref{eq:local-range} and \eqref{eq:channel-safe}, or mark it for wide accumulation if none exists.
+\STATE For each candidate partition, test \eqref{eq:channel-safe}. Assign each nonzero rectangle the smallest sufficient $q_{IJ}$ from \eqref{eq:local-range}, or wide accumulation if either test fails.
+\STATE Score the candidates by \eqref{eq:gpu-plan-choice}. Select the lowest qualifying grouped score or keep the uniform plan.
 \STATE Encode each group up to its largest assigned channel count.
 \FOR{each output rectangle $I\times J$}
     \IF{either side has width zero}
@@ -138,6 +136,6 @@ The original selector used in the six-GPU study compares uniform execution with 
 \end{algorithm}
 
 Algorithm~\ref{alg:adaptive-gemm} packs each group once for every
-channel that any of its partners requires in the unpanelled execution. A strided batched GEMM
+channel that any of its partners requires in the unpanelled execution. One strided-batched general matrix multiplication (GEMM) call
 computes the integer sums for each residue rectangle. Each row or column retains its original scale as results are reconstructed
 and scattered.

@@ -1,16 +1,10 @@
 \subsection{How tight is the local range bound?}
 \label{sec:tightness}
-We evaluated every scaled dot product in eighteen $64\times64$ outputs
-using exact integer arithmetic on the CPU. We used two inner dimensions
-($K=64,256$), three seeds and three input families. For each rectangle
-in the fixed 8-bit bins, we found the shortest prime prefix whose
-product exceeds twice the largest observed absolute scaled sum. This count gives the fewest channels needed to meet the same reconstruction criterion for the observed sums.
+For eighteen $64\times64$ outputs (two inner dimensions $K=64,256$, three seeds, three families), we evaluated every scaled dot product with exact CPU integers. For each 8-bit rectangle we found the shortest prime prefix whose product exceeds twice its largest observed absolute sum.
 
 \begin{table}[t]
 \centering
-\caption{Surplus is the channel count from the local bound minus the count from the exact sums computed on the CPU. The second column counts rectangles with zero surplus
-out of all rectangles in the family. The last two columns count
-channels. Each nonempty rectangle has equal weight.}
+\caption{Surplus counts channels beyond those required by the observed exact sums. Each nonempty rectangle has equal weight. Fractions give the number with zero surplus out of all rectangles in the family.}
 \label{tab:certificate-tightness}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
@@ -24,6 +18,6 @@ Near cancellation & 0/33 & 8 & 9\\
 \end{tabular*}
 \end{table}
 
-An independent integer implementation verified 73,728 dots and 79 rectangles (Table~\ref{tab:certificate-tightness}). With a few wide indices the bound cost at most one extra channel. In the cancellation control paired terms cancel up to a one-step perturbation, leaving far smaller sums than the magnitude bound predicts.
+Independent integer arithmetic verified 73,728 dots and 79 rectangles (Table~\ref{tab:certificate-tightness}). Few-wide inputs needed at most one extra channel. The cancellation pairs differ by just one step, so the magnitude bound overestimates the final sums.
 
-We also replayed exact residue products on the CPU for two complete Gram matrices (900 and 4,096 outputs) and 128 archived coordinates in each of nine diabetes Gaussian-process calls. With a norm bound alone, or tightened by a product of the leading seven magnitude bits, we tracked the integers compatible with each successive residue. Across 6,148 coordinates, the first stage at which both extreme candidates rounded to identical binary64 bits always left just one integer. For the two complete products, adding the leading product changed the respective whole-matrix counts from 18 to $1+17$ and from 3 to $1+0$. The latter operands already fit signed INT8 after exact scaling.
+We also replayed exact residue products on the CPU for two complete Gram matrices (900 and 4,096 outputs) and 128 archived coordinates in each of nine diabetes Gaussian-process calls. With a norm bound alone, or tightened by a product of the leading seven magnitude bits, we tracked the integers compatible with each successive residue. Across 6,148 coordinates, the first stage at which both extreme candidates rounded to identical binary64 bits always left just one integer. For the two complete products, adding the leading product changed the work from 18 residue products to one leading product plus 17 residues for the first matrix, and from three residue products to one leading product alone for the second. The latter operands already fit signed INT8 after exact scaling.

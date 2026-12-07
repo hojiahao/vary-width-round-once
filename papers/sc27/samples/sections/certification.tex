@@ -4,7 +4,7 @@
 
 Let $A$ and $B$ be $M\times K$ and $K\times N$ matrices of finite
 binary64 numbers, with positive integer dimensions. Write $\mathrm{RN}_{64}$ for
-rounding to the nearest binary64 value with ties to even (\href{https://doi.org/10.1109/IEEESTD.2019.8766229}{IEEE Std 754-2019}). Let $C_{ij}$ denote the result in row $i$ and column $j$, and let $h$ index the $K$ terms in its dot product. We require
+rounding to binary64, to nearest with ties to even, as defined by the \href{https://doi.org/10.1109/IEEESTD.2019.8766229}{IEEE Standard for Floating-Point Arithmetic (IEEE 754-2019)}. Let $C_{ij}$ denote the result in row $i$ and column $j$, and let $h$ index the $K$ terms in its dot product. We require
 \begin{equation}
  C_{ij}=\mathrm{RN}_{64}\!\left(\sum_{h=1}^K A_{ih}B_{hj}\right),
  \label{eq:rn-contract}
@@ -20,8 +20,8 @@ $AB$ term of the update.\codexcitation
 \subsection{Lossless integer representation}
 \label{sec:lossless-integers}
 
-Write each nonzero input $x$ as $s m 2^d$, where $s\in\{-1,1\}$
-and $m$ is a positive integer significand. If $F$ is the unsigned 52-bit fraction
+Write each nonzero input $x$ as $s m 2^d$, with sign $s\in\{-1,1\}$,
+positive integer significand $m$ and integer exponent $d$. If $F$ is the unsigned 52-bit fraction
 field and $E$ the biased exponent field, a subnormal has $m=F$, $d=-1074$.
 A normal has $m=2^{52}+F$, $d=E-1075$, with $1\le E\le2046$. The lowest and highest occupied bit
 positions are
@@ -114,12 +114,11 @@ For a given pair of operands, the true sum can be much smaller. The largest entr
 \subsection{Integer arithmetic and final rounding}
 \label{sec:integer-rounding}
 
-The CUDA implementation orders the 54 primes at most 251 from
+Our implementation in NVIDIA's Compute Unified Device Architecture (CUDA) orders the 54 primes at most 251 from
 largest to smallest. Their product has 335 bits. Each scaled input
 integer is encoded directly from its significand and power-of-two
-shift modulo each selected prime. A centered residue fits in signed
-INT8 and has magnitude at most 125. To accumulate a complete channel
-in signed INT32 the implementation also requires
+shift modulo each selected prime. Centering each residue gives a signed 8-bit integer of magnitude at most 125. To accumulate a complete channel
+in a signed 32-bit integer (INT32), the implementation requires
 \begin{equation}
  K\,125^2\le 2^{31}-1 .
  \label{eq:int32-safe}
@@ -129,8 +128,7 @@ reduction, in any order. It covers $K\le137438$. Padding adds only
 zeros. After the INT8 matrix product, each INT32 result is reduced
 modulo its corresponding prime.
 
-Garner's mixed-radix reconstruction~\cite{garner} starts at $X_0=0$
-and $P_0=1$. Given the next residue $r_t$, evaluate
+Let $r_t$ be the residue of one output modulo $p_t$ and $X_t$ its least nonnegative reconstruction after $t$ channels. Garner's mixed-radix algorithm~\cite{garner} starts with $X_0=0$ and $P_0=1$. For $1\le t\le q$, compute the digit $d_t$ and update
 \begin{equation}
  \begin{aligned}
  d_t &= ((r_t-X_{t-1})P_{t-1}^{-1})\bmod p_t,\\
@@ -154,7 +152,7 @@ ambiguous midpoint $X_q=P_q/2$.
 
 If the table cannot certify a rectangle or the INT32 bound fails, a
 GPU kernel computes its outputs with wide integer accumulation. Long accumulators also appear in ExGEMM, where floating-point expansions feed an exact accumulator for reproducible matrix products~\cite{exgemm}. All
-binary64 products are multiples of $2^{-2148}$. Each has magnitude
+exact products of finite binary64 operands are multiples of $2^{-2148}$. Each has magnitude
 less than $2^{2048}$. Measured in units of this quantum, the separate
 positive and negative magnitudes $T_+$ and $T_-$ obey
 \begin{equation}
@@ -170,7 +168,7 @@ padded integer dimensions accepted by the implementation.
 Both paths return the sign and exact dyadic magnitude of the dot product.
 For a positive magnitude $x$, put $H=\lfloor\log_2 x\rfloor$.
 If $H>1023$, return infinity with the original sign. Otherwise the
-quantum $u$, retained integer $L$ and fractional remainder $\rho$ give the rounded magnitude
+quantum $u$, retained integer $L$ and fractional remainder $\rho$ give the rounded integer $L'$
 in units of $u$ through
 \begin{equation}
  \begin{aligned}

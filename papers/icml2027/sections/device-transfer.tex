@@ -3,8 +3,7 @@
 \label{sec:device-transfer}
 
 We ran the original A100-calibrated rule on the same 51 inputs on A100, H100 NVL, H200,
-B200, B300 and RTX PRO 6000 Blackwell Server Edition. SHA-256 matched the operand
-and reference files across runs. All four policies matched all 26,112
+B200, B300 and RTX PRO 6000 Blackwell Server Edition. The 256-bit Secure Hash Algorithm (SHA-256) gave identical digests for the input files, including their reference entries, across runs. All four policies matched all 26,112
 sampled entries in every round on each GPU. We used CUDA 12.8 on A100
 and 13.2 on the other five GPUs. The H100 NVL played no part in calibrating the rule.
 

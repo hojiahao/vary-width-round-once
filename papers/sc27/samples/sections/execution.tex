@@ -3,8 +3,8 @@
 \label{sec:execution}
 
 Algorithm~\ref{alg:certified-product} first scans the operands to find their widths (Section~\ref{sec:lossless-integers}), then uses those widths to choose the rectangles and their channel counts (Section~\ref{sec:signed-recovery}).
-The GPU stores $A$ and $B^{\mathsf T}$ in row-major order, so it can scan both an input row and an input column contiguously. A reduction on each stored row finds its lowest and highest occupied bits. The host reads the
-$M+N$ widths to form a plan. The uniform plan covers the output with one rectangle. With bin width $g$, an index of width $w$ goes in bucket $\lceil w/g\rceil$. Bins of 8 or 32 bits describe ranges of observed input widths.
+The GPU stores $A$ and the transpose $B^{\mathsf T}$ in row-major order, so it can scan both an input row and an input column contiguously. A reduction on each stored row finds its lowest and highest occupied bits. The host reads the
+$M+N$ widths to form a plan. The uniform plan covers the output with one rectangle. For a bin width of $g$ bits, an index of width $w$ goes in bucket $\lceil w/g\rceil$. Bins of 8 or 32 bits describe ranges of observed input widths.
 All zero-width indices therefore have their own bucket. The planner
 uses the largest \emph{observed} width in each occupied bucket in
 \eqref{eq:rectangle-bound}. For example, row widths 9 and 13 belong
@@ -47,13 +47,13 @@ Each residue plane supplies a Level~3 BLAS product~\cite{level3}. Changing recta
 \State Pack input groups for the selected residue channels.
 \For{each output rectangle or panel in the plan}
   \If{either side has zero width}
-    \State Set every exact sum in this block to zero.
+    \State Write $+0$ at the original indices and continue to the next rectangle.
   \ElsIf{\eqref{eq:rectangle-bound} and \eqref{eq:int32-safe} both hold}
     \State Compute residues, then apply \eqref{eq:garner} and \eqref{eq:signed-recovery}.
   \Else
     \State Accumulate exact signed sums using \eqref{eq:fallback-bound}.
   \EndIf
-  \State Restore the scale of each sum and round once by \eqref{eq:round-even}, with the zero and overflow cases of Section~\ref{sec:integer-rounding}.
+  \State Round once by \eqref{eq:round-even} at scale $2^{e_i+f_j}$ (residues) or $2^{-2148}$ (wide), with the boundary cases of Section~\ref{sec:integer-rounding}.
   \State Store results at their original output indices.
 \EndFor
 \end{algorithmic}
@@ -63,7 +63,7 @@ In ordinary execution, the host uploads the row and column index
 lists. The GPU gathers and encodes each input group once, up to the
 largest channel count among the residue rectangles that use it. A
 rectangle consumes the first $q_{IJ}$ encoded planes on each side.
-A strided-batched integer GEMM computes the independent products.
+One strided-batched general matrix multiplication (GEMM) call computes the independent integer products.
 The reconstruction kernel rounds each result and writes it to its
 original row and column. When workspace limits require panels, the
 code slices the output rows and columns after planning. It packs a
@@ -75,10 +75,7 @@ the original $K$ and the channel count of its parent rectangle.
 \subsection{Directed rounding for a verified residual}
 \label{sec:directed-residual}
 
-Verified linear solvers can enclose the error using an approximate inverse and a bound on its residual~\cite{rumpverify,oishi2002verification}. For symmetric positive definite systems, factorization-based verification offers another route~\cite{rump2007validated}. The C-XSC application uses a second operation. For each matrix
-entry it requires the two directed binary64 roundings of the exact
-residual. Here $R$ is the approximate inverse of $A$ and $\delta_{ij}$ is
-the Kronecker delta. Write $\mathrm{RD}_{64}$ and $\mathrm{RU}_{64}$
+Verified linear solvers can enclose the error using an approximate inverse and a bound on its residual~\cite{rumpverify,oishi2002verification}. For symmetric positive definite systems, factorization-based verification offers another route~\cite{rump2007validated}. The C++ library for extended scientific computing (C-XSC) requires both directed binary64 roundings of the exact residual $d_{ij}$. Here $R$ approximates the inverse of the square matrix $A$, and $\delta_{ij}$ equals one if $i=j$ and zero otherwise. The interval $D_{ij}$ encloses $d_{ij}$. Write $\mathrm{RD}_{64}$ and $\mathrm{RU}_{64}$
 for rounding downward and upward, respectively
 (\href{https://doi.org/10.1109/IEEESTD.2019.8766229}{IEEE Std 754-2019}). Then
 \begin{equation}

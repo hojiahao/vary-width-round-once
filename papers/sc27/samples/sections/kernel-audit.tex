@@ -1,20 +1,11 @@
 % !TeX root = ../sigconf.tex
 \subsection{Auditing the kernel matrices in a learning workload}
 \label{sec:kernel-audit}
-We recorded the training and prediction kernel matrices that scikit-learn's kernel ridge estimator computed on three stratified folds of the
-\href{https://doi.org/10.24432/C50P49}{UCI handwritten digits}
-subset distributed with scikit-learn. We standardized the 64 features
-using each training fold and regressed one-hot labels with unit ridge
-penalty. Each fold issued one $1198\times1198$ training product and
-one $599\times1198$ prediction product, both with inner dimension 64.
+We replayed scikit-learn's linear kernel ridge classifier on three stratified folds of the \href{https://doi.org/10.24432/C50P49}{University of California, Irvine (UCI) handwritten digits} subset. We standardized the 64 features on each training fold and fitted one-hot labels with unit ridge penalty. Training and prediction produced $1198\times1198$ and $599\times1198$ matrices per fold.
 
 \begin{table}[t]
 \centering
-\caption{Time in ms for six digits kernel products (three for training and
-three for prediction). Each cell sums the per-call medians of 11 paired
-rounds with operands on the GPU. The 8 and 32 columns use fixed bin widths
-in bits. On each GPU, the first four policies matched all 3,072 sampled
-entries of the CPU rational reference. Native FP64 DGEMM differed at 2,398.}
+\caption{Six digits kernel products, timed on resident operands (ms). Each cell sums per-call medians over 11 paired rounds. Columns 8 and 32 give bin widths in bits. The first four policies matched all 3,072 rational reference entries. DGEMM differed at 2,398 on each GPU.}
 \label{tab:digits-kernel}
 \small
 \setlength{\tabcolsep}{2pt}

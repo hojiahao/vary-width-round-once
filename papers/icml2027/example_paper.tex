@@ -27,7 +27,7 @@
 ]
 \printAffiliationsAndNotice{}
 \begin{abstract}
-A few rows or columns with a wide exponent range can make correctly rounded FP64 matrix multiplication expensive. We group rows and columns by their occupied bit widths and use an integer range bound to choose the number of modular products for each output rectangle. Rectangles that exceed the available moduli use a wide integer accumulator. Both paths recover the exact dot product of the original inputs and round it once. In a polymer eigenproblem, grouping reduced the share of outputs requiring wide accumulation from 100\% to about 2.4\% in each of two products. In seven paired A100 runs, the selector saved a median of 4.901 seconds per complete solve over uniform execution and 1.054 seconds over cuOzBLAS NearSum. The same arithmetic lets us measure how kernel rounding affects predictions. Replacing ordinary CPU products changed nearly five million kernel entries in a digit classifier, yet all 1,797 labels agreed. In a diabetes Gaussian process, the largest change in a posterior mean was $1.035\times10^{-11}$.
+A few rows or columns with a wide exponent range can make correctly rounded binary64 floating-point (FP64) matrix multiplication expensive on a graphics processing unit (GPU). We group rows and columns by their occupied bit widths and use an integer range bound to choose the number of modular products for each output rectangle. Rectangles that exceed the available moduli use a wide integer accumulator. Both paths recover the exact dot product of the original inputs and round it once. In a polymer eigenproblem, grouping reduced the share of outputs requiring wide accumulation from 100\% to about 2.4\% in each of two products. In seven paired A100 runs, the selector saved a median of 4.901 seconds per complete solve over uniform execution and 1.054 seconds over cuOzBLAS NearSum. The same arithmetic lets us measure how kernel rounding affects predictions. In a digit classifier, conventional products on a central processing unit (CPU) differed from the reference at nearly five million kernel entries. Both calculations gave the same 1,797 predicted labels. In a diabetes Gaussian process, the largest change in a posterior mean was $1.035\times10^{-11}$.
 \end{abstract}
 \input{sections/introduction}
 \input{sections/method}
@@ -37,8 +37,9 @@ A few rows or columns with a wide exponent range can make correctly rounded FP64
 \section*{Impact Statement}
 A correctly rounded reference lets developers trace differences between numerical libraries to individual matrix entries, then test their effect on model predictions. For scientific verification it supplies exact dot products for rounding at a specified boundary.
 \section*{AI Disclosure Statement}
-The author used OpenAI Codex to help draft and refine parts of the manuscript, including the abstract and introduction.
-Codex also assisted with the pseudocode, CUDA implementation, analysis and plotting scripts, comparisons with prior work, and experimental design and execution.
+The author used \hypertarget{codex-disclosure}{\href{https://openai.com/codex/}{OpenAI Codex}} to help refine parts of the manuscript, including the abstract and introduction.
+Codex also assisted with the pseudocode and CUDA implementation.
+Its other contributions included drafting passages, checking proofs and references, preparing analysis and plotting scripts, and designing and running experiments.
 Section~\ref{subsec:eval-arithmetic} reports the numerical checks against independently rounded exact dot products.
 \bibliographystyle{icml2027}
 \bibliography{example_paper}

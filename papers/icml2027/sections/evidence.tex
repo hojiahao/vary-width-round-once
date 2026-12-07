@@ -52,7 +52,7 @@ ridge classifier. Table~\ref{tab:rtx-applications} gives the paired savings
 for these applications, a molecular calculation and two electronic spectra.
 The spectral calculations also ran on H100 NVL and B200. For molecular correlation
 energy, PySCF solved the water molecule with a correlation-consistent polarized valence double-zeta (cc-pVDZ) basis from
-geometry through the final density-fitted MP2 energy. Fifteen
+geometry through the final density-fitted second-order M{\o}ller--Plesset (DF-MP2) energy. Fifteen
 $19\times84$ by $84\times19$ contractions used the chosen arithmetic.
 The four certified policies agreed with an independent integer
 reference at all 5,415 entries. The native CPU contractions differed
@@ -62,7 +62,7 @@ energy in binary64.
 
 
 For the electronic spectra, we used the public PPE354 and PPE3594
-Hamiltonian and overlap matrix pairs from the ELSES collection.
+Hamiltonian and overlap matrix pairs from the ELSES electronic-structure matrix library.
 Following the two-stage verification of \citet{hoshi-verification},
 our implementation solves each generalized symmetric eigenproblem on the
 CPU, then bounds the orthogonality and residual errors with outward
@@ -90,9 +90,7 @@ contains independent standard normal draws multiplied by a common
 power of two. The exponent is drawn uniformly from the integers
 $-20$ through 19. Table~\ref{tab:eth-scales} compares three methods
 on identical operands. Uniform and grouped execution both return a
-once-rounded exact dot product. DGEMM, the native double-precision general matrix multiplication routine in cuBLAS, accumulates in floating point. The ETH implementation can discard low bits in its
-initial scaled conversion, especially within rows or columns with
-a wide exponent range.
+once-rounded exact dot product. DGEMM, the native double-precision general matrix multiplication routine in cuBLAS, accumulates in floating point. The fixed-width input conversion studied by \citet{mazumder} can discard low bits when a row or column spans a wide exponent range.
 
 \begin{table}[t]
 \centering
@@ -109,7 +107,7 @@ Order & Uniform & 8-bit bins & DGEMM & $t_U/t_G$\\
 \end{tabular*}
 \end{table}
 
-The two lossless implementations matched all 1,024 prespecified coordinates per matrix. We ran nine rounds at orders 8192 and 16384 and four at 32768. Native DGEMM was fastest at every order. Its largest counts of mismatched sample bits across rounds were 1,007, 1,005 and 1,015, respectively.
+Both lossless implementations matched the reference at all 1,024 prespecified coordinates per matrix. We ran nine rounds at orders 8192 and 16384 and four at 32768. Native DGEMM was fastest at every order. Its largest counts of sampled entries with different bit patterns across rounds were 1,007, 1,005 and 1,015, respectively.
 
 \subsection{Time spent in multiplication and reconstruction}
 \label{sec:stages}
@@ -147,7 +145,7 @@ The Gaussian case has $1024\times1024$ outputs and inner dimension 8192. Stage m
 
 \subsection{A second scan for a tighter integer bound}
 \label{app:segment}
-For each selected rectangle $I\times J$, partition the inner indices into contiguous, nonempty subsets $H_t$. With $a_{ih}$ and $b_{hj}$ from Lemma~\ref{lem:feature-width}, let $u_t=\max_{i\in I,h\in H_t}|a_{ih}|$ and $v_t=\max_{h\in H_t,j\in J}|b_{hj}|$. Applying the triangle inequality to each subset gives the range
+For each selected rectangle $I\times J$, partition the inner indices into contiguous, nonempty segments $H_t$, indexed by $t$, and let $|H_t|$ be the number of terms in segment $t$. With $a_{ih}$ and $b_{hj}$ from Lemma~\ref{lem:feature-width}, let $u_t=\max_{i\in I,h\in H_t}|a_{ih}|$ and $v_t=\max_{h\in H_t,j\in J}|b_{hj}|$. Applying the triangle inequality to each subset gives the range
 \begin{equation}
  |S_{ij}|\leq \sum_t |H_t|u_t v_t .
  \label{eq:segmented-width}

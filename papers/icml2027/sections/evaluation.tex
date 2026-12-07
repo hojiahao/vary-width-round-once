@@ -7,8 +7,8 @@
 
 All six GPUs ran the same 51 rectangular inputs
 (Figure~\ref{fig:device-transfer}). H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and the six
-digits kernel products. The three regression and classification applications ran on H200 and RTX PRO 6000. The two poly(phenylene ethynylene) (PPE) spectra ran on A100, H100 NVL, B200 and RTX PRO 6000. The mixed-selector tests in Section~\ref{sec:complete-a100} use A100.
-The A100-SXM4-80GB used CUDA 12.8.
+digits kernel products. The three regression and classification applications ran on H200 and RTX PRO 6000. The two PPE spectra ran on A100, H100 NVL, B200 and RTX PRO 6000. The mixed-selector tests in Section~\ref{sec:complete-a100} use A100.
+The 80\,GB A100 SXM4 used NVIDIA's Compute Unified Device Architecture (CUDA) toolkit, version 12.8.
 In each of 11 paired rounds, we randomized method order and warmed
 each method before its timed call. Operands and workspace were already
 on the GPU. Wall time includes scanning, plan selection, permutation,
@@ -55,7 +55,7 @@ fixed 32-bit bins the faster choice for the remaining inputs
 \includegraphics[width=\columnwidth]{figures/ICML2027-Fig03-Shape-Sensitivity.pdf}
 \caption{Sensitivity of the time saved by the selector relative to
 fixed 32-bit bins on the A100. Each point omits all inputs of one
-shape ($m\times n\times k$ denotes output rows, output columns and inner dimension) and recomputes the
+shape ($M\times N\times K$ denotes output rows, output columns and inner dimension) and recomputes the
 percentage from the sums of per-input median times. The subsets overlap.
 Positive values favor the selector. The dashed line marks 0.499\% for all 51 inputs.}
 \label{fig:shape-sensitivity}
@@ -81,7 +81,7 @@ entries, including ties, subnormal results and overflows.
 \label{sec:kernel-audit}
 We recorded every linear kernel matrix computed by scikit-learn's
 kernel ridge estimator on three stratified folds of the
-\href{https://doi.org/10.24432/C50P49}{UCI handwritten digits}
+\href{https://doi.org/10.24432/C50P49}{University of California, Irvine (UCI) handwritten digits}
 subset distributed with scikit-learn. We standardized the 64 features
 using each training fold and regressed one-hot labels with unit ridge
 penalty. Each fold issued one $1198\times1198$ training product and
@@ -93,7 +93,7 @@ one $599\times1198$ prediction product, both with inner dimension 64.
 three for prediction). Each cell sums the per-call medians of 11 paired
 rounds with operands on the GPU. The 8 and 32 columns use fixed bin widths
 in bits. On each GPU, the first four policies matched all 3,072 sampled
-entries of the CPU rational reference. Native FP64 DGEMM differed at 2,398.}
+entries of the CPU rational reference. Native double-precision general matrix multiplication (DGEMM) differed at 2,398.}
 \label{tab:digits-kernel}
 \small
 \setlength{\tabcolsep}{2pt}
@@ -112,7 +112,7 @@ RTX PRO 6000 & 1.417 & 1.615 & 1.616 & 1.449 & 0.705\\
 The selector chose uniform execution for all six calls on each GPU
 (Table~\ref{tab:digits-kernel}). To test whether rounding changed a
 prediction, we also computed every kernel entry with an exact integer
-accumulator on the CPU and rounded it once. Ordinary CPU BLAS differed
+accumulator on the CPU and rounded it once. The CPU Basic Linear Algebra Subprograms (BLAS) library differed
 at 4,989,543 of 6,458,418 entries. Substituting the correctly rounded
 kernel matrices in both fitting and prediction changed individual class
 scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels

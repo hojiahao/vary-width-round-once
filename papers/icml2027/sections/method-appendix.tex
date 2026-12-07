@@ -7,7 +7,7 @@
 \begin{proof}[Proof \thearithproof\ of #2]}
 \startarithproof{prf:feature-width}{Lemma~\ref{lem:feature-width}}
 Write any nonzero finite binary64 value as $s m 2^d$, with sign
-$s\in\{-1,1\}$ and positive integer significand $m$. Its lowest
+$s\in\{-1,1\}$, positive integer significand $m$ and integer exponent $d$. Its lowest
 occupied bit position is $d+\nu_2(m)$ and its highest is
 $d+\lfloor\log_2m\rfloor$. Here $\nu_2(m)$ counts trailing zero bits.
 The row minimum $e_i$ is at most every occupied position, so dividing
@@ -41,7 +41,7 @@ We use all 54 primes at most 251 in decreasing order. Their product
 has 335 bits. Each centered residue is an INT8 of magnitude at most
 125. Postponing modular reduction until the dense integer product is
 complete is also used in finite-field matrix multiplication
-\citep{fflas}. For the INT32 accumulator we require
+\citep{fflas}. For a signed 32-bit integer (INT32) accumulator we require
 \begin{equation}
                   K\,125^2\le 2^{31}-1 .
                   \label{eq:channel-safe}
@@ -63,7 +63,7 @@ primes are distinct~\citep{garner}. Let $Y_t$ be the least nonnegative reconstru
 Each $z_t$ lies in $[0,p_t)$. The new term is a multiple of all
 earlier primes, and the choice of $z_t$ gives $Y_t\equiv r_t\pmod{p_t}$.
 Induction therefore gives $0\le Y_t<P_t$ with all $t$ prescribed residues. Choose $Y_q$ if $2Y_q\le P_q$ and $Y_q-P_q$
-otherwise. Equation~\eqref{eq:scaled-dot-bound} excludes an ambiguous
+otherwise. The strict bound in \eqref{eq:scaled-dot-bound} excludes an ambiguous
 half-modulus sum.
 
 \paragraph{Exact fallback and final conversion.}
