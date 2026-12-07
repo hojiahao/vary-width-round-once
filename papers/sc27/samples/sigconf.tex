@@ -10,6 +10,7 @@
   \PassOptionsToClass{anonymous}{\classdir acmart}
 \fi
 \documentclass[sigconf,review,balance=false]{\classdir acmart}
+\usepackage{orcidlink}
 \graphicspath{{\paperdir}}
 \settopmatter{printfolios=true}
 \setcopyright{none}
@@ -44,7 +45,9 @@
 \ifdefined\AnonymousReview
   \author{Anonymous Author}
 \else
-  \author{Jiahao He}
+  \author[Jiahao He]{Jiahao He\,\textsuperscript{\orcidlogo}}
+  \orcid{0009-0000-3484-1594}
+  \let\authors\shortauthors % Plain name in the ACM reference format and PDF metadata.
   \affiliation{%
     \institution{Shenzhen Zhiruantong Technology Co., Ltd.}
     \city{Shenzhen}
