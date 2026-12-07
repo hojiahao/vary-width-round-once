@@ -1,5 +1,5 @@
 % !TeX root = ../sigconf.tex
-\section{How many residue channels suffice for an output rectangle?}
+\section{Correct rounding with local range bounds}
 \label{sec:certification}
 
 Let $A$ and $B$ be $M\times K$ and $K\times N$ matrices of finite
@@ -86,7 +86,7 @@ columns. If $a=0$ or $b=0$, all outputs of the rectangle are $+0$.
 \end{rectangletheorem}
 
 \begin{numberedproof}{prf:rectangle}{Theorem~\ref{thm:rectangle}}
-Proof~\ref{prf:scaling} bounds each factor. Summing gives
+Lemma~\ref{lem:scaling} bounds each integer factor. Summing gives
 \begin{equation}
  S_{ij}=\sum_{h=1}^K a_{ih}b_{hj},\qquad
  |S_{ij}|\le K(2^a-1)(2^b-1)<P_q/2 .

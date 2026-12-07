@@ -1,6 +1,6 @@
 # Manuscript source
 
-The ICML and SC drafts use their respective two-column templates. Each directory includes the sections, bibliography and vector figures used by its manuscript.
+Both drafts of *Vary the Width, Round Once: Correctly Rounded FP64 Matrix Multiplication on GPUs* use the original two-column conference templates. Each directory includes the sections, bibliography and vector figures used by its manuscript.
 
 | Manuscript | Build directory | Entry point |
 | --- | --- | --- |
@@ -42,4 +42,10 @@ python3 make_external_baselines.py
 pdflatex -halt-on-error SC27-Fig06-Six-GPU-Selector-Transfer-Single-Column.tex
 python3 make_width_density.py
 python3 make_gp_workload.py
+```
+
+The paired BCSSTK14 solve-time figure uses every timed round from the two A100 processes. From the repository root, run the following command to regenerate both venues' vector PDFs from the recorded wall times.
+
+```sh
+python3 runbooks/mixed-width/plot_holdout.py
 ```

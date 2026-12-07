@@ -1,5 +1,5 @@
 % !TeX root = ../sigconf.tex
-\section{Relation to precision emulation}
+\section{Precision emulation and exact accumulation}
 \label{sec:related}
 Ogita, Rump and Oishi used error-free transformations to retain low-order terms in dot products~\cite{ogita}. The original Ozaki scheme splits floating-point matrices into components whose products can be computed exactly~\cite{ozaki2012eft}. Mukunoki et al. used this splitting on half-precision (FP16) Tensor Cores and described a correctly rounded variant~\cite{mukunoki2020tensor}. Ootomo et al. mapped the slice products to integer matrix units~\cite{ootomo2024integer}. Abdelfattah et al. quantified how input scaling and the number of retained products affect the error of this integer-slicing algorithm~\cite{abdelfattah2026integer}.\codexcitation
 
@@ -16,5 +16,3 @@ For order-independent reductions, Demmel and Nguyen give explicit error bounds~\
 The extended Basic Linear Algebra Subprograms (BLAS) test internal precision with cancellation-sensitive inputs~\cite{xblas}. Our comparison additionally checks each output bit against a once-rounded exact integer result.
 
 Johansson groups indices along the inner dimension to scale each partial product in arbitrary-precision arithmetic and can further tile these products into roughly square blocks~\cite{johansson2019dot}. Our rectangles partition the output dimensions. A rectangle retains all $K$ terms of each dot product and uses one set of moduli for all its entries. Keeping the inner dimension intact lets each rectangle use one dense GPU product per channel.
-
-RaBitQ gives a high-probability error bound for two fixed unit vectors under random rotation~\cite{rabitq}. TurboQuant sketches the scalar quantizer's residual to obtain an unbiased inner-product estimate with bounded mean squared error~\cite{turboquant}. A residue error has a different effect. With primes 251 and 241, changing the residues of zero from $(0,0)$ to $(1,0)$ gives the centered reconstruction 6,025. Our GPU plans retain each selected residue exactly. Section~\ref{sec:tightness} examines a deterministic bound on a coarse product as an alternative.

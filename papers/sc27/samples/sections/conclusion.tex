@@ -1,10 +1,4 @@
 % !TeX root = ../sigconf.tex
 \section{Discussion and conclusion}
 \label{sec:discussion}
-Local widths determine the channel count for each rectangle (Section~\ref{sec:certification}). Fixed bins reduced aggregate time on 17 A100 inputs with few wide indices from 117.806 to 72.76\,ms (Table~\ref{tab:fourway}). In the Adult classifier, file input and feature encoding consumed 150 of 165\,ms on H200. In PPE3594, localizing wide accumulation saved 0.712--2.580\,s over the full solve on three hosts (Table~\ref{tab:eigenspectra}).\codexcitation
-
-\paragraph{Operand storage and attention replay.}\label{sec:planned-storage}
-A four-bit residue code with exact corrections recovered all 4,996 reference Gram entries on CPU. Stored operands shrank from 657,702 to 512,424 bytes on Digits and grew from 614,520 to 625,320 on Breast Cancer. Plane scratch added 219,234 and 34,140 bytes, respectively.
-
-For one TinyStories query over 65 keys of dimension eight, selective refinement read 530 of 544 key bytes and raised relative output error from 0.09429 to 0.09481. A modular encoding reproduced INT4 scores using 992 key bytes. We also replayed RaBitQ and TurboQuant at their respective sizes.
-Across four prompts and eight heads, keys used two bits per coordinate when their relative $\ell_2$ difference from INT4 was at most 25\%, and four otherwise. Key storage fell from 16,768 to 16,248 bytes, and median relative attention-output error rose from 0.2454 to 0.3912. Lossless scale packing used 15,222 key bytes (1.94\% less for keys and values combined) and reproduced all 1,968 INT4 scores. GPU timing must include cache append and decoding.
+A wide row or column need only determine the arithmetic of the output rectangles it touches. Lossless dyadic scaling, local range bounds and an exact fallback give each rectangle the same rounding guarantee. On PPE3594, localizing wide accumulation reduced the median time for the complete solve and verification by nearly five seconds on A100. On the held-out BCSSTK14 solve, the same rule saved about seven tenths of a percent. On 14 measured products, refining the bound along the inner dimension increased median call time. Choosing the granularity of the bound thus requires accounting for the cost of obtaining it and the fraction of the complete application spent in the affected products.\codexcitation

@@ -1,10 +1,10 @@
 % !TeX root = ../sigconf.tex
-\section{Storage and execution plans}
+\section{Mapping local widths to GPU execution plans}
 \label{sec:execution}
 
-The storage choice determines whether a residue plane remains resident, is regenerated from the original operand, or is recovered from a coarse code and correction. All retained operands, correction records and scratch buffers count toward peak device memory. The timed backend materializes exact INT8 planes. Algorithm~\ref{alg:certified-product} first scans the operands to find their widths (Section~\ref{sec:lossless-integers}), then uses those widths to choose the rectangles and their channel counts (Section~\ref{sec:signed-recovery}).
+Algorithm~\ref{alg:certified-product} first scans the operands to find their widths (Section~\ref{sec:lossless-integers}), then uses those widths to choose the rectangles and their channel counts (Section~\ref{sec:signed-recovery}).
 The GPU stores $A$ and $B^{\mathsf T}$ in row-major order, so it can scan both an input row and an input column contiguously. A reduction on each stored row finds its lowest and highest occupied bits. The host reads the
-$M+N$ widths to form a plan. The uniform plan covers the output with one rectangle. The grouped candidate in the selector places an index of width $w$ in bucket $\lceil w/8\rceil$.
+$M+N$ widths to form a plan. The uniform plan covers the output with one rectangle. With bin width $g$, an index of width $w$ goes in bucket $\lceil w/g\rceil$. Bins of 8 or 32 bits describe ranges of observed input widths.
 All zero-width indices therefore have their own bucket. The planner
 uses the largest \emph{observed} width in each occupied bucket in
 \eqref{eq:rectangle-bound}. For example, row widths 9 and 13 belong
@@ -21,30 +21,19 @@ side. Its padded count of modular multiply-adds is
     \overline{|I|}_{16}\,\overline{|J|}_{16}\,q_{IJ}.
  \label{eq:padded-work}
 \end{equation}
-Let $U$ be the same count for the uniform plan and let $R$ be the
-number of occupied group pairs, including pairs with a zero-width
-side. The selector calibrated on A100 chooses uniform execution when
-$MNK<64\,000\,000$. For larger products it chooses grouping if
-$R>1$, the uniform plan has a positive certified channel count, all
-group pairs admit residue or zero evaluation, and
+For a candidate with $R$ group pairs, let $W$ count the outputs assigned to wide accumulation. Sum \eqref{eq:padded-work} over residue rectangles, assigning zero cost to zero-width rectangles. The selector scores a plan by
 \begin{equation}
- U-G>0.06\,U+350\,000\,000(R-1).
+ H=G+108 K W+350\,000\,000(R-1).
+ \label{eq:mixed-score}
+\end{equation}
+The coefficient 108 estimates the cost of a wide term at twice the 54-prime basis capacity. This estimate affects plan selection alone. For $MNK<64\,000\,000$ the selector uses one uniform rectangle. Otherwise let $H_U$ denote its uniform score. Choose the less expensive of the 32- and 8-bit plans, breaking ties in favor of 32, when its score satisfies
+\begin{equation}
+ H < 0.94 H_U .
  \label{eq:selection-rule}
 \end{equation}
-The first term in \eqref{eq:selection-rule} sets a minimum fractional saving. The second charges each extra rectangle for work that raw multiply-add counts omit. We fixed both coefficients on A100 development inputs before timing the held-out rectangles. At run time the rule reads the current dimensions and widths. If any grouped rectangle exceeds the modulus range, it keeps the uniform plan. Explicit fixed-bin plans can mix residue rectangles and wide accumulation (Section~\ref{subsec:eigenspectra}). Measured wall time also includes encoding, reconstruction and host planning, and depends on how efficiently the GPU executes the smaller GEMMs.
+The margin and per-rectangle charge came from an earlier A100 rule, which tested 8-bit bins only when the uniform plan and every group fit the residue basis. That rule supplies the six-device and ablation results in Sections~\ref{subsec:grouping} and~\ref{subsec:b300-transfer}. We developed \eqref{eq:mixed-score} on PPE3594 and froze it before evaluating BCSSTK14. The plan uses only operand widths and dimensions.
 
-Each residue plane supplies one matrix product in the Level~3 BLAS
-sense~\cite{level3}. Packing pays when enough output tiles reuse the packed
-operand, as in the blocked algorithm of Goto and van de Geijn~\cite{gotogemm}.
-GPU implementations also depend on the register blocking and on-chip memory
-available to the kernel~\cite{volkovgpu,fermigemm}. Breaking one product into
-rectangles changes its aspect ratios as well as its operation count.
-Tall-and-skinny kernels exploit such differences explicitly~\cite{tsm2x}.
-Within a rectangle our channels have identical dimensions. Specialized batched
-kernels have been studied for both fixed and variable dimensions~\cite{batchedgemm}
-and for small half-precision products~\cite{smallbatched}. Operational intensity relates arithmetic to memory traffic~\cite{roofline}. Our selector keeps the
-underlying GEMM implementation fixed and uses the occupied input widths to
-decide which rectangles to submit.
+Each residue plane supplies a Level~3 BLAS product~\cite{level3}. Changing rectangle size changes packed-panel reuse~\cite{gotogemm}, register blocking and on-chip reuse~\cite{volkovgpu,fermigemm}. Tall-and-skinny~\cite{tsm2x} and batched kernels~\cite{batchedgemm,smallbatched} exploit different geometries. Operational intensity relates arithmetic to memory traffic~\cite{roofline}. Here the kernel stays fixed across the candidate partitions.
 
 \begin{paperpseudocode}{alg:certified-product}{Correctly rounded matrix product}
 \begin{algorithmic}[1]
@@ -52,10 +41,8 @@ decide which rectangles to submit.
 \State Scan rows of $A$ and columns of $B$ by \eqref{eq:occupied-bits}.
 \State Start with the entire output as one rectangle. Find its channel count or mark it for wide accumulation.
 \If{$MNK\ge64\,000\,000$}
-  \State Form the occupied 8-bit width bins.
-  \State Test the bins against \eqref{eq:rectangle-bound} and \eqref{eq:int32-safe}.
-  \State Compute eligible plans' work by \eqref{eq:padded-work}.
-  \State Adopt the grouped plan if eligible and \eqref{eq:selection-rule} holds.
+  \State Form the 32- and 8-bit groupings. Test each rectangle by \eqref{eq:rectangle-bound} and \eqref{eq:int32-safe}.
+  \State Score the uniform and grouped plans by \eqref{eq:mixed-score}. Apply \eqref{eq:selection-rule}.
 \EndIf
 \State Pack input groups for the selected residue channels.
 \For{each output rectangle or panel in the plan}

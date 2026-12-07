@@ -3,9 +3,7 @@
 We computed every scaled dot product in eighteen $64\times64$ outputs with exact integer arithmetic on the CPU. The inputs cover two inner dimensions
 ($K=64,256$), three seeds and three input families. For each rectangle
 in the fixed 8-bit bins, we found the shortest prime prefix whose
-product exceeds twice the largest observed absolute scaled sum. This
-retrospective count tells us how many channels would cover that
-rectangle if its range were known before the multiplication.
+product exceeds twice the largest observed absolute scaled sum. This retrospective count measures the conservatism of the bound on the computed entries.
 
 \begin{table}[t]
 \centering

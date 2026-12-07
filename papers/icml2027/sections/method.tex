@@ -1,8 +1,6 @@
 % !TeX root = ../example_paper.tex
-\section{Storage, arithmetic and the exact output target}
+\section{A local width bound for correct rounding}
 \label{sec:method}
-
-A plan chooses a persistent code for each operand block, the optional correction records to retain, and the arithmetic to apply when the block is read. We charge the retained input, codes, metadata and temporary workspace to the peak memory budget. For exact products, a plan may skip a correction when all values consistent with the available information round identically. Otherwise it must recover the missing information from a correction or an accessible exact operand. The measured GPU implementation stores exact INT8 residues and varies their number by output rectangle.
 
 Let $A$ and $B$ be finite binary64 matrices of sizes $M\times K$ and
 $K\times N$, with $M,N,K>0$. Write $\operatorname{RN}_{64}$ for one
@@ -96,28 +94,23 @@ rounding rule. The numbers 8 and 32 refer to the width of a
 bucket in bits. Every modular product uses INT8 inputs and the
 complete inner dimension $K$.
 
-A narrow bucket can save a residue channel while leaving most of a
-GPU tile empty. Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of the tile size $s$. Write $|I|$ and $|J|$ for the numbers of rows and columns in a rectangle,
-and let $q_{IJ}$ be the certified channel count, zero for an all-zero
-side. For a partition $\mathcal{P}$ whose rectangles all admit residue
-evaluation or zero fill, the padded integer GEMM work is
+Let $[x]_s=s\lceil x/s\rceil$ round a dimension $x$ up to a multiple of tile size $s$. For a rectangle $I\times J$, let $m_I=|I|$, $n_J=|J|$ and let $q_{IJ}$ be its shortest valid prime prefix. A zero rectangle uses $q_{IJ}=0$. A residue rectangle must meet both \eqref{eq:local-range} and the signed 32-bit accumulator condition~\eqref{eq:channel-safe}. The remaining rectangles use wide accumulation. With $K$ the inner dimension, we score the two paths by
 \begin{equation}
- W(\mathcal{P})=[K]_{32}
-     \sum_{I\times J\in\mathcal{P}}[|I|]_{16}[|J|]_{16}q_{IJ}.
+ w_{IJ}=\begin{cases}
+ [m_I]_{16}[n_J]_{16}[K]_{32}q_{IJ}, &\text{residue or zero},\\
+ 108\,m_In_JK, &\text{wide}.
+ \end{cases}
  \label{eq:gpu-plan-work}
 \end{equation}
-Let $U$ and $G$ denote the padded work in \eqref{eq:gpu-plan-work}
-for uniform execution and fixed-8 grouping, and let $R$ be the number
-of grouped rectangles. We consider grouping when $MNK\ge 64\times
-10^6$ and $R>1$. The selector compares plans only when the nonzero uniform product fits the prime basis and the INT32 bound~\eqref{eq:channel-safe}, and all group pairs admit residues or zero fill. Otherwise it keeps the uniform plan, which can use the exact fallback. We then choose grouping if
+For a partition $\mathcal P$ with $R$ rectangles, its score is
 \begin{equation}
-        U-G>0.06U+350\times10^6(R-1).
-        \label{eq:gpu-plan-choice}
+ F(\mathcal P)=\sum_{I\times J\in\mathcal P} w_{IJ}
+                 +350\times10^6(R-1).
+ \label{eq:gpu-plan-choice}
 \end{equation}
-We fixed both coefficients on the A100 development inputs. The
-right-hand side is the margin of padded multiply-adds we require
-to pay for packing and additional launches. At execution time,
-the selector needs only the current input's widths and dimensions.
+The coefficient 108 is twice the number of available primes. It gives the selector a cost per wide output. It has no role in the range proof.
+
+The original selector used in the six-GPU study compares uniform execution with 8-bit bins only when the uniform rectangle and all groups fit the residue path. The mixed selector also evaluates 32-bit bins and permits wide rectangles. Both choose uniform execution below $64\times10^6$ scalar product terms ($MNK$). Otherwise, a grouped score must beat 94\% of the uniform score. The mixed selector chooses the lowest qualifying score, breaking ties in favor of 32-bit bins. We fixed its coefficients before testing BCSSTK14. The scan supplies every input to the rule.
 
 \begin{algorithm}[t]
 \caption{Correctly rounded GPU matrix product}
@@ -125,10 +118,8 @@ the selector needs only the current input's widths and dimensions.
 \begin{algorithmic}[1]
 \REQUIRE Finite binary64 $A,B$ with $M,N,K>0$
 \STATE Scan input rows and columns for scales and widths.
-\STATE Start with one rectangle covering the output.
-\IF{grouping is eligible and \eqref{eq:gpu-plan-choice} holds}
-    \STATE Adopt the fixed-8 width buckets.
-\ENDIF
+\STATE Score uniform and eligible grouped partitions by \eqref{eq:gpu-plan-choice}, using \eqref{eq:local-range} and \eqref{eq:channel-safe}.
+\STATE Select the lowest qualifying partition as above.
 \STATE Assign each nonzero rectangle the least safe $q_{IJ}$ satisfying \eqref{eq:local-range} and \eqref{eq:channel-safe}, or mark it for wide accumulation if none exists.
 \STATE Encode each group up to its largest assigned channel count.
 \FOR{each output rectangle $I\times J$}

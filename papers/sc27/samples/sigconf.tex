@@ -38,7 +38,7 @@
 \makeatother
 \newcommand{\codexcitation}{\textsuperscript{\hyperlink{codex-disclosure}{Codex}}}
 \begin{document}
-\title[Q-Ozaki: Storage and Compute Precision for GPU Matrix Products]{Q-Ozaki: Joint Selection of Storage and Compute Precision for GPU Matrix Products}
+\title[Vary the Width, Round Once]{Vary the Width, Round Once: Correctly Rounded FP64 Matrix Multiplication on GPUs}
 % 中文姓名：贺家豪
 % 单位：深圳市智软通科技有限公司
 % 通讯地址：中国广东省深圳市南山区深南大道9982号汉京金融中心54层
@@ -54,11 +54,11 @@
   \email{hojiahao@outlook.com}
 \fi
 \begin{abstract}
-Storing every residue plane before a matrix multiply can save repeated encoding at the cost of a larger working set. Q-Ozaki asks which planes to store, generate or correct when a GPU must meet an output accuracy target within a memory budget. We establish the exact-arithmetic baseline. A local range bound determines how many signed 8-bit modular products recover each block of dot products for one final rounding to double precision (FP64). Across 51 matched inputs, a rule calibrated on A100 took 0.44--2.75\% less aggregate time than fixed 32-bit bins on A100, H100 NVL, H200, B200 and B300, and 0.29\% more on RTX PRO 6000. On three hosts, fixed bins saved 0.712--2.580\,s in a complete electronic eigensolve and verification. CPU replays recovered all 4,996 entries of two Gram products with lossless four-bit main codes and corrections. The packed operands shrank on one input and grew on the other. A one-head attention replay tests selective reads at fixed key capacity. GPU traffic and latency for the new formats remain open.\codexcitation
+A single row with a wide exponent range can force a uniformly sized matrix multiply to use expensive arithmetic for every output. We group rows and columns by the bits their binary64 (FP64) inputs occupy and bound the exact dot products in each output rectangle. Each rectangle uses enough signed 8-bit modular products to recover its integer sums, or a wide accumulator when the available moduli cannot cover them. A single final rounding gives the correctly rounded result for the original inputs. On an A100, two products used to verify a 3,594-dimensional electronic eigenspectrum required wide accumulation for about 2.4\% of their outputs under 32-bit grouping. Automatic plan selection reduced the median time for the complete solve and verification from 10.716 to 5.890\,s. On a held-out structural solve, the same rule saved a paired median of 1.612\,ms over uniform execution in a fresh process (31 pairs, approximately 0.70\%). An independent calculation matched all 3,261,636 product entries.\codexcitation
 \end{abstract}
 \ccsdesc[500]{Mathematics of computing~Mathematical software performance}
 \ccsdesc[300]{Theory of computation~Numeric approximation algorithms}
-\keywords{GPU matrix multiplication, correct rounding, residue number systems, vector quantization}
+\keywords{GPU matrix multiplication, correct rounding, residue number systems, verified numerical computing}
 \emergencystretch=1em
 \maketitle
 \emergencystretch=0pt

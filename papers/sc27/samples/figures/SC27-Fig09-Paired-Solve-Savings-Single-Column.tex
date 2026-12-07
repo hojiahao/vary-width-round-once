@@ -1,0 +1,81 @@
+\documentclass[tikz,border=0bp]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[tt=false,type1=true]{libertine}
+\definecolor{ink}{HTML}{25323A}
+\definecolor{points}{HTML}{17618C}
+\definecolor{median}{HTML}{A44D26}
+\definecolor{grid}{HTML}{CFD8DC}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,outer sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
+\useasboundingbox (0,0) rectangle (240.247,128);
+\node[anchor=west] at (2.000,120.000) {Full solve time saved (ms)};
+\node[anchor=center] at (129.123,7.000) {Paired round};
+\node[anchor=east] at (16.000,25.000) {\textminus{}12};
+\node[anchor=east] at (16.000,38.600) {\textminus{}8};
+\node[anchor=east] at (16.000,52.200) {\textminus{}4};
+\node[anchor=east] at (16.000,65.800) {0};
+\node[anchor=east] at (16.000,79.400) {4};
+\node[anchor=east] at (16.000,93.000) {8};
+\node[anchor=west] at (22.000,106.000) {\textbf{First process}};
+\draw[grid,line width=.35bp] (21.000,25.000) -- (78.000,25.000);
+\draw[grid,line width=.35bp] (21.000,38.600) -- (78.000,38.600);
+\draw[grid,line width=.35bp] (21.000,52.200) -- (78.000,52.200);
+\draw[ink!75,line width=.65bp] (21.000,65.800) -- (78.000,65.800);
+\draw[grid,line width=.35bp] (21.000,79.400) -- (78.000,79.400);
+\draw[grid,line width=.35bp] (21.000,93.000) -- (78.000,93.000);
+\draw[median,line width=.9bp,dash pattern=on 3bp off 1.5bp] (21.000,70.127) -- (78.000,70.127);
+\fill[points] (22.000,34.832) circle[radius=1.6bp];
+\node[anchor=center] at (22.000,17.000) {1};
+\fill[points] (31.167,54.687) circle[radius=1.6bp];
+\fill[points] (40.333,82.804) circle[radius=1.6bp];
+\fill[points] (49.500,44.808) circle[radius=1.6bp];
+\node[anchor=center] at (49.500,17.000) {4};
+\fill[points] (58.667,74.543) circle[radius=1.6bp];
+\fill[points] (67.833,70.127) circle[radius=1.6bp];
+\fill[points] (77.000,76.349) circle[radius=1.6bp];
+\node[anchor=center] at (77.000,17.000) {7};
+\node[anchor=west] at (92.000,106.000) {\textbf{Second process}};
+\draw[grid,line width=.35bp] (91.000,25.000) -- (236.247,25.000);
+\draw[grid,line width=.35bp] (91.000,38.600) -- (236.247,38.600);
+\draw[grid,line width=.35bp] (91.000,52.200) -- (236.247,52.200);
+\draw[ink!75,line width=.65bp] (91.000,65.800) -- (236.247,65.800);
+\draw[grid,line width=.35bp] (91.000,79.400) -- (236.247,79.400);
+\draw[grid,line width=.35bp] (91.000,93.000) -- (236.247,93.000);
+\draw[median,line width=.9bp,dash pattern=on 3bp off 1.5bp] (91.000,71.281) -- (236.247,71.281);
+\fill[points] (92.000,77.926) circle[radius=1.6bp];
+\node[anchor=center] at (92.000,17.000) {1};
+\fill[points] (96.775,25.411) circle[radius=1.6bp];
+\fill[points] (101.550,72.561) circle[radius=1.6bp];
+\fill[points] (106.325,64.706) circle[radius=1.6bp];
+\fill[points] (111.100,79.693) circle[radius=1.6bp];
+\fill[points] (115.874,71.789) circle[radius=1.6bp];
+\fill[points] (120.649,76.463) circle[radius=1.6bp];
+\fill[points] (125.424,76.226) circle[radius=1.6bp];
+\fill[points] (130.199,58.358) circle[radius=1.6bp];
+\fill[points] (134.974,76.246) circle[radius=1.6bp];
+\node[anchor=center] at (134.974,17.000) {10};
+\fill[points] (139.749,71.281) circle[radius=1.6bp];
+\fill[points] (144.524,76.044) circle[radius=1.6bp];
+\fill[points] (149.299,79.251) circle[radius=1.6bp];
+\fill[points] (154.074,69.570) circle[radius=1.6bp];
+\fill[points] (158.848,89.812) circle[radius=1.6bp];
+\fill[points] (163.623,68.616) circle[radius=1.6bp];
+\fill[points] (168.398,71.532) circle[radius=1.6bp];
+\fill[points] (173.173,69.417) circle[radius=1.6bp];
+\fill[points] (177.948,71.225) circle[radius=1.6bp];
+\fill[points] (182.723,70.082) circle[radius=1.6bp];
+\node[anchor=center] at (182.723,17.000) {20};
+\fill[points] (187.498,70.437) circle[radius=1.6bp];
+\fill[points] (192.273,58.558) circle[radius=1.6bp];
+\fill[points] (197.048,69.378) circle[radius=1.6bp];
+\fill[points] (201.822,71.332) circle[radius=1.6bp];
+\fill[points] (206.597,77.772) circle[radius=1.6bp];
+\fill[points] (211.372,68.917) circle[radius=1.6bp];
+\fill[points] (216.147,73.498) circle[radius=1.6bp];
+\fill[points] (220.922,71.383) circle[radius=1.6bp];
+\fill[points] (225.697,67.290) circle[radius=1.6bp];
+\fill[points] (230.472,68.279) circle[radius=1.6bp];
+\fill[points] (235.247,68.218) circle[radius=1.6bp];
+\node[anchor=center] at (235.247,17.000) {31};
+\end{tikzpicture}
+\end{document}

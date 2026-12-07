@@ -13,21 +13,21 @@
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
-\icmltitlerunning{Q-Ozaki: Storage and Compute Precision for GPU Matrix Products}
+\icmltitlerunning{Vary the Width, Round Once}
 \begin{document}
 \twocolumn[
-\icmltitle{Q-Ozaki: Joint Selection of Storage and Compute Precision for GPU Matrix Products}
+\icmltitle{Vary the Width, Round Once: Correctly Rounded FP64 Matrix Multiplication on GPUs}
 \begin{icmlauthorlist}
 \icmlauthor{Jiahao He}{sz}
 \end{icmlauthorlist}
 \icmlaffiliation{sz}{Shenzhen Zhiruantong Technology Co., Ltd., Shenzhen, Guangdong, China}
 \icmlcorrespondingauthor{Jiahao He}{hojiahao@outlook.com}
-\icmlkeywords{Correct rounding, matrix multiplication, residue number systems, attention, vector quantization}
+\icmlkeywords{Correct rounding, matrix multiplication, residue number systems, GPU computing, numerical reproducibility}
 \vskip 0.3in
 ]
 \printAffiliationsAndNotice{}
 \begin{abstract}
-A compact representation can save bytes while making a dot product more expensive to evaluate. Q-Ozaki asks which parts of an encoded operand a GPU needs to read and multiply under a memory budget and a specified accuracy target. We study this question first for correctly rounded double-precision (FP64) matrix products. A local integer range bound determines how many exact residue planes suffice for each output block. On 17 constructed inputs with a few wide rows and columns, grouping lowered the sum of median A100 call times from 117.81 to 72.76\,ms. A separate CPU replay reproduced all 4,996 reference entries of two Gram products with losslessly coded residues. In a single captured decode head, an optional correction to a four-bit key code reduced logical key reads from 544 to 530 bytes at the same stored size. Relative attention-output error rose from 0.09429 to 0.09481. This replay measures the information consumed by the algorithm. GPU traffic and decode latency remain to be measured.
+Correctly rounded matrix multiplication returns each exact dot product of its binary64 inputs rounded once. A few rows or columns with a wide exponent range can force an entire product into an expensive integer accumulator. We group rows and columns by their occupied bit widths and bound the integer range separately for each output rectangle. The bound certifies how many modular products suffice and which rectangles need wide accumulation. In a polymer eigenproblem, this reduced the fraction of outputs requiring a wide accumulator from 100\% to about 2.4\% in each of two products. On an A100, median time to solve and verify the spectrum fell from 10.716 to 5.890 seconds. We froze the selection rule and applied it to a structural solve. It saved a median 1.612 milliseconds in 31 paired repetitions, with all 3,261,636 product entries matching an independent exact reference. Comparisons on kernel matrices locate the cost of correct rounding within fitting and prediction.
 \end{abstract}
 \input{sections/introduction}
 \input{sections/method}
@@ -35,7 +35,7 @@ A compact representation can save bytes while making a dot product more expensiv
 \input{sections/related}
 \input{sections/discussion}
 \section*{Impact Statement}
-For developers testing GPU libraries, a correctly rounded matrix product provides a common reference for comparing kernels on identical inputs. The cost of computing that reference depends on the distribution of bit widths across the input matrices.
+A correctly rounded reference lets developers trace differences between numerical libraries to individual matrix entries, then test their effect on model predictions. For scientific verification it supplies exact dot products for rounding at a specified boundary.
 \section*{AI Disclosure Statement}
 The author used OpenAI Codex to help draft and refine parts of the manuscript, including the abstract and introduction.
 Codex also assisted with the pseudocode, CUDA implementation, analysis and plotting scripts, comparisons with prior work, and experimental design and execution.

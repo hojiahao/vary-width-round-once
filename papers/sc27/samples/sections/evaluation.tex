@@ -5,12 +5,12 @@
 \subsection{Inputs and timing protocol}
 \label{subsec:inputs}
 
-Our 80\,GB A100 SXM4 ran with unlocked clocks under CUDA 12.8. H100 NVL, H200, B200, B300 and RTX PRO 6000 Blackwell Server Edition used CUDA 13.2. All six ran 51 held-out inputs, with two RTX processes on one allocation. Each of three families (standard normal, row-scaled normal, few wide indices) comprised seven shapes with two seeds and three additional shapes, including $(M,N,K)=(1537,777,997)$ (output rows, output columns, inner dimension). Large squares were development inputs. H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and six digits products. H200 and RTX ran the three learning applications. H100 NVL, B200 and RTX ran the polymer eigenproblems.\codexcitation
+Our 80\,GB A100 SXM4 ran with unlocked clocks under CUDA 12.8. H100 NVL, H200, B200, B300 and RTX PRO 6000 Blackwell Server Edition used CUDA 13.2. All six ran 51 held-out inputs, with two RTX processes on one allocation. Each of three families (standard normal, row-scaled normal, few wide indices) comprised seven shapes with two seeds and three additional shapes, including $(M,N,K)=(1537,777,997)$ (output rows, output columns, inner dimension). Large squares were development inputs. H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and six digits products. H200 and RTX ran the three learning applications. H100 NVL, B200 and RTX ran the polymer eigenproblems. A subsequent A100 application study compared the mixed-width selector with all three fixed policies.\codexcitation
 
-Each timed product rescanned resident operands, planned, permuted, encoded, multiplied, reconstructed, scattered and synchronized. Workspace was reusable. We warmed each method and randomized its order within rounds. Product times exclude uploads, output initialization and reference checks. Solver times include transfers. Totals sum per-input medians. We bootstrap paired rounds within inputs~\cite{efronbootstrap} to distinguish timing variability from workload composition~\cite{kalibera,hoeflerbelli}.
-The C++17/CUDA source, reference tests and benchmarks are in \url{https://github.com/hojiahao/vary-width-round-once}.
-% For double-blind submission, comment out the repository sentence above.
-
+Each timed product rescanned resident operands, planned, permuted, encoded, multiplied, reconstructed, scattered and synchronized. Workspace was reusable. We warmed each method and randomized its order within rounds. The 51-input benchmark excludes uploads, output initialization and reference checks. Complete application times and the later A100 segmentation benchmark include transfers. Totals sum per-input medians. We bootstrap paired rounds within inputs~\cite{efronbootstrap} to distinguish timing variability from workload composition~\cite{kalibera,hoeflerbelli}.
+\ifdefined\AnonymousReview\else
+The C++17/CUDA source, reference tests and benchmarks are at \url{https://github.com/hojiahao/vary-width-round-once}.
+\fi
 
 \subsection{When width grouping pays}
 \label{subsec:grouping}
@@ -55,29 +55,7 @@ Grouping gave a $1.62\times$ speedup on the 17 inputs with few wide indices (Tab
 \Description{The full sample saves 0.499 percent. Omitting the 1024 by 1024 by 8192 shape favors fixed bins by 0.327 percent. Omitting the 4096 by 4096 by 256 shape favors the selector by 1.109 percent.}
 \end{figure}
 
-\paragraph{Reusing a plan on inputs of the same shape.}
-The Automatically Tuned Linear Algebra Software (ATLAS) library tunes kernels for a target machine~\cite{whaleyatlas}. We profiled five plans on one seed and tested on the other, then reversed the seeds (Table~\ref{tab:transfer}). For each of seven shapes, training minimized the sum of medians across three families or the median for the matching family. Test medians cover nine calls and exclude profiling.
-
-\begin{table}[t]
-\centering
-\caption{A100 plan transfer across two seeds for seven shapes. Times sum per-input medians (ms) for 21 inputs per test set. The last row selects among five plans in hindsight.}
-\label{tab:transfer}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Plan & Seed set 1 & Seed set 2 & Both \\
-\midrule
-Uniform & 129.414 & 129.451 & 258.864 \\
-Fixed 32-bit bins & 107.667 & 107.685 & 215.353 \\
-Train on matching shape & 107.494 & 107.536 & 215.031 \\
-Train on shape and family & 106.782 & 106.080 & 212.862 \\
-Fastest per test input & 105.684 & 105.782 & 211.466 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-Family information saved 1.01\% over shape alone and placed 38 of 42 choices within 1\% of the fastest. Per-input hindsight saved 1.80\% over fixed 32-bit bins.
-
-In a separate uniform-versus-8-bit run, the corresponding totals for uniform, grouping, selection and hindsight were 284.259, 247.552, 237.054 and 235.415\,ms. The worst selector overhead was 4.54\%. Table~\ref{tab:selector-ablation} separates the margin and rectangle penalties. Resampling 11 paired rounds per input gave a 95\% interval of $[1.1989,1.1992]$ for uniform time divided by selector time.
+Profiling by shape, as in machine-specific BLAS tuning~\cite{whaleyatlas}, provides another reference. We profiled five plans on one seed and tested them on the other, then reversed the seeds. Across 42 inputs, shape alone gave 215.031\,ms, shape and family 212.862\,ms and the fastest plan in hindsight 211.466\,ms. Table~\ref{tab:selector-ablation} isolates the effects of padding, launch cost and selection margin in a separate uniform-versus-8-bit comparison.
 
 \begin{table}[t]
 \centering
@@ -118,7 +96,7 @@ The two exhaustively checked matrices repeated row and column patterns across in
 
 Demmel et al.~\cite{demmel2026grading} distinguish matrix-product accuracy grades. We compare against exact dot products rounded once. On the first row-scaled square of order 8192, GEMMul8 3.5.7 (\href{https://github.com/RIKEN-RCCS/GEMMul8/tree/d8d390125964c7f1c60d5f1e0e5d9656e5614852}{revision d8d3901}, 20 moduli) took 61.13\,ms in fast mode and 64.81\,ms in accurate mode. Both matched 1024 prespecified reference dots. The full comparison against our lossless output found 906 and 1710 differences among 67,108,864 entries, respectively. At order 32768 they differed at 27,806 and 56,672 of 1,073,741,824. An independent CPU integer calculation confirmed our result at all 77,761 distinct disputed entries across seven large products. Both modes matched all 21,162,712 coordinates on the 54 Pantheon+ products. These timings used identical inputs on separate same-model A100s. In one process on the order-8192 input, uniform, 8-bit and cuOzBLAS NearSum took 160.42, 154.55 and 1693.35\,ms (\href{https://www.r-ccs.riken.jp/labs/lpnctrt/projects/ozblas/}{NearSum 1.5 alpha 02}, 8\,GiB workspace, tail-block correction).
 
-Across 51 rectangles in one process (five rounds, same 8\,GiB workspace), uniform, 8-bit and NearSum totaled 285.92, 248.49 and 998.25\,ms. Each matched all 512 reference positions per input. Eight-bit grouping gained a median $5.73\times$ over NearSum with few wide indices. NearSum won on four of 17 inputs in each Gaussian family (\figref{fig:external-baselines}).
+cuOzBLAS implements accurate and reproducible BLAS routines using an Ozaki splitting scheme~\cite{mukunoki2020ozblas}. Across 51 rectangles in one process (five rounds, same 8\,GiB workspace), uniform, 8-bit and NearSum totaled 285.92, 248.49 and 998.25\,ms. Each matched all 512 reference positions per input. Eight-bit grouping gained a median $5.73\times$ over NearSum with few wide indices. NearSum won on four of 17 inputs in each Gaussian family (\figref{fig:external-baselines}).
 
 \begin{figure}[t]
 \centering
@@ -173,7 +151,7 @@ Independent rational arithmetic matched all 182,356 intervals on the three small
 
 \subsection{Verifying an electronic eigenspectrum}
 \label{subsec:eigenspectra}
-We solved two generalized eigenproblems, PPE354 and PPE3594, from the ELSES polymer collection used by Hoshi et al.~\cite{hoshi2020spectrum}. On each pair of in-memory binary64 Hamiltonian and overlap matrices, a four-thread LAPACK solve supplied approximate eigenpairs. Our verifier used outward-rounded sparse arithmetic and two correctly rounded dense GPU products to bound the orthogonality error and residual. A separation test certified one eigenvalue per interval. Timing through the final test included transfers. All four plans returned bitwise-identical interval endpoints on every run. Independent rational checks covered 228 coordinates of each dense product on each problem.
+We solved two generalized eigenproblems, PPE354 and PPE3594, from the ELSES polymer collection used by Hoshi et al.~\cite{hoshi2020spectrum}. On each pair of in-memory binary64 Hamiltonian and overlap matrices, a four-thread LAPACK solve supplied approximate eigenpairs. Bounds on orthogonality and residuals can certify generalized symmetric eigenproblems~\cite{miyajima2010eigen}. Our verifier forms these bounds with outward-rounded sparse arithmetic and two correctly rounded dense GPU products. A separation test certified one eigenvalue per interval. Timing through the final test included transfers. All four plans returned bitwise-identical interval endpoints on every run. Independent rational checks covered 228 coordinates of each dense product on each problem.
 
 \begin{table}[t]
 \centering
@@ -194,10 +172,42 @@ RTX PRO 6000 & $-0.367$ & $2.311$ \\
 \end{tabular*}
 \end{table}
 
-On PPE3594, fixed 32-bit bins left 315,356 orthogonality entries and 314,336 residual entries in wide accumulation out of 12,916,836 per product (Table~\ref{tab:eigenspectra}). The original rule sent every entry to that path. A revised rule prices wide accumulation per rectangle and selected 32-bit bins for both products. On A100, median solve and verification time fell from 10.716 to 5.890\,s with identical product and endpoint bits.
+The original selector kept the uniform plan on PPE3594 because both products exceeded its 54-prime basis. The mixed selector in \eqref{eq:mixed-score} assigns a cost to wide accumulation in each rectangle. It chose 32-bit bins for both products on the A100, and uniform execution for both on PPE354. All PPE3594 outputs then agreed bit for bit across the four policies. In each of the seven paired rounds the mixed plan finished earlier than uniform execution; the median paired saving was 4.833\,s (45.03\%). The fixed 32-bit and mixed plan medians differed by 18\,ms (Table~\ref{tab:a100-mixed}). At order 354, the planner added a small overhead.
 
-We froze the rule and tested a certified linear solve on the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness matrix}. The revised rule beat uniform execution in four of seven pairs. In a fresh process, it won 27 of 31 pairs and saved a median 1.61\,ms (0.70\%). Exact integer arithmetic verified all 3,261,636 product entries. Splitting the inner dimension into 16 segments increased median GPU call time relative to the revised rule on all 14 tested products.
+\begin{table}[t]
+\centering
+\caption{Median complete application times on A100 over seven paired rounds, including transfers. The two PPE cases use the same eigenvalue verification routine. The BCSSTK14 stiffness solve tests the frozen selector on a different application. All columns use the same input within a row.}
+\label{tab:a100-mixed}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Application & Uniform & 8-bit & 32-bit & Mixed \\
+\midrule
+PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890 \\
+PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503 \\
+BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Cost of a tighter bound.}
+Dividing the inner dimension into 16 contiguous segments lets the planner sum a separate magnitude bound for each segment. On the two A100 PPE3594 products at bin width 32, the resulting channel savings amounted to 0.066\% and 0.143\% of modular multiply-adds. Both retained the same wide outputs. Across 14 products (four polymer, nine Gaussian-process and one stiffness product), the 16-segment implementation had a higher median complete GPU call time than the mixed selector in every case (seven paired rounds per input).
+
 \input{\paperdir sections/kernel-audit}
 
 \input{\paperdir sections/certificate-audit}
 \input{\paperdir sections/independent-gp}
+
+\subsection{A held-out structural solve}
+\label{subsec:heldout}
+After freezing the selector, we solved a stiffness system for the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof structure} with a unit load at the first coordinate. The timer covered CPU Cholesky factorization, a dense approximate inverse, GPU multiplication to certify the inverse residual, transfers and the final solution enclosure. The selector chose 32-bit bins. An independent integer calculation followed by ties-to-even rounding matched every one of the 3,261,636 product entries. The policies also agreed on all solution interval endpoints.
+
+Across seven rounds the paired median saving over uniform execution was 1.273\,ms, with four positive differences. Repeating the same input in a fresh process with a new shuffle seed gave 27 positive differences in 31 pairs and a median saving of 1.612\,ms (about 0.70\% of solve time, \figref{fig:paired-solve-savings}). Each pair compares policies within a round. Subtracting the separate medians in Table~\ref{tab:a100-mixed} gives a different statistic.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig09-Paired-Solve-Savings-Single-Column.pdf}
+\caption{Paired full-solve savings on BCSSTK14 (A100). Each dot subtracts the mixed-selector time from the uniform time in one randomized round. Dashed lines show the process medians. The second process used the same stiffness matrix and a fresh shuffle seed.}
+\label{fig:paired-solve-savings}
+\Description{Four of seven differences in the initial run and 27 of 31 in the repeat are positive. The process medians are 1.273 and 1.612 milliseconds. The largest slowdown in the repeat is 11.879 milliseconds.}
+\end{figure}

@@ -29,7 +29,7 @@ padding. Negative values denote extra work.}
 \end{figure}
 
 \begin{table}[t]
-\caption{Median application wall time (ms). Compare the four policies within
+\caption{Median application wall time (ms) with the original selector. Compare the four policies within
 each application and host. Columns 8 and 32 give bin widths in bits. The
 PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Their timings include the CPU solve, verification and transfers.}
 \label{tab:h200-applications}
@@ -83,4 +83,4 @@ interval $-3.84$ to $2.79$\,ms). The four policies produced identical
 labels. Table~\ref{tab:h200-applications} gives the median
 for each policy. We computed savings from differences within paired rounds.
 
-On RTX, the paired intervals for selector savings included zero for all three regressions (Table~\ref{tab:rtx-applications}). The original rule chose uniform execution for both PPE3594 products. A revised rule prices wide accumulation per rectangle and chose 32-bit bins for both. On A100, median solve and verification time fell from 10.716 to 5.890\,s, with identical product and interval bits. We froze the rule and tested it on a structural solve using the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness matrix}. It beat uniform execution in four of seven pairs and in 27 of 31 pairs in a fresh process, with a median saving of 1.61\,ms (0.70\%) in the repeat. Splitting the inner dimension into 16 segments increased median GPU call time on all 14 products tested against the revised rule.
+On RTX, the paired intervals for the original selector's savings included zero for all three regression applications (Table~\ref{tab:rtx-applications}). Section~\ref{sec:complete-a100} tests the mixed selector on a problem that sends part of the product to wide accumulation.

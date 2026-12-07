@@ -72,46 +72,84 @@ for every eigenvalue interval, including transfers for both products.
 All four policies produced bit-identical interval endpoints. A second
 LAPACK driver returned approximations inside each of the intervals.
 
-In each of the two PPE3594 products, uniform execution sent all
+On the RTX host, in each of the two PPE3594 products, uniform execution sent all
 12,916,836 entries to the exact wide-integer fallback. Fixed 32-bit
 bins formed 108 rectangles per product and left only 315,356 and
 314,336 entries on that path. Across seven paired rounds on the RTX host, fixed grouping saved a median
 2.123\,s within verification and 2.311\,s for the complete solve and verification. Fixed 8-bit bins formed 960
 and 900 rectangles and increased total time. The two products failed
-the frozen rule's uniform residue-range test, so it chose uniform
+the original selector's uniform residue-range test, so it chose uniform
 execution for both (Section~\ref{sec:gpu-plan}).
 
-\subsection{Can a coarse product settle the rounding decision?}
-\label{sec:stopping-check}
-Two integers can have the same compressed residue codes and different binary64 values. Consider the length-one products $177\cdot1$ and $179\cdot1$. Their row and column widths and scales agree. For each prime $p$ in $\{251,241\}$, encode the least nonnegative residue $r$ as $\lfloor16r/p\rfloor$. Both products give codes $(11,11)$. A decoder given these codes, widths and scales must give the same answer for both.
+\section{Large square products and stage timings}
+\label{app:large-stages}
+\subsection{Large square products on row-scaled inputs}\label{sec:eth}
+We repeated the row-scaled Gaussian input construction of
+\citet{mazumder} with our own seeds. Each row of each square operand
+contains independent standard normal draws multiplied by a common
+power of two. The exponent is drawn uniformly from the integers
+$-20$ through 19. Table~\ref{tab:eth-scales} compares three methods
+on identical operands. Uniform and grouped execution both return a
+once-rounded exact dot product. DGEMM, the native double-precision general matrix multiplication routine in cuBLAS, accumulates in floating point. The ETH implementation can discard low bits in its
+initial scaled conversion, especially within rows or columns with
+a wide exponent range.
 
-We therefore tested a different use of low precision on the CPU. We kept the original operands and formed one integer dot product from the leading seven magnitude bits of each scaled coefficient. Norm bounds on the discarded parts enclosed the exact scaled sum. Each additional exact residue restricted the candidate integers in this interval. After restoring the dyadic scale, we compared the binary64 bit patterns of the least and greatest candidates. Agreement suffices to stop, by monotonicity of nearest rounding with the stated signed-zero convention. The comparison rule for the ablation waited until a single integer remained. We also ran both rules using a norm bound alone, with no leading product.
-
-\begin{table}[ht]
+\begin{table}[t]
 \centering
-\caption{CPU replay of exact modular products. Each of the two stopping rules gave the same count. Columns report the maximum over the checked outputs. The leading-product column counts that product explicitly.}
-\label{tab:stopping-ablation}
-\begin{tabular}{@{}lrrr@{}}
+\caption{End-to-end device-resident product times in ms on an A100 for row-scaled Gaussian squares (seed 20261203). Each time is a per-method median. The last column divides the uniform time $t_U$ by the 8-bit grouped time $t_G$ within each pair and reports the median. DGEMM is native FP64. The largest case used output panels with the full inner dimension.}\label{tab:eth-scales}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrrrr@{}}
 \toprule
-Input & Checked & Norm only & Leading + residues\\
+Order & Uniform & 8-bit bins & DGEMM & $t_U/t_G$\\
 \midrule
-Breast cancer Gram & 900 & 18 & $1+17$\\
-Digits Gram & 4,096 & 3 & $1+0$\\
-Diabetes GP (9 calls) & 1,152 & 17 & $1+16$\\
+8192 & 158.93 & 152.61 & 62.27 & $1.040\times$\\
+16384 & 992.83 & 904.90 & 523.96 & $1.097\times$\\
+32768 & 10280.61 & 9788.83 & 3826.30 & $1.050\times$\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
-Both Gram products were checked in full against archived reference bits. In each Gaussian process (GP) call we checked 128 archived coordinates. Across all 6,148 coordinates, the rounding test never stopped before integer uniqueness under either bound (Table~\ref{tab:stopping-ablation}). The scaled Digits inputs already fit signed INT8, so one integer product recovered the exact sums. In a constructed control, the candidates $2^{62}-251$, $2^{62}$ and $2^{62}+251$ all round to $2^{62}$. The rounding test stopped with one modulus and integer uniqueness required two. These CPU counts complement the GPU timings for the width-based plans in Section~\ref{sec:evaluation}.
+The two lossless implementations matched all 1,024 prespecified coordinates per matrix. We ran nine rounds at orders 8192 and 16384 and four at 32768. Native DGEMM was fastest at every order. Its largest counts of mismatched sample bits across rounds were 1,007, 1,005 and 1,015, respectively.
 
-\subsection{Storage and compute precision in two CPU replays}
-\label{sec:representation-test}
-\paragraph{Exact products.}
-For the $64\times64$ Digits and $30\times30$ Breast Cancer feature Gram matrices, three CPU paths reproduced all 4,996 independently rounded FP64 outputs. We compared retained signed-byte planes, on-demand encoding from original operands and a lossless four-bit main code with exact upper-bit corrections. Under fixed 32-bit width bins, the retained residue payload changed from 657,702 to 512,424 bytes on Digits and from 614,520 to 625,320 bytes on Breast Cancer. The decoder also needed 219,234 and 34,140 bytes of plane scratch, respectively. A smaller payload can therefore require more peak space during consumption. The GPU comparison will hold the row and column partition, channel counts and operands fixed. It compares materializing exact planes before multiplication, generating exact planes on demand, and computing from compact codes with sufficient corrections to recover the exact result. Under the last policy, an unresolved rounding decision triggers exact work. A coding collision in Section~\ref{sec:stopping-check} illustrates the need for additional information. We will check every output bit against independently rounded exact dot products. Within each device memory budget we will report complete call time, correction frequency, peak allocated bytes and measured device-memory traffic. Repeated uses of an operand will include its encoding cost in the first call.
+\subsection{Time spent in multiplication and reconstruction}
+\label{sec:stages}
+On a $4096\times4096$ output with inner dimension 256 and a few wide
+rows and columns, grouping cut reconstruction and scatter from
+10.13 to 3.74\,ms (Table~\ref{tab:stages}). That saving exceeded the
+time spent in all the uniform plan's INT8 GEMMs combined. A Gaussian
+input with a longer inner dimension behaved differently. Dividing it
+into smaller products nearly doubled the time spent in GEMMs, while
+encoding saved only 0.18\,ms. The timings come from a separate
+instrumented run. The comparisons in Figure~\ref{fig:eval-groups}
+and Table~\ref{tab:eth-scales} use uninstrumented calls.
 
-\paragraph{Decode attention.}
-We captured one final-layer head in a 260,000-parameter TinyStories model at the 65th token of a prompt. Its eight-dimensional query attended to 64 historical keys and the current FP32 key. Direct four-bit keys and the same codes split into a two-bit main stream and two-bit correction both occupied 544 bytes in total, including scales and the current key. With an absolute score tolerance of two relative to full four-bit scoring, the CPU read 530 logical key bytes and refined 57 historical keys. The relative Euclidean error in the final attention output rose from 0.09429 to 0.09481 against a reference computed from the captured FP32 inputs. All values used 2,080 bytes. On the same query we ran one-bit RaBitQ and three bit allocations for TurboQuant across three random seeds. For instance, RaBitQ and three-plus-one-bit TurboQuant occupied 352 and 800 key bytes plus 256 and 544 bytes of shared tables, respectively. These distinct budgets require accounting before a quality comparison. As a cost control, we quantized both queries and keys to four bits and reproduced the integer dot products with modular arithmetic. The direct INT4 and residue paths yielded the same attention output, with relative error 0.12405. The residue representation used 992 key bytes versus 544 for direct INT4.
+\begin{table}[t]
+\centering
+\caption{Stage times on the A100 in milliseconds. $U$ uses one
+rectangle and $G$ uses 8-bit bins. Enc. is residue encoding.
+GEMM times the integer matrix products. CRT includes Chinese remainder reconstruction and scatter. Wall includes scanning,
+planning, data movement within the call and synchronization.
+Each entry is a median over five profiled runs.}
+\label{tab:stages}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Input & Plan & Enc. & GEMM & CRT & Wall\\
+\midrule
+Few wide indices & $U$ & 0.87 & 1.68 & 10.13 & 12.84\\
+ & $G$ & 0.64 & 0.88 & 3.74 & 5.43\\
+Gaussian & $U$ & 4.85 & 0.92 & 0.38 & 6.32\\
+ & $G$ & 4.67 & 1.80 & 0.49 & 7.17\\
+\bottomrule
+\end{tabular*}
+\end{table}
+The Gaussian case has $1024\times1024$ outputs and inner dimension 8192. Stage medians need not add to wall time. On B300, grouping reduced reconstruction and scatter from 4.855 to 1.792\,ms for the few-wide input, and raised Gaussian GEMM time from 2.646 to 4.027\,ms. On RTX the corresponding times were 3.583 to 1.526\,ms and 0.581 to 1.090\,ms.
 
-We replayed four prompts across eight final-layer heads of this trained model on CPU (32 replays). At append time, each historical key used two bits per coordinate if its two-bit approximation differed from INT4 by at most 25\% in relative $\ell_2$ norm, and four bits otherwise. Serialized key bytes fell from 16,768 for fixed INT4 to 16,248, while median relative $\ell_2$ error of the attention output rose from 0.2454 to 0.3912. Losslessly packing the INT4 scales reduced the same 16,768 bytes to 15,222 (1.94\% fewer bytes for keys and values combined) and reproduced all 1,968 INT4 attention scores. GPU latency remains unmeasured.
-
-For additional held-out prompts and decode positions, we will capture the query, its causal history of keys, and the corresponding values after applying the model's positional transformation wherever the model specifies it. Settings for codes and corrections will be chosen on separate prompts. Keeping queries and values fixed first isolates key compression. Each method will have the same total byte budget per stored key, including norms, shared tables amortized over a specified history, residuals, indices and any retained full-precision copy. We will compare these residue and scalar codes with RaBitQ and the inner-product variant of TurboQuant (Section~\ref{sec:related}), and use an uncompressed fused attention kernel as a timing reference. Outcomes include scaled score error, error after softmax and value aggregation, and error quantiles across held-out queries and independent random seeds. Encoding newly appended keys, reading corrections and executing attention will all enter the time per step. Full-model decode latency and task quality require runs through the serving implementation.
+\subsection{A second scan for a tighter integer bound}
+\label{app:segment}
+For each selected rectangle $I\times J$, partition the inner indices into contiguous, nonempty subsets $H_t$. With $a_{ih}$ and $b_{hj}$ from Lemma~\ref{lem:feature-width}, let $u_t=\max_{i\in I,h\in H_t}|a_{ih}|$ and $v_t=\max_{h\in H_t,j\in J}|b_{hj}|$. Applying the triangle inequality to each subset gives the range
+\begin{equation}
+ |S_{ij}|\leq \sum_t |H_t|u_t v_t .
+ \label{eq:segmented-width}
+\end{equation}
+A strict modulus product greater than twice the right-hand side of \eqref{eq:segmented-width} therefore suffices by the same uniqueness argument as Theorem~\ref{thm:rectangle}. The optional scan obtains these maxima and retains the INT32 capacity check. Timings in Section~\ref{sec:complete-a100} include transfers. Nine of 110 orthogonality rectangles and twelve of 120 residual rectangles saved a channel on PPE3594.

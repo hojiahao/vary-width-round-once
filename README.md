@@ -2,7 +2,7 @@
 
 C++17 and CUDA code for correctly rounded FP64 matrix multiplication. For each output, the implementation recovers the exact dot product of the finite binary64 inputs, then rounds once to binary64 using round-to-nearest, ties-to-even. Rows and columns with similar exponent spans can share an INT8 residue computation. Blocks that exceed the available modulus range use a wide integer accumulator.
 
-The ICML 2027 and SC27 drafts use the working title *Q-Ozaki: Joint Selection of Storage and Compute Precision for GPU Matrix Products*. They share the numerical backend. The attention experiments use their own error, memory and latency metrics.
+*Vary the Width, Round Once: Correctly Rounded FP64 Matrix Multiplication on GPUs* asks when a few wide dot products make the rest of a matrix product unnecessarily expensive. The experiments measure how much time grouping can save after paying for planning, packing, reconstruction and wide accumulation. The complete applications include electronic eigenvalue verification and a certified structural solve.
 
 ## Manuscripts and experiments
 
@@ -12,7 +12,6 @@ The ICML 2027 and SC27 drafts use the working title *Q-Ozaki: Joint Selection of
 | SC27 manuscript source and figures | [Main LaTeX file](papers/sc27/samples/sigconf.tex) · [Figures](papers/sc27/samples/figures/) |
 | Correctly rounded products | [CPU implementation](src/matmul.cpp) · [GPU selection and dispatch](src/cuda/gpu_methods.cuh) · [Residue computation](src/cuda/gpu_residue.cuh) · [Wide accumulation](src/cuda/gpu_wide.cuh) |
 | GPU comparisons and full scientific applications | [Six-device protocol](runbooks/matched/) · [Electronic eigenvalue verification](runbooks/eigenspectrum/) · [Mixed-plan selector, independent structural solve and segmented bounds](runbooks/mixed-width/) |
-| Storage and attention | [Lossless residue storage](runbooks/residue-storage/) · [Recorded attention inputs](runbooks/attention/) · [RaBitQ and TurboQuant reference comparisons](runbooks/quantizer-reference/) · [Decode precision experiments](runbooks/decode-precision/) |
 
 ## What the A100 experiments show
 

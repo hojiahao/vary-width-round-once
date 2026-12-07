@@ -7,22 +7,21 @@
 
 All six GPUs ran the same 51 rectangular inputs
 (Figure~\ref{fig:device-transfer}). H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and the six
-digits kernel products. The three regression and classification
-applications ran on H200 and RTX PRO 6000, and the two poly(phenylene ethynylene) (PPE) spectra on
-H100 NVL, B200 and RTX PRO 6000.
+digits kernel products. The three regression and classification applications ran on H200 and RTX PRO 6000. The two poly(phenylene ethynylene) (PPE) spectra ran on A100, H100 NVL, B200 and RTX PRO 6000. The mixed-selector tests in Section~\ref{sec:complete-a100} use A100.
 The A100-SXM4-80GB used CUDA 12.8.
 In each of 11 paired rounds, we randomized method order and warmed
 each method before its timed call. Operands and workspace were already
 on the GPU. Wall time includes scanning, plan selection, permutation,
 encoding, channel products, reconstruction, scatter and synchronization.
 The 51 test inputs span ten rectangular shapes and three families,
-with 17 inputs per family. We froze the selection rule before these
+with 17 inputs per family. We froze the original selection rule before these
 measurements and introduced the fixed 32-bit bin baseline in a later
 four-way comparison on the same inputs. A bin width specifies which
 index widths share a group. All four methods use the same
 once-rounded output contract.
+\ificmlshowauthors
 The C++17/CUDA source, reference tests and benchmarks are in \url{https://github.com/hojiahao/vary-width-round-once}.
-% For double-blind submission, comment out the repository sentence above.
+\fi
 
 
 \begin{figure}[t]
@@ -67,8 +66,8 @@ uniform execution and 8-bit bins on 48 of 51 inputs. The replay uses
 timed plans and excludes decision time. Removing tile padding reduced
 the count to 40, removing the cost per extra rectangle to 46, and
 removing the 6\% margin to 35. In a separate five-round comparison, cuOzBLAS
-NearSum, uniform execution and 8-bit bins totaled 998.25, 285.92 and
-248.49\,ms, respectively. All three matched an exact integer reference
+NearSum~\citep{mukunoki2020ozblas}, uniform execution and 8-bit bins totaled 998.25, 285.92 and
+248.49\,ms, respectively. Among the 17 inputs with a few wide rows or columns, 8-bit bins gave a median $5.73\times$ speedup over NearSum. NearSum was faster on four of 17 inputs in each Gaussian family. All three matched an exact integer reference
 at the same 512 positions on each input. Further tests compared every
 entry of two constructed matrices to independently rounded exact rational
 sums. Uniform execution, 8-bit bins and selection matched all 1,581,924
@@ -77,73 +76,6 @@ entries, including ties, subnormal results and overflows.
 
 \input{sections/width-study}
 \input{sections/device-transfer}
-
-\subsection{Large square products on row-scaled inputs}\label{sec:eth}
-We repeated the row-scaled Gaussian input construction of
-\citet{mazumder} with our own seeds. Each row of each square operand
-contains independent standard normal draws multiplied by a common
-power of two. The exponent is drawn uniformly from the integers
-$-20$ through 19. Table~\ref{tab:eth-scales} compares three methods
-on identical operands. Uniform and grouped execution both return a
-once-rounded exact dot product. DGEMM, the native double-precision general matrix multiplication routine in cuBLAS, accumulates in floating point. The ETH implementation can discard low bits in its
-initial scaled conversion, especially within rows or columns with
-a wide exponent range.
-
-\begin{table}[t]
-\centering
-\caption{End-to-end device-resident product times in ms on an A100 for row-scaled Gaussian squares (seed 20261203). Each time is a per-method median. The last column divides the uniform time $t_U$ by the 8-bit grouped time $t_G$ within each pair and reports the median. DGEMM is native FP64. The largest case used output panels with the full inner dimension.}\label{tab:eth-scales}
-\small
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrrrr@{}}
-\toprule
-Order & Uniform & 8-bit bins & DGEMM & $t_U/t_G$\\
-\midrule
-8192 & 158.93 & 152.61 & 62.27 & $1.040\times$\\
-16384 & 992.83 & 904.90 & 523.96 & $1.097\times$\\
-32768 & 10280.61 & 9788.83 & 3826.30 & $1.050\times$\\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-Nine paired rounds were recorded at orders 8192 and 16384 and four at order 32768. We checked 1024 prespecified output coordinates on every matrix. For the three rows of Table~\ref{tab:eth-scales} both lossless implementations matched the reference at all checked coordinates. Native DGEMM differed at 1007, 1005 and 1015 of those coordinates, respectively, in the maximum count over rounds. These counts measure disagreement in the returned bits. Native DGEMM was fastest at all three sizes.
-
-\subsection{Time spent in multiplication and reconstruction}
-\label{sec:stages}
-On a $4096\times4096$ output with inner dimension 256 and a few wide
-rows and columns, grouping cut reconstruction and scatter from
-10.13 to 3.74\,ms (Table~\ref{tab:stages}). That saving exceeded the
-time spent in all the uniform plan's INT8 GEMMs combined. A Gaussian
-input with a longer inner dimension behaved differently. Dividing it
-into smaller products nearly doubled the time spent in GEMMs, while
-encoding saved only 0.18\,ms. The timings come from a separate
-instrumented run. The comparisons in Figure~\ref{fig:eval-groups}
-and Table~\ref{tab:eth-scales} use uninstrumented calls.
-
-\begin{table}[t]
-\centering
-\caption{Stage times on the A100 in milliseconds. $U$ uses one
-rectangle and $G$ uses 8-bit bins. Enc. is residue encoding.
-GEMM times the integer matrix products. CRT includes Chinese remainder reconstruction and scatter. Wall includes scanning,
-planning, data movement within the call and synchronization.
-Each entry is a median over five profiled runs.}
-\label{tab:stages}
-\small
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}
-\toprule
-Input & Plan & Enc. & GEMM & CRT & Wall\\
-\midrule
-Few wide indices & $U$ & 0.87 & 1.68 & 10.13 & 12.84\\
- & $G$ & 0.64 & 0.88 & 3.74 & 5.43\\
-Gaussian & $U$ & 4.85 & 0.92 & 0.38 & 6.32\\
- & $G$ & 4.67 & 1.80 & 0.49 & 7.17\\
-\bottomrule
-\end{tabular*}
-\end{table}
-The Gaussian case has $1024\times1024$ outputs and inner dimension
-8192. Each stage has its own median and the table accounts for part
-of the wall time. Profiling the same inputs in five paired rounds
-on the B300 gave the same ordering. Grouping cut reconstruction and
-scatter from 4.855 to 1.792\,ms on the input with a few wide indices.
-On the Gaussian input, GEMM time rose from 2.646 to 4.027\,ms. The same two inputs gave this ordering on the RTX. Grouping reduced reconstruction and scatter from 3.583 to 1.526\,ms on the input with a few wide indices and raised Gaussian GEMM time from 0.581 to 1.090\,ms.
 
 \subsection{From kernel entries to predictions}
 \label{sec:kernel-audit}
@@ -189,3 +121,5 @@ Table~\ref{tab:digits-kernel} cover the recorded matrix products.
 
 \input{sections/certificate-audit}
 \input{sections/independent-gp}
+
+\input{sections/complete-solves}

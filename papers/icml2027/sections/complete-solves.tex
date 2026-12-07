@@ -1,0 +1,35 @@
+% !TeX root = ../example_paper.tex
+\subsection{From wide accumulators to complete solve time}
+\label{sec:complete-a100}
+
+We developed the mixed selector on the PPE3594 polymer eigensystem. Verified generalized eigensolvers use residuals to enclose eigenvalues~\citep{miyajima2010eigen}. Our spectral verifier uses two dense products, one for orthogonality and one for the residual~\citep{hoshi-verification}. For both sets of A100 operands, the uniform output rectangle exceeded the available prime basis. In 32-bit bins, only 315,394 of 12,916,836 orthogonality entries and 314,336 of 12,916,836 residual entries required wide accumulation. This left ordinary INT8 products for the remaining entries (Section~\ref{sec:gpu-plan}). Product bits and all final interval endpoints agreed across policies. Independent rational arithmetic checked 228 coordinates of each dense product per problem.
+
+\begin{table}[t]
+\centering
+\caption{Complete A100 application times. Entries are separate medians over randomized rounds after warmup. Columns 8 and 32 denote fixed bin widths in bits. Each PPE time includes the CPU eigensolve, transfers, and verification. The structural solve includes the CPU solve and inverse, the GPU product, and the final enclosure. The last row repeats the same structural input in a fresh process.}
+\label{tab:solves-a100}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Input & Uniform & 8 & 32 & Mixed\\
+\midrule
+PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890\\
+PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503\\
+BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875\\
+\quad repeat (ms) & 231.361 & 231.161 & 230.034 & 229.861\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+On PPE3594 the mixed selector chose 32-bit bins for both products and shortened all seven paired solves. The median within-round saving was 4.833\,s (45.0\%). It chose uniform execution for the smaller PPE354 problem. All seven solves took longer with selection, by a median of 0.063\,ms (Table~\ref{tab:solves-a100}).
+
+We froze the rule before testing a dense inverse-based certificate for the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof stiffness matrix}. An independent integer implementation verified all 3,261,636 entries of the inverse--stiffness product. Selection beat uniform execution in four of the first seven pairs, with a median paired saving of 1.273\,ms. The individual policy medians in Table~\ref{tab:solves-a100} have the opposite ordering in that run. With a fresh process and a new shuffle seed the same input gave 27 wins in 31 pairs and a median paired saving of 1.612\,ms (0.70\%, Figure~\ref{fig:paired-solves-a100}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ICML2027-Fig07-Paired-Solve-Savings.pdf}
+\caption{Complete BCSSTK14 solve on A100. Each point gives uniform time minus mixed-selector time in one paired round. Dashed lines give the paired medians. The two processes used the same input and different shuffle seeds.}
+\label{fig:paired-solves-a100}
+\end{figure}
+
+We also recomputed each rectangle's bound using operand maxima over up to 16 contiguous segments of the inner dimension (Appendix~\ref{app:segment}). On the captured A100 PPE3594 operands, this reduced logical modular multiply-adds by 0.066\% and 0.143\% and removed no outputs from wide accumulation. Across 14 separately timed products (four spectral, one structural and nine Gaussian-process products), the segmented method had a longer median complete call on every input. Exactness alone therefore gives no reason to pay for the second scan.
