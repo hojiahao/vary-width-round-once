@@ -1,0 +1,39 @@
+suite,stage,wall_seconds,status
+Source,GitHub HTTPS clone (timed out),40.005,diagnostic
+Source,Verified Git bundle transfer and checkout,4.415,complete
+Dependencies,Ubuntu apt index update,2.626,complete
+Dependencies,Install compiler/Python dependencies,9.345,complete
+Dependencies,Install pthread OpenBLAS,2.091,complete
+Inputs,Retrieve and verify ELSES matrices,5.524,complete
+Inputs,Retrieve NIST input,1.566,complete
+A1/A2,configure,2.871757,complete
+A1/A2,compile,23.277956,complete
+A1/A2,cpu_reference,0.156286,complete
+A1/A2,get_a1_inputs,0.082151,complete
+A1/A2,a1_whole,0.866731,complete
+A1/A2,a1_panel,0.841163,complete
+A1/A2,gen_a2_inputs,20.385175,complete
+A1/A2,a2_gpu,30.739762,complete
+A1/A2,a2_summary,0.080717,complete
+A1/A2,a2_compare,1.120676,complete
+A3,build_nearsum,16.764405,complete
+A3,build_project_cuda,5.036779,complete
+A3,build_outward,0.337614,complete
+A3,build_structural,0.326616,complete
+A3,build_auditor,2.679168,complete
+A3,check_inputs,0.073204,complete
+A3,solve_PPE354,7.206472,diagnostic
+A3,audit_PPE354,0.559338,diagnostic
+A3,solve_PPE3594,54.647896,diagnostic
+A3,solve_PPE354,2.486691,complete
+A3,audit_PPE354,0.565515,complete
+A3,solve_PPE3594,318.879420,complete
+A3,audit_PPE3594,5.316484,complete
+A3,solve_BCSSTK14,10.996218,diagnostic
+A3,audit_BCSSTK14,7.522790,diagnostic
+A3,analyze_pairing,0.053383,diagnostic
+A3,analyze_validation,0.051342,diagnostic
+A3,solve_BCSSTK14,11.090422,complete
+A3,audit_BCSSTK14,7.503054,complete
+A3,analyze_pairing,0.055188,complete
+A3,analyze_validation,0.047619,complete

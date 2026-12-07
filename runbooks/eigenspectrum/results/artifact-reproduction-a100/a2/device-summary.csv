@@ -1,0 +1,2 @@
+device,fixed32_ms,measured_selector_ms,hindsight_three_fixed_plans_ms,selector_saved_pct,hindsight_saved_pct,split_round_saved_pct,paired_bootstrap_selector_pct_lo,paired_bootstrap_selector_pct_hi
+A100,237.652155,236.508068,233.138214,0.481412,1.899390,1.893576,0.461538,1.074451

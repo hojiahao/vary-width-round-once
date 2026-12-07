@@ -21,7 +21,7 @@ side. Its padded count of modular multiply-adds is
     \overline{|I|}_{16}\,\overline{|J|}_{16}\,q_{IJ}.
  \label{eq:padded-work}
 \end{equation}
-For a candidate with $R$ group pairs, let $W$ count the outputs assigned to wide accumulation. Sum \eqref{eq:padded-work} over residue rectangles, assigning zero cost to zero-width rectangles. The selector scores a plan by
+For a candidate with $R$ group pairs, let $W$ count the outputs assigned to wide accumulation. For mixed plans, define $G$ by summing the terms in \eqref{eq:padded-work} over residue rectangles alone. Zero-width rectangles add no channel work. The selector scores a plan by
 \begin{equation}
  H=G+108 K W+350\,000\,000(R-1).
  \label{eq:mixed-score}

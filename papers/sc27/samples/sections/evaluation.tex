@@ -5,7 +5,7 @@
 \subsection{Inputs and timing protocol}
 \label{subsec:inputs}
 
-Our 80\,GB A100 SXM4 ran with unlocked clocks under CUDA 12.8. H100 NVL, H200, B200, B300 and RTX PRO 6000 Blackwell Server Edition used CUDA 13.2. All six ran 51 held-out inputs, with two RTX processes on one allocation. Each of three families (standard normal, row-scaled normal, few wide indices) comprised seven shapes with two seeds and three additional shapes, including $(M,N,K)=(1537,777,997)$ (output rows, output columns, inner dimension). Large squares were development inputs. H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and six digits products. H200 and RTX ran the three learning applications. H100 NVL, B200 and RTX ran the polymer eigenproblems. A subsequent A100 application study compared the mixed-width selector with all three fixed policies.\codexcitation
+Our 80\,GB A100 SXM4 ran with unlocked clocks under CUDA 12.8. H100 NVL, H200, B200, B300 and RTX PRO 6000 Blackwell Server Edition used CUDA 13.2. All six ran 51 held-out inputs, with two RTX processes on one allocation. Each of three families (standard normal, row-scaled normal, few wide indices) comprised seven shapes with two seeds and three additional shapes, including $(M,N,K)=(1537,777,997)$ (output rows, output columns, inner dimension). Large squares were development inputs. H100 NVL, B200, B300 and RTX PRO 6000 also ran the 24-input width sweep and six digits products. H200 and RTX ran the three learning applications. H100 NVL, B200 and RTX ran the polymer eigenproblems. Separate A100 trials tested the mixed-width selector within full solves against the three fixed policies and cuOzBLAS NearSum.\codexcitation
 
 Each timed product rescanned resident operands, planned, permuted, encoded, multiplied, reconstructed, scattered and synchronized. Workspace was reusable. We warmed each method and randomized its order within rounds. The 51-input benchmark excludes uploads, output initialization and reference checks. Complete application times and the later A100 segmentation benchmark include transfers. Totals sum per-input medians. We bootstrap paired rounds within inputs~\cite{efronbootstrap} to distinguish timing variability from workload composition~\cite{kalibera,hoeflerbelli}.
 \ifdefined\AnonymousReview\else
@@ -172,7 +172,7 @@ RTX PRO 6000 & $-0.367$ & $2.311$ \\
 \end{tabular*}
 \end{table}
 
-Both PPE3594 products exceed the original selector's 54-prime basis. Pricing wide accumulation in \eqref{eq:mixed-score} selected 32-bit bins for both and uniform execution on PPE354. On PPE3594, the mixed plan saved a paired median of 4.833\,s (45.03\%) over uniform execution, winning all seven rounds (Table~\ref{tab:a100-mixed}).
+The uniform range bound for each PPE3594 product exceeds the 54-prime basis. Pricing wide accumulation in \eqref{eq:mixed-score} selected 32-bit bins for both and uniform execution on PPE354. On PPE3594, the mixed plan saved a paired median of 4.833\,s (45.03\%) over uniform execution, winning all seven rounds (Table~\ref{tab:a100-mixed}).
 
 \begin{table}[t]
 \centering
@@ -196,7 +196,9 @@ BCSSTK14 (ms) & 250.707 & 213.508 & 37.457 & 7/7\\
 \end{tabular*}
 \end{table}
 
-In a separate trial we added cuOzBLAS NearSum to the randomized order, using the same warmup, four CPU BLAS threads and an 8\,GiB NearSum workspace. Timing ran from the in-memory solve through final verification. All five policies agreed on every product entry and interval endpoint. At order 3594 NearSum beat uniform execution in seven of seven rounds. The mixed selector recovered 1.044\,s over NearSum (16.5\%, Table~\ref{tab:a100-mixed}). On BCSSTK14 it saved 37.457\,ms over NearSum and 0.144\,ms over uniform execution in the same trial.
+In a separate trial we added cuOzBLAS NearSum to the randomized order, using the same warmup, four CPU BLAS threads and an 8\,GiB NearSum workspace. Timing ran from the in-memory solve through final verification. All five policies agreed on every product entry and interval endpoint. At order 3594 NearSum beat uniform execution in seven of seven rounds. The mixed selector finished a paired median of 1.044\,s earlier than NearSum (16.5\%, Table~\ref{tab:a100-mixed}). On BCSSTK14, 40 channels sufficed for the entire product under uniform execution. Grouping used 2--40 channels per rectangle. Median product times were 25.57\,ms for uniform execution, 24.52\,ms for the selector and 61.53\,ms for NearSum. Against uniform execution, the selector saved a paired median of 1.009\,ms in the product and 0.144\,ms in the complete solve (four wins in seven rounds).
+
+We repeated the five-policy trial from a clean build on an A100. The selector beat NearSum in all seven pairs on each input, with median savings of 1.054\,s on PPE3594, 1.171\,ms on PPE354 and 35.987\,ms on BCSSTK14.
 
 \paragraph{Cost of a tighter bound.}
 Sixteen inner-dimension segments saved 0.066\% and 0.143\% of modular multiply-adds on the two PPE3594 products at bin width 32. The wide outputs were unchanged. All 14 tested products (four polymer, nine Gaussian-process, one stiffness) had a higher median complete call time with this bound (seven paired rounds per input).

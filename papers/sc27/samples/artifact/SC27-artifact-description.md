@@ -28,7 +28,11 @@ The original A100 benchmarks used one NVIDIA A100-SXM4-80GB per product, driver 
 
 The B200 matched-input supplement includes timings and 512 exact-reference checks per input for each of four policies over 11 rounds. The RTX PRO 6000 supplement includes raw data from two runs of the 51 inputs on the same GPU allocation, the ELSES PPE354/PPE3594 matrices, eigenpair verification, paired policy timings and independent rational checks. The six-device figure and plan-headroom table report a single RTX value per policy comparison. For each policy we average the totals from the two processes before computing the percentage saved. The experiment requirements and file-level checksums accompany each workload.
 
-**Author completion before submission.** Supply the anonymous, reviewer-accessible archive and manuscript-source URLs, access instructions, version or DOI, and redistribution/license information. Confirm CPU model, OS, exact dependency versions beyond those above, and reviewer compute availability. Supply setup, execution and analysis time estimates in minutes separately for A1, A2 and A3 on the designated review machine. The recorded tables report kernel or solver latencies. Clean setup and full workflow durations for these three artifacts have not been measured. The optional AE and badge choices belong to the authors.
+**Measured reviewer workflow.** The [review-form text and timing table](SC27-review-form.md) give setup, execution and analysis in minutes for A1, A2 and A3. A fresh installation on the same physical A100 tested the two complete edge inputs, the 51 four-policy timed inputs and all three five-policy applications. The compact ZIP contains the review instructions, selected raw records, file digests and licenses. The repository above identifies the authors. Supply the compact archive through a reviewer-accessible anonymous location when entering the conference form.
+
+### Supplementary archive and historical runs
+
+The commands below use paths inside the full archive. For the compact review bundle use its root README. The clean run tested the A100 paths enumerated in the review form. C-XSC timing series and additional GPU models below describe earlier measurements.
 
 From the unpacked release directory, verify the download and extract the two volumes into a fresh working directory. Run all subsequent shell examples inside the restored `ozaki-local/` directory with `nvcc` on PATH. The dated release includes `RESTORE.zh.md` for standalone large-input recovery.
 

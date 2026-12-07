@@ -23,7 +23,7 @@ $AB$ term of the update.\codexcitation
 Write each nonzero input $x$ as $s m 2^d$, where $s\in\{-1,1\}$
 and $m$ is a positive integer significand. If $F$ is the unsigned 52-bit fraction
 field and $E$ the biased exponent field, a subnormal has $m=F$, $d=-1074$.
-A normal has $m=2^{52}+F$, $d=E-1075$. The lowest and highest occupied bit
+A normal has $m=2^{52}+F$, $d=E-1075$, with $1\le E\le2046$. The lowest and highest occupied bit
 positions are
 \begin{equation}
  \ell(x)=d+\nu_2(m),\qquad u(x)=d+\lfloor\log_2 m\rfloor ,

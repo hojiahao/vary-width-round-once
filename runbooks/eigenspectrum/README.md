@@ -37,6 +37,7 @@ run=$(mktemp -d -p . nearsum-apps.XXXXXXXX)
 cp -R runbooks/eigenspectrum "$run/eigen"
 export CUDA_PATH=/usr/local/cuda CUDA_ARCH=sm_80
 export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 BLIS_NUM_THREADS=4
+python3 -m threadpoolctl -i numpy scipy.linalg
 bash runbooks/eigenspectrum/nearsum/build.sh "$run/backend"
 "$CUDA_PATH/bin/nvcc" -std=c++17 -O3 -arch="$CUDA_ARCH" -shared -Xcompiler=-fPIC \
   -Isrc/cuda "$run/eigen/certified_gpu.cu" -lcublas -o "$run/eigen/libcertified.so"
@@ -65,5 +66,9 @@ nvidia-smi -q > "$run/gpu-after.txt"
 ```
 
 The bundled MIT-licensed upstream archive is cuOzBLAS 1.5 alpha 02. The build checks the archive and the published tail-block correction against their recorded SHA-256 digests, applies the patch in a temporary build tree and links a separate library. It uses FP64 splitting, batched GEMM and NearSum with fast mode disabled. The source archive includes its upstream copyright and [license](nearsum/LICENSE.cuOzBLAS). [RIKEN distribution](https://www.r-ccs.riken.jp/labs/lpnctrt/projects/ozblas/)
+
+For comparable full-solve timings, inspect the BLAS libraries loaded by NumPy and SciPy before running the trials. The published runs used a threaded OpenBLAS with four threads. Ubuntu 24.04 can install SciPy with a single-threaded reference BLAS. On the clean replication image, installing `libopenblas-pthread-dev` and starting a new Python process supplied the threaded implementation. The experiment records the actual BLAS libraries in its environment files.
+
+From the repository root, run `python3 runbooks/eigenspectrum/check_sc_table7.py` to reproduce both panels of SC Table 7 from their respective raw logs. The upper panel uses the four-policy round medians. In the lower panel, “Saved” pairs the external and automatic solver times within each measured round before taking their median.
 
 Round zero warms both implementations. Every subsequent round shuffles all five policies. The same CPU solver, host-side preparations, enclosure algorithms, inputs and outputs apply to all policies. The comparison checks every dense product and both interval endpoints bitwise against uniform execution outside the timers. The independent integer audit additionally checks the full structural product. The `nearsum` method has no bin width and records zero in the chosen-bin column. `paired-summary.csv` includes paired savings against NearSum for full-application and combined product time. Each run directory contains its input digests, raw timings, binary fingerprints and compiler/device information.
