@@ -13,10 +13,10 @@ WIDTH = 234.0  # 3.25 inches, the ICML single-column width, in PDF points.
 PREAMBLE = r"""\documentclass[border=0bp,tikz]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{times}
-\definecolor{ink}{HTML}{25323A}
-\definecolor{blue}{HTML}{006CA2}
-\definecolor{slate}{HTML}{667984}
-\definecolor{grid}{HTML}{D3DBDE}
+\definecolor{ink}{HTML}{23313A}
+\definecolor{blue}{HTML}{17618C}
+\definecolor{slate}{HTML}{637680}
+\definecolor{grid}{HTML}{D3DADD}
 \begin{document}
 \begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
 """
@@ -79,9 +79,10 @@ def plot_rectangles():
     families, totals = rectangular_timings()
     x = lambda ratio: 69 + (ratio - 0.65) * 88
     parts = [label(2, 191, r"\textbf{(a)\enspace Grouping speedup by input}", "anchor=west")]
+    parts.append(label(231, 191, r"$1$ = equal time", "anchor=east"))
     for tick in [0.75, 1, 1.5, 2, 2.4]:
         xx = x(tick)
-        parts.extend([line(xx, 111, xx, 181, "slate,densely dashed" if tick == 1 else "grid,line width=.3bp"),
+        parts.extend([line(xx, 111, xx, 181, "ink,dash pattern=on 2.3bp off 2bp,line width=.55bp" if tick == 1 else "grid,line width=.3bp"),
                       label(xx, 104, f"{tick:g}")])
     for family, title, y in [("plain", "Normal", 169), ("rowscaled", "Row-scaled", 146),
                              ("sparsehard", "Few wide", 123)]:
@@ -98,25 +99,25 @@ def plot_rectangles():
             else:
                 raise ValueError(f"No space to display all observations for {family}")
             placed.append((xx, yy))
-            parts.append(circle(xx, yy, 1.45, "draw=blue,fill=blue!30,line width=.4bp"))
+            parts.append(circle(xx, yy, 1.45, "draw=blue,fill=blue!28,line width=.52bp"))
         med = x(statistics.median(values))
         parts.append(line(med, y-10.5, med, y+10.5, "ink,line width=.95bp"))
     parts.append(label(146, 93, "Uniform time / 8-bit-bin time"))
 
-    parts.append(label(2, 75, r"\textbf{(b)\enspace Product time over all 51 inputs}", "anchor=west"))
+    parts.append(label(2, 75, r"\textbf{(b)\enspace Total time for 51 products}", "anchor=west"))
     x_ms = lambda ms: 69 + ms * 0.47
     for tick in (0, 100, 200, 300):
         xx = x_ms(tick)
-        parts.extend([line(xx, 19, xx, 66, "grid,line width=.4bp"), label(xx, 12, str(tick))])
-    for method, title, y in [("global", "Uniform", 60), ("group8", "8-bit bins", 48),
-                             ("group32", "32-bit bins", 36), ("auto", "Selector", 24)]:
+        parts.extend([line(xx, 22, xx, 67, "grid,line width=.4bp"), label(xx, 15, str(tick))])
+    for method, title, y in [("global", "Uniform", 63), ("group8", "8-bit bins", 51),
+                             ("group32", "32-bit bins", 39), ("auto", "Selector", 27)]:
         ms = totals[method]
         end = x_ms(ms)
-        color = "blue" if method == "auto" else "slate!68"
+        color = "blue" if method == "auto" else "slate!78"
         parts.extend([label(2, y, title, "anchor=west"),
                       rf"\path[fill={color}] (69,{y-2.7}) rectangle ({end:.4f},{y+2.7});",
                       label(end+3, y, f"{ms:.2f}", "anchor=west,fill=white")])
-    parts.append(label(141, 3.4, "Cumulative time (ms)"))
+    parts.append(label(141, 6.25, "Cumulative time (ms)"))
     render("ICML2027-Fig02-Grouping-by-Input", 196, parts)
 
 

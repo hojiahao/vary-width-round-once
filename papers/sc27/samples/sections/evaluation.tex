@@ -27,18 +27,18 @@ The C++17/CUDA source, reference tests and benchmarks are at \url{https://github
 
 \begin{table*}[t]
 \centering
-\caption{A100 product times, summed over per-input medians of 11 paired rounds for rectangles and replays and seven for squares. The selector chooses uniform or 8-bit grouping. The indented row is a subset of the first.}
+\caption{A100 product times by policy. Totals sum median times for each input over 11 paired rounds (rectangles and replays) or seven rounds (squares). The selector chooses uniform execution or 8-bit bins. The indented row is part of the 51-input total.}
 \label{tab:fourway}
 \normalsize
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-& & \multicolumn{4}{c}{Aggregate time (ms)} & Time ratio \\
+& & \multicolumn{4}{c}{Sum of median times (ms)} & Time ratio \\
 \cmidrule(lr){3-6}
 Workload & Inputs & Uniform & 8-bit bins & 32-bit bins & Selector &
-32-bit / selector \\
+Fixed 32 / selector \\
 \midrule
-Rectangular products & 51 & 284.050 & 247.385 & \textbf{238.004} & \textbf{236.816} & 1.005 \\
-\quad Of these, few wide indices & 17 & 117.806 & 72.760 & 72.761 & 72.756 & 1.000 \\
+Rectangular products & 51 & 284.050 & 247.385 & 238.004 & 236.816 & 1.005 \\
+\quad Few wide indices & 17 & 117.806 & 72.760 & 72.761 & 72.756 & 1.000 \\
 Cholesky replay      & 23 &   5.013 &   9.429 &   6.963 &   5.011 & 1.390 \\
 Inverse replay       & 31 &  10.123 &  15.190 &  11.947 &  10.262 & 1.164 \\
 Order-8192 squares   &  2 & 287.569 & 269.913 & 289.598 & 269.414 & 1.075 \\
@@ -60,18 +60,19 @@ Profiling by shape, as in machine-specific BLAS tuning~\cite{whaleyatlas}, provi
 
 \begin{table}[t]
 \centering
-\caption{Replaying 51 A100 decisions. A hit selects the faster of two timed plans. Excess time compares the sum of selected medians with the per-input fastest choices (235.415\,ms). Replay excludes decision time.}
+\caption{Which terms affect the A100 decision? A hit picks the faster timed plan. Excess time is relative to choosing the faster plan on each input (235.415\,ms total). Replay excludes decision time.}
 \label{tab:selector-ablation}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
-Decision rule & Hits / 51 & Excess time \\
+Decision rule & Hits (of 51) & Excess (\%) \\
 \midrule
-Full rule & 48 & 0.18\% \\
-Remove tile padding & 40 & 3.03\% \\
-Remove group-pair penalty & 46 & 0.65\% \\
-Remove 6\% margin & 35 & 4.11\% \\
-Remove size threshold & 48 & 0.18\% \\
-Use raw savings alone & 24 & 5.16\% \\
+Full rule & 48 & 0.18 \\
+\addlinespace[2pt]
+Remove tile padding & 40 & 3.03 \\
+Remove group-pair penalty & 46 & 0.65 \\
+Remove 6\% margin & 35 & 4.11 \\
+Remove size threshold & 48 & 0.18 \\
+Use raw savings alone & 24 & 5.16 \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -120,7 +121,7 @@ We solved systems with right-hand side $e_1=(1,0,\ldots,0)^{\mathsf T}$, the fir
 
 \begin{table}[t]
 \centering
-\caption{C-XSC solves with single-thread CPU or A100-assisted certificate construction on the same host. Times are medians. Bold entries give median paired speedups for the complete solve. Both paths returned identical interval endpoints.}
+\caption{C-XSC verification using one CPU thread or an A100 on the same host. Times are medians. Complete-solve speedups are medians of paired CPU/GPU-assisted time ratios. Both paths returned identical interval endpoints.}
 \label{tab:solver}
 \small
 \setlength{\tabcolsep}{2.5pt}
@@ -133,13 +134,13 @@ Matrix & Pantheon & 02 & 06 & 10 \\
 Order        & 40 & 66 & 420 & 1086 \\
 Paired runs  &  9 &  9 &   9 &    3 \\
 \midrule
-\multicolumn{5}{@{}l}{Complete solve} \\
+\multicolumn{5}{@{}l}{\textit{Complete solve}} \\
 CPU (ms)     & 10.73 & 37.06 & 1513.15 & 11073.10 \\
 GPU-assisted (ms) & 6.81 & 20.87 & 967.81 & 5067.31 \\
-Speedup & $\mathbf{1.57}\times$ & $\mathbf{1.78}\times$ &
-          $\mathbf{1.56}\times$ & $\mathbf{2.19}\times$ \\
+Speedup & $1.57\times$ & $1.78\times$ &
+          $1.56\times$ & $2.19\times$ \\
 \midrule
-\multicolumn{5}{@{}l}{Certificate construction} \\
+\multicolumn{5}{@{}l}{\textit{Certificate construction}} \\
 CPU (ms)     & 4.70 & 17.22 & 544.66 & 6036.11 \\
 GPU (ms)     & 0.79 &  0.93 &   4.26 &   29.09 \\
 \bottomrule
@@ -156,7 +157,7 @@ We solved two generalized eigenproblems, PPE354 and PPE3594, from the ELSES elec
 
 \begin{table}[t]
 \centering
-\caption{Time saved by fixed 32-bit bins in the CPU eigensolve and GPU verification. PPE354 and PPE3594 have orders 354 and 3594. Median differences (uniform minus fixed) and 95\% bootstrap intervals use seven paired rounds per host and problem.}
+\caption{Complete eigensolve and verification time saved by fixed 32-bit bins. Entries give the median difference (uniform minus fixed) and the 95\% paired bootstrap interval over seven rounds per host and problem.}
 \label{tab:eigenspectra}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
@@ -164,11 +165,13 @@ We solved two generalized eigenproblems, PPE354 and PPE3594, from the ELSES elec
 Host GPU & PPE354 (ms) & PPE3594 (s) \\
 \midrule
 H100 NVL & $-0.294$ & $2.580$ \\
-\quad 95\% interval & $[-0.353,-0.203]$ & $[2.555,2.653]$ \\
+\quad Interval & $[-0.353,-0.203]$ & $[2.555,2.653]$ \\
+\addlinespace[1pt]
 B200 & $-0.348$ & $0.712$ \\
-\quad 95\% interval & $[-0.415,-0.238]$ & $[0.704,0.715]$ \\
+\quad Interval & $[-0.415,-0.238]$ & $[0.704,0.715]$ \\
+\addlinespace[1pt]
 RTX PRO 6000 & $-0.367$ & $2.311$ \\
-\quad 95\% interval & $[-0.552,0.215]$ & $[1.805,2.753]$ \\
+\quad Interval & $[-0.552,0.215]$ & $[1.805,2.753]$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -177,9 +180,10 @@ The uniform range bound for each PPE3594 product exceeds the 54-prime basis. Wit
 
 \begin{table}[t]
 \centering
-\caption{Complete A100 solve and verification times. Top, medians for four policies. Bottom, a separate run with five policies. Saved is the median within-round difference (NearSum minus mixed), and wins count faster mixed runs. Each run used seven measured rounds.}
+\caption{A100 application times in two independent trials of seven paired rounds each. Top, median solve and verification times with four policies. Bottom, median paired savings (baseline minus mixed) in a separate five-policy trial.}
 \label{tab:a100-mixed}
 \small
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
 Application & Uniform & 8-bit & 32-bit & Mixed \\
@@ -188,16 +192,18 @@ PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890 \\
 PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503 \\
 BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875 \\
 \midrule
-Input & NearSum & Mixed & Saved & Wins\\
+& \multicolumn{2}{c}{Over uniform} & \multicolumn{2}{c@{}}{Over NearSum} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Application & Product & Solve & Product & Solve \\
 \midrule
-PPE3594 (s) & 6.327 & 5.287 & 1.044 & 7/7\\
-PPE354 (ms) & 27.191 & 26.296 & 0.958 & 7/7\\
-BCSSTK14 (ms) & 250.707 & 213.508 & 37.457 & 7/7\\
+PPE3594 (s) & 4.858 & 4.870 & 1.032 & 1.044\\
+PPE354 (ms) & $-0.015$ & $-0.133$ & 0.911 & 0.958\\
+BCSSTK14 (ms) & 1.009 & 0.144 & 37.377 & 37.457\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-In the five-policy trial, NearSum used an 8\,GiB workspace. CPU BLAS used four threads. After warmup, timing covered the in-memory solve through final verification. All methods agreed bitwise on every product and interval endpoint. On PPE3594, NearSum beat uniform execution in all seven pairs. The selector saved 1.044\,s (16.5\%) over NearSum. On BCSSTK14, uniform execution needed 40 channels. Grouping used 2--40 per rectangle. Median product times were 25.57\,ms (uniform), 24.52\,ms (selector) and 61.53\,ms (NearSum). Against uniform, the selector saved a paired median of 1.009\,ms in the product and 0.144\,ms in the solve (four of seven pairs).
+In the five-policy trial, NearSum used an 8\,GiB workspace. CPU BLAS used four threads. After warmup, timing covered the in-memory solve through final verification. All methods agreed bitwise on every product and interval endpoint. On PPE3594 the mixed selector saved 4.858\,s in the products and 4.870\,s in the complete solve over uniform execution. It saved 1.044\,s (16.5\%) over NearSum. Median complete solve times for NearSum and mixed were 6.327 and 5.287\,s on PPE3594, 27.191 and 26.296\,ms on PPE354, and 250.707 and 213.508\,ms on BCSSTK14. On BCSSTK14 the uniform plan needed 40 channels and grouping used 2--40 per rectangle. Selection saved 37.457\,ms over NearSum in the solve and 0.144\,ms over uniform (four of seven pairs).
 
 We repeated the comparison after a clean build with different host libraries on the same physical A100. The selector finished ahead of NearSum in all seven pairs on each input. Median savings were 1.054\,s on PPE3594, 1.171\,ms on PPE354 and 35.987\,ms on BCSSTK14.
 

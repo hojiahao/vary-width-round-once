@@ -22,11 +22,11 @@ Choosing among the three fixed plans on half the rounds and timing those choices
 
 \begin{table}[t]
 \centering
-\caption{Time saved over fixed 32-bit bins on 51 inputs (\%), with RTX process totals averaged as in \paperref{Figure}{fig:b300-transfer}. Hindsight chooses the fastest fixed plan for each input. Split selects on even rounds and scores on odd rounds, then reverses the split and pools the two held-out totals.}
+\caption{Time saved relative to fixed 32-bit bins (\%), over 51 inputs. The selector includes planning. Hindsight uses the fastest fixed plan per input. Split rounds choose the plan on even rounds and time it on odd rounds, then swap roles. RTX uses mean process totals as in \paperref{Figure}{fig:b300-transfer}.}
 \label{tab:plan-headroom}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-GPU & Selector & Hindsight & Split \\
+GPU & Selector & Hindsight & Split rounds \\
 \midrule
 A100 & 0.50 & 1.89 & 1.88 \\
 H100 NVL & 0.44 & 1.73 & 1.68 \\

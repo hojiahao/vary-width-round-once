@@ -36,10 +36,10 @@ def figure(width, font, runs):
     lines = [
         r"\documentclass[tikz,border=0bp]{standalone}",
         r"\usepackage[T1]{fontenc}", font,
-        r"\definecolor{ink}{HTML}{25323A}",
+        r"\definecolor{ink}{HTML}{23313A}",
         r"\definecolor{points}{HTML}{17618C}",
-        r"\definecolor{median}{HTML}{A44D26}",
-        r"\definecolor{grid}{HTML}{CFD8DC}",
+        r"\definecolor{median}{HTML}{AD4C21}",
+        r"\definecolor{grid}{HTML}{D3DADD}",
         r"\begin{document}",
         r"\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,"
         r"outer sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]",
@@ -53,6 +53,9 @@ def figure(width, font, runs):
         lines.append(rf"\draw[{style}] ({a:.3f},{y:.3f}) -- ({b:.3f},{y:.3f});")
 
     label(2, 120, "Full solve time saved (ms)", "west")
+    median_style = "median,line width=.9bp,dash pattern=on 3bp off 1.5bp"
+    rule(width-59, width-46, 120, median_style)
+    label(width-42, 120, "Median", "west")
     label((width + 18) / 2, 7, "Paired round")
     tick = 4
     low = tick * math.floor(min(0, *(min(run) for run in runs)) / tick)
@@ -65,16 +68,16 @@ def figure(width, font, runs):
         label(16, axis_y(value), str(value).replace("-", r"\textminus{}"), "east")
 
     panels = [
-        (22, 77, "First process", (1, 4, 7)),
-        (92, width - 5, "Second process", (1, 10, 20, 31)),
+        (22, 77, "Run 1", (1, 4, 7)),
+        (92, width - 5, "Run 2", (1, 10, 20, 31)),
     ]
     for values, (left, right, title, xticks) in zip(runs, panels):
-        label(left, 106, rf"\textbf{{{title}}}", "west")
+        label(left, 106, rf"\textbf{{{title}}} ({len(values)} pairs)", "west")
         for value in range(low, high + 1, tick):
             style = "ink!75,line width=.65bp" if value == 0 else "grid,line width=.35bp"
             rule(left - 1, right + 1, axis_y(value), style)
         rule(left - 1, right + 1, axis_y(statistics.median(values)),
-             "median,line width=.9bp,dash pattern=on 3bp off 1.5bp")
+             median_style)
         for idx, value in enumerate(values, 1):
             x = left + (idx - 1) * (right - left) / (len(values) - 1)
             lines.append(rf"\fill[points] ({x:.3f},{axis_y(value):.3f}) circle[radius=1.6bp];")
@@ -107,7 +110,7 @@ def main():
     render(args.icml / "analysis" / (icml + ".tex"), args.icml / (icml + ".pdf"),
            figure(234.0, r"\usepackage{times}", runs))
     render(args.sc / (sc + ".tex"), args.sc / (sc + ".pdf"),
-           figure(240.2466, r"\usepackage[tt=false,type1=true]{libertine}", runs))
+           figure(240.2466, r"\usepackage[tt=false,type1=true]{libertine}\renewcommand{\familydefault}{\sfdefault}", runs))
 
 
 if __name__ == "__main__":

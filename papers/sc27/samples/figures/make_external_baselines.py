@@ -62,16 +62,19 @@ def plot(by_family):
             center = 2 - row + offset
             # The same case receives the same small vertical offset in both plan rows.
             y = [center + .037 * ((i % 5) - 2) for i in range(len(cases))]
-            ax.scatter(ratios, y, marker=marker, s=10, facecolors="white",
+            ax.scatter(ratios, y, marker=marker, s=11,
+                       facecolors=color if method == "global" else "white",
                        edgecolors=color, linewidths=.7, zorder=3)
             midpoint = median(ratios)
-            ax.vlines(midpoint, center-.135, center+.135, colors=INK,
-                      linewidths=1.55, zorder=4)
+            ax.vlines(midpoint, center-.145, center+.145, colors="white",
+                      linewidths=2.8, zorder=4)
+            ax.vlines(midpoint, center-.145, center+.145, colors=INK,
+                      linewidths=1.3, zorder=5)
 
     handles = [
         Line2D([], [], marker=marker, linestyle="none", markeredgecolor=color,
-               markerfacecolor="white", markersize=4.2, label=label)
-        for _, label, color, marker, _ in PLANS
+               markerfacecolor=color if method == "global" else "white", markersize=4.2, label=label)
+        for method, label, color, marker, _ in PLANS
     ]
     handles.append(Line2D([], [], marker="|", linestyle="none", markersize=7.3,
                           markeredgewidth=1.55, color=INK, label="Median"))
@@ -81,8 +84,7 @@ def plot(by_family):
 
 
 if __name__ == "__main__":
-    preamble = r"\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}"
-    with plt.rc_context({"font.family": "sans-serif", "pgf.preamble": preamble}):
+    with plt.rc_context():
         fig = plot(speedups())
         fig.savefig(HERE / "SC27-Fig05-External-Baselines-Single-Column.pdf")
         plt.close(fig)

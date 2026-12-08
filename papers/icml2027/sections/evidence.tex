@@ -4,32 +4,30 @@ One channel is a matrix--matrix multiplication in the Level 3 BLAS interface \ci
 
 \begin{table*}[t]
 \centering
-\caption{Paired wall times within each application and host, including CPU work.
-Each round ran all four policies. Three columns give the median times for
-uniform execution, fixed 32-bit bins and the selector. The last two give
-the median within-round saving over uniform and its 95\% paired bootstrap
-interval. GP denotes Gaussian process, PPE labels the polymer eigenproblems, and DF-MP2 denotes density-fitted second-order M{\o}ller--Plesset perturbation theory. Units follow each application name.}
+\caption{Application wall times and savings over uniform execution, including CPU work. Each round ran all four policies. Brackets give paired 95\% bootstrap intervals. GP denotes Gaussian process, PPE denotes the polymer eigenproblems and DF-MP2 denotes density-fitted second-order M{\o}ller--Plesset perturbation theory.}
 \label{tab:rtx-applications}
 \small
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrll@{}}
 \toprule
-Application (unit) & Rounds & Uniform & Fixed 32 & Selector & Fixed 32 saving [95\%] & Selector saving [95\%]\\
+& & \multicolumn{3}{c}{Median wall time} & \multicolumn{2}{c@{}}{Median paired saving [95\% interval]} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+Application (unit) & Rounds & Uniform & 32-bit & Selector & 32-bit & Selector\\
 \midrule
-\multicolumn{7}{@{}l}{\textit{H100 NVL}}\\
+\multicolumn{7}{@{}l}{\textbf{H100 NVL}}\\
 PPE354 (ms) & 7 & 26.96 & 27.20 & 26.80 & $-0.294$ [$-0.353$, $-0.203$] & 0.035 [0.018, 0.160]\\
 PPE3594 (s) & 7 & 7.161 & 4.560 & 7.174 & 2.580 [2.555, 2.653] & 0.002 [$-0.006$, 0.025]\\
 \addlinespace[2pt]
-\multicolumn{7}{@{}l}{\textit{RTX PRO 6000}}\\
+\multicolumn{7}{@{}l}{\textbf{B200}}\\
+PPE354 (ms)         & 7 & 15.74 & 16.12 & 15.75 & $-0.348$ [$-0.415$, $-0.238$] & $-0.037$ [$-0.046$, 0.656]\\
+PPE3594 (s)         & 7 & 3.368 & 2.656 & 3.370 & 0.712 [0.704, 0.715] & $-0.001$ [$-0.006$, 0.003]\\
+\addlinespace[2pt]
+\multicolumn{7}{@{}l}{\textbf{RTX PRO 6000}}\\
 Diabetes GP (ms)    & 21 & 44.81 & 50.35 & 35.61 & $-9.85$ [$-21.18$, 0.10] & 5.53 [$-7.44$, 12.15]\\
 California GP (ms)  & 11 & 110.55 & 110.58 & 109.45 & 0.29 [$-2.72$, 4.39] & 1.29 [$-0.80$, 2.23]\\
 Adult ridge (ms)    & 13 & 164.57 & 167.80 & 162.36 & $-7.13$ [$-13.20$, 5.68] & $-1.39$ [$-8.43$, 9.14]\\
 Water DF-MP2 (ms)   & 7 & 61.73 & 61.39 & 60.80 & 1.98 [$-0.36$, 3.02] & 1.62 [$-0.24$, 1.82]\\
 PPE354 (ms)         & 7 & 25.79 & 26.04 & 25.78 & $-0.367$ [$-0.552$, 0.215] & $-0.10$ [$-0.49$, 1.23]\\
 PPE3594 (s)         & 7 & 6.842 & 4.407 & 6.301 & 2.311 [1.805, 2.753] & 0.046 [$-0.102$, 0.714]\\
-\addlinespace[2pt]
-\multicolumn{7}{@{}l}{\textit{B200}}\\
-PPE354 (ms)         & 7 & 15.74 & 16.12 & 15.75 & $-0.348$ [$-0.415$, $-0.238$] & $-0.037$ [$-0.046$, 0.656]\\
-PPE3594 (s)         & 7 & 3.368 & 2.656 & 3.370 & 0.712 [0.704, 0.715] & $-0.001$ [$-0.006$, 0.003]\\
 \bottomrule
 \end{tabular*}
 \end{table*}
@@ -94,15 +92,15 @@ once-rounded exact dot product. DGEMM, the native double-precision general matri
 
 \begin{table}[t]
 \centering
-\caption{End-to-end device-resident product times in ms on an A100 for row-scaled Gaussian squares (seed 20261203). Each time is a per-method median. The last column divides the uniform time $t_U$ by the 8-bit grouped time $t_G$ within each pair and reports the median. DGEMM is native FP64. The largest case used output panels with the full inner dimension.}\label{tab:eth-scales}
+\caption{A100 times for row-scaled Gaussian squares (ms, seed 20261203). Timers cover the full product with resident operands. Times are per-method medians. Speedup is the median paired ratio of uniform time to 8-bit time. DGEMM uses native FP64. The largest case uses full-inner-dimension output panels.}\label{tab:eth-scales}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrrrr@{}}
 \toprule
-Order & Uniform & 8-bit bins & DGEMM & $t_U/t_G$\\
+Order & Uniform & 8-bit bins & DGEMM & Speedup\\
 \midrule
-8192 & 158.93 & 152.61 & 62.27 & $1.040\times$\\
-16384 & 992.83 & 904.90 & 523.96 & $1.097\times$\\
-32768 & 10280.61 & 9788.83 & 3826.30 & $1.050\times$\\
+8,192 & 158.93 & 152.61 & 62.27 & $1.040\times$\\
+16,384 & 992.83 & 904.90 & 523.96 & $1.097\times$\\
+32,768 & 10280.61 & 9788.83 & 3826.30 & $1.050\times$\\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -123,11 +121,7 @@ and \Cref{tab:eth-scales} use uninstrumented calls.
 
 \begin{table}[t]
 \centering
-\caption{Stage times on the A100 in milliseconds. $U$ uses one
-rectangle and $G$ uses 8-bit bins. Enc. is residue encoding.
-GEMM times the integer matrix products. CRT includes Chinese remainder reconstruction and scatter. Wall includes scanning,
-planning, data movement within the call and synchronization.
-Each entry is a median over five profiled runs.}
+\caption{A100 stage times (ms), median of five profiled runs. $U$ uses one rectangle and $G$ uses 8-bit bins. Enc. is residue encoding, GEMM is integer multiplication, and CRT includes reconstruction and scatter. Wall also includes scanning, planning, data movement and synchronization.}
 \label{tab:stages}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}
@@ -136,6 +130,7 @@ Input & Plan & Enc. & GEMM & CRT & Wall\\
 \midrule
 Few wide indices & $U$ & 0.87 & 1.68 & 10.13 & 12.84\\
  & $G$ & 0.64 & 0.88 & 3.74 & 5.43\\
+\addlinespace[2pt]
 Gaussian & $U$ & 4.85 & 0.92 & 0.38 & 6.32\\
  & $G$ & 4.67 & 1.80 & 0.49 & 7.17\\
 \bottomrule

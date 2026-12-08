@@ -52,10 +52,10 @@ def build():
     width = 234 if icml else 241.14749 * 72 / 72.27
     font = r"\usepackage{times}" if icml else r"\usepackage[tt=false,type1=true]{libertine}"
     lines = [r"\documentclass[border=0bp,tikz]{standalone}", r"\usepackage[T1]{fontenc}", font,
-             r"\definecolor{ink}{HTML}{25323A}", r"\definecolor{blue}{HTML}{17618C}",
-             r"\definecolor{rust}{HTML}{A44D26}", r"\definecolor{grid}{HTML}{CFD8DC}",
-             r"\definecolor{slate}{HTML}{657881}", r"\begin{document}",
-             r"\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]",
+             r"\definecolor{ink}{HTML}{23313A}", r"\definecolor{blue}{HTML}{17618C}",
+             r"\definecolor{rust}{HTML}{AD4C21}", r"\definecolor{grid}{HTML}{D3DADD}",
+             r"\definecolor{slate}{HTML}{51616A}", r"\begin{document}",
+             r"\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\sffamily\fontsize{9}{10}\selectfont}]",
              rf"\useasboundingbox (0,0) rectangle ({width},158);"]
 
     def label(x, y, content, anchor="center"):
@@ -79,14 +79,16 @@ def build():
         line(x0,Y(percentage),xmax,Y(percentage))
         label(x0-5,Y(percentage),str(percentage)+r"\%","east")
     med = statistics.median(shares)
-    line(x0,Y(med),xmax,Y(med),"slate,line width=.65bp,dash pattern=on 3bp off 2bp")
+    line(x0,Y(med),xmax,Y(med),"slate,line width=.8bp,dash pattern=on 3bp off 2bp")
+    line(width-60,142,width-47,142,"slate,line width=.8bp,dash pattern=on 3bp off 2bp")
+    label(width-43,142,"Median","west")
     for r, share in enumerate(shares):
         circle(X(r),Y(share))
     for i in (1,6,11,16,21):
         label(X(i-1),93,str(i))
     label((x0+xmax)/2,83,"Timed round")
 
-    label(2,68,r"\textbf{B\quad Channel work saved by grouping}","west")
+    label(2,68,r"\textbf{B\quad Work saved over the uniform plan}","west")
     circle(75,55)
     label(81,55,"Logical","west")
     square(134,55)

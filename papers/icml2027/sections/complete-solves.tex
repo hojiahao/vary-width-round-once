@@ -6,19 +6,20 @@ We developed the mixed selector on the PPE3594 polymer eigensystem. Verified gen
 
 \begin{table}[t]
 \centering
-\caption{Complete A100 solve and verification times. Top, medians for four policies. Bottom, a separate run with five policies. Saved is the median within-round difference (NearSum minus mixed), and wins count faster mixed runs. All runs used seven measured rounds except the 31-round repeat.}
+\caption{A100 complete solve and verification times. Top, medians from the four-policy trial. Bottom, medians and paired savings from a separate five-policy trial. Saved is NearSum minus mixed within each round. Wins count faster mixed solves. Each trial used seven rounds except the 31-round repeat.}
 \label{tab:solves-a100}
 \small
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Input & Uniform & 8 & 32 & Mixed\\
+Application & Uniform & 8-bit & 32-bit & Mixed\\
 \midrule
 PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890\\
 PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503\\
 BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875\\
-\quad repeat (ms) & 231.361 & 231.161 & 230.034 & 229.861\\
+\quad 31 rounds (ms) & 231.361 & 231.161 & 230.034 & 229.861\\
 \midrule
-Input & NearSum & Mixed & Saved & Wins\\
+Application & NearSum & Mixed & Saved & Wins\\
 \midrule
 PPE3594 (s) & 6.327 & 5.287 & 1.044 & 7/7\\
 PPE354 (ms) & 27.191 & 26.296 & 0.958 & 7/7\\

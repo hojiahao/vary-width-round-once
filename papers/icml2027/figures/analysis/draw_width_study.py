@@ -32,12 +32,13 @@ def plot():
     ymin = min(0, 10 * floor(min(all_savings) / 10))
     ymax = 10 * ceil(max(all_savings) / 10)
     def y(percent):
-        return 36 + 74 * (percent-ymin)/(ymax-ymin)
+        return 36 + 69 * (percent-ymin)/(ymax-ymin)
     parts = [label(2, 140, r"\textbf{Reduction relative to uniform execution (\%)}", "anchor=west")]
     for panel, shape in enumerate([(1024,1024,8192), (4096,4096,256)]):
         left = 21 + panel*111
-        header = rf"\textbf{{({chr(97+panel)})}}\quad " + "$" + rf"{shape[0]}^2,\ K={shape[2]}$"
-        parts.append(label(left+44,120,header))
+        header = rf"\textbf{{({chr(97+panel)})}}\enspace {shape[0]}\,\texttimes\,{shape[1]}"
+        parts.append(label(left+44,126,header))
+        parts.append(label(left+44,114,rf"$K={shape[2]}$"))
         x = [left + 12, left + 45, left + 78]
         step = 10 if ymax - ymin < 50 else 20
         for tick in range(ceil(ymin/step)*step, ymax+1, step):
@@ -55,16 +56,16 @@ def plot():
             if len(levels)!=1:
                 raise ValueError("seeds and layout must preserve work")
             work.append(levels.pop())
-            parts.append(label(xx,28,"$1/" + str(density) + "$"))
+            parts.append(label(xx,29,"$1/" + str(density) + "$"))
             for offset, (_,_,saving,_) in zip((-5.4,-1.8,1.8,5.4),points):
-                parts.append(circle(xx+offset,y(saving),1.55,"draw=blue,fill=blue!70,line width=.4bp"))
+                parts.append(circle(xx+offset,y(saving),1.55,"draw=blue,fill=blue,line width=.35bp"))
         for i in (0,1):
-            parts.append(line(x[i],y(work[i]),x[i+1],y(work[i+1]),"ink,densely dashed,line width=.55bp"))
+            parts.append(line(x[i],y(work[i]),x[i+1],y(work[i+1]),"ink,dash pattern=on 2.4bp off 2bp,line width=.7bp"))
         parts.extend(diamond(xx,y(v)) for xx,v in zip(x,work))
-    parts.extend([label(117,15,r"Fraction of wide rows and columns"),
-                  diamond(33,4),label(39,4,"Channel work","anchor=west"),
-                  circle(124,4,1.65,"draw=blue,fill=blue!70,line width=.4bp"),
-                  label(130,4,"B300 wall time","anchor=west")])
+    parts.extend([label(117,17,r"Fraction of wide rows and columns"),
+                  diamond(33,6.3),label(39,6.3,"Channel work","anchor=west"),
+                  circle(124,6.3,1.65,"draw=blue,fill=blue,line width=.35bp"),
+                  label(130,6.3,"B300 wall time","anchor=west")])
     render("ICML2027-Fig04-Width-Density-B300",148,parts)
 
 

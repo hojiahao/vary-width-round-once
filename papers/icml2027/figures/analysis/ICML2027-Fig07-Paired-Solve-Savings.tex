@@ -1,14 +1,16 @@
 \documentclass[tikz,border=0bp]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{times}
-\definecolor{ink}{HTML}{25323A}
+\definecolor{ink}{HTML}{23313A}
 \definecolor{points}{HTML}{17618C}
-\definecolor{median}{HTML}{A44D26}
-\definecolor{grid}{HTML}{CFD8DC}
+\definecolor{median}{HTML}{AD4C21}
+\definecolor{grid}{HTML}{D3DADD}
 \begin{document}
 \begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,outer sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
 \useasboundingbox (0,0) rectangle (234.000,128);
 \node[anchor=west] at (2.000,120.000) {Full solve time saved (ms)};
+\draw[median,line width=.9bp,dash pattern=on 3bp off 1.5bp] (175.000,120.000) -- (188.000,120.000);
+\node[anchor=west] at (192.000,120.000) {Median};
 \node[anchor=center] at (126.000,7.000) {Paired round};
 \node[anchor=east] at (16.000,25.000) {\textminus{}12};
 \node[anchor=east] at (16.000,38.600) {\textminus{}8};
@@ -16,7 +18,7 @@
 \node[anchor=east] at (16.000,65.800) {0};
 \node[anchor=east] at (16.000,79.400) {4};
 \node[anchor=east] at (16.000,93.000) {8};
-\node[anchor=west] at (22.000,106.000) {\textbf{First process}};
+\node[anchor=west] at (22.000,106.000) {\textbf{Run 1} (7 pairs)};
 \draw[grid,line width=.35bp] (21.000,25.000) -- (78.000,25.000);
 \draw[grid,line width=.35bp] (21.000,38.600) -- (78.000,38.600);
 \draw[grid,line width=.35bp] (21.000,52.200) -- (78.000,52.200);
@@ -34,7 +36,7 @@
 \fill[points] (67.833,70.127) circle[radius=1.6bp];
 \fill[points] (77.000,76.349) circle[radius=1.6bp];
 \node[anchor=center] at (77.000,17.000) {7};
-\node[anchor=west] at (92.000,106.000) {\textbf{Second process}};
+\node[anchor=west] at (92.000,106.000) {\textbf{Run 2} (31 pairs)};
 \draw[grid,line width=.35bp] (91.000,25.000) -- (230.000,25.000);
 \draw[grid,line width=.35bp] (91.000,38.600) -- (230.000,38.600);
 \draw[grid,line width=.35bp] (91.000,52.200) -- (230.000,52.200);

@@ -1,0 +1,3 @@
+# UCI Wine kernel audit, 8 December 2026
+
+All 178 examples were held out once over three stratified folds. The ordinary and correctly rounded classifiers each predicted 170 labels correctly. The files give per-example baseline and reference decisions, counts for all six kernel products, and the aggregate score changes. The full score vectors and product arrays are in the archived raw capture on the ECS. The [protocol and replay program](../../../runbooks/wine/README.md) reproduce them. Source data: S. Aeberhard and M. Forina, [Wine, UCI Machine Learning Repository](https://doi.org/10.24432/C5PC7J), CC BY 4.0.

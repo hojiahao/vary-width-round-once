@@ -37,10 +37,7 @@ rounds, then exchanged the subsets. Both estimates exclude the cost of choosing 
 
 \begin{table}[t]
 \centering
-\caption{Percentage of fixed-32 time saved on 51 inputs. The measured
-selector includes planning. The hindsight choice uses all rounds.
-The split-round estimate pools the held-out times from both halves.
-RTX percentages use the mean time totals across two processes.}
+\caption{Time saved relative to fixed 32-bit bins (\%), over 51 inputs. The selector includes planning. Hindsight uses the fastest fixed plan per input. Split rounds choose the plan on even rounds and time it on odd rounds, then swap roles. RTX uses mean process totals.}
 \label{tab:plan-headroom}
 \small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}

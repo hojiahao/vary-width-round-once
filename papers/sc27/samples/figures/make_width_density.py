@@ -20,7 +20,7 @@ def plot():
         wall = 100*(1-float(row["group8_ms"])/float(row["global_ms"]))
         cells[(m,k),denom].append((row["seed"], row["layout"], work, wall))
     fig, axes = plt.subplots(1,2,sharey=True,figsize=(241.14749/72.27,2.05))
-    fig.subplots_adjust(left=.104, right=.983, top=.767, bottom=.313, wspace=.16)
+    fig.subplots_adjust(left=.104, right=.983, top=.750, bottom=.313, wspace=.16)
     for ax, panel, shape in zip(axes, ("A","B"), ((1024,8192),(4096,256))):
         work = []
         for pos, denom in enumerate((64,16,4)):
@@ -29,8 +29,8 @@ def plot():
                 raise ValueError(f"incomplete cell {shape} {denom}")
             work.append(values[0][2])
             ax.plot([pos+d for d in (-.16,-.053,.053,.16)], [v[3] for v in values],
-                    color=BLUE, marker="o", markersize=2.7, linestyle="none", markeredgewidth=.45)
-        ax.plot([0,1,2],work,linestyle="--",color=INK,linewidth=.65,marker="D",
+                    color=BLUE, marker="o", markersize=3.2, linestyle="none", markeredgewidth=.45)
+        ax.plot([0,1,2],work,linestyle=(0,(3,2)),color=INK,linewidth=.85,marker="D",
                 markeredgewidth=.75,markersize=3.5,markerfacecolor="white")
         ax.set_xticks([0,1,2],["1/64","1/16","1/4"])
         ax.set_xlim(-.43,2.45)
@@ -41,11 +41,11 @@ def plot():
         ax.tick_params(axis="both",length=0, pad=2)
         for side in ("left","bottom"):
             ax.spines[side].set_visible(False)
-        ax.set_title(f"{panel}    {shape[0]}"+r"\textsuperscript{2}" + f",  K = {shape[1]}",
-                     fontsize=8.5,weight="bold",pad=3.4)
-    fig.text(.04,.947,r"Reduction relative to uniform execution (\%)",fontsize=9,weight="bold")
+        ax.set_title(f"{panel}    {shape[0]} × {shape[0]}\nK = {shape[1]}",
+                     fontsize=8.5,weight="bold",pad=3.2,linespacing=1.04)
+    fig.text(.04,.947,r"Savings relative to uniform execution (\%)",fontsize=9,weight="bold")
     fig.text(.53,.178,"Fraction of wide rows and columns",ha="center",fontsize=8)
-    keys=[Line2D([],[],linestyle="--",color=INK,linewidth=.65,marker="D",markerfacecolor="white",
+    keys=[Line2D([],[],linestyle=(0,(3,2)),color=INK,linewidth=.85,marker="D",markerfacecolor="white",
                  markeredgewidth=.75,markersize=3.5,label="Channel work"),
           Line2D([],[],linestyle="none",color=BLUE,marker="o",markersize=3,label="B300 wall time")]
     fig.legend(handles=keys,ncol=2,loc="lower center",bbox_to_anchor=(.51,.005),
@@ -55,6 +55,5 @@ def plot():
 
 
 if __name__ == "__main__":
-    preamble = r"\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}"
-    with plt.rc_context({"font.family":"sans-serif","pgf.preamble":preamble}):
+    with plt.rc_context():
         plot()

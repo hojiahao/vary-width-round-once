@@ -54,7 +54,7 @@ def plot():
         return 103 + (percent + 0.5) * 72
 
     parts = [
-        label(2, 154, r"\textbf{Shape omitted} $(m\!\times\!n\!\times\!k)$", "anchor=west"),
+        label(2, 154, r"\textbf{Shape omitted} $(M\!\times\!N\!\times\!K)$", "anchor=west"),
         label(164, 154, r"\textbf{Time saved (\%)}"),
     ]
     for tick in (-0.5, 0, 0.5, 1):
@@ -69,7 +69,9 @@ def plot():
         y = 140 - 12.3 * index
         description = r"\,\texttimes\,".join(str(v) for v in shape)
         parts.append(label(2, y, description, "anchor=west"))
-        parts.append(circle(x(value), y, 2.35, "draw=ink,fill=blue,line width=.35bp"))
+        parts.append(line(x(0), y, x(value), y, "blue!52,line width=.7bp"))
+        fill = "white" if value < 0 else "blue"
+        parts.append(circle(x(value), y, 2.15, f"draw=blue,fill={fill},line width=.75bp"))
     parts.extend([
         line(66, 5, 80, 5, "slate,densely dashed,line width=.7bp"),
         label(84, 5, rf"All 51 inputs ({full:.3f}\%)", "anchor=west"),

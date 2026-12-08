@@ -86,17 +86,15 @@ one $599\times1198$ prediction product, both with inner dimension 64.
 
 \begin{table}[t]
 \centering
-\caption{Time in ms for six digits kernel products (three for training and
-three for prediction). Each cell sums the per-call medians of 11 paired
-rounds with operands on the GPU. The 8 and 32 columns use fixed bin widths
-in bits. On each GPU, the first four policies matched all 3,072 sampled
-entries of the CPU rational reference. Native double-precision general matrix multiplication (DGEMM) differed at 2,398.}
+\caption{Six digit-classification kernel products on resident operands. Times (ms) sum per-call medians over 11 paired rounds. The four correctly rounded plans matched all 3,072 sampled exact results on each GPU. Native double-precision general matrix multiplication (DGEMM) differed at 2,398.}
 \label{tab:digits-kernel}
 \small
 \setlength{\tabcolsep}{2pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-GPU & Uniform & 8 & 32 & Selector & DGEMM\\
+& \multicolumn{4}{c}{Correctly rounded} & Native \\
+\cmidrule(lr){2-5}\cmidrule(l){6-6}
+GPU & Uniform & 8-bit & 32-bit & Selector & DGEMM\\
 \midrule
 H100 NVL & 1.881 & 2.134 & 2.133 & 1.906 & 0.126\\
 B200 & 1.435 & 1.749 & 1.752 & 1.455 & 0.120\\
@@ -111,9 +109,9 @@ The selector chose uniform execution for all six calls on each GPU
 prediction, we also computed every kernel entry with an exact integer
 accumulator on the CPU and rounded it once. The CPU Basic Linear Algebra Subprograms (BLAS) library differed
 at 4,989,543 of 6,458,418 entries. Substituting the correctly rounded
-kernel matrices in both fitting and prediction changed individual class
-scores by at most $1.37\times10^{-12}$. All 1,797 predicted labels
-were identical, with 1,677 correct in each case. \Cref{tab:digits-kernel} times the six GPU products used to build the kernels.
+kernels changed individual class scores by at most $1.37\times10^{-12}$. The smallest lead of the winning class over the runner-up was $4.36\times10^{-4}$. A lead greater than twice the largest score change on an example preserves its winner, even if the two leading scores move toward each other. All 1,797 predictions met that condition, with 1,677 correct under either arithmetic.
+
+We repeated the CPU audit on the independent \href{https://doi.org/10.24432/C5PC7J}{UCI Wine dataset} with the same three-fold protocol and unit ridge penalty. Across 178 samples, 13 features and three classes, 32,502 of 63,368 training and prediction kernel entries differed. The smallest original lead was 0.02035. No class score moved by more than $6.76\times10^{-14}$. All 178 labels were preserved, including the same eight misclassifications.
 
 \input{sections/certificate-audit}
 \input{sections/independent-gp}

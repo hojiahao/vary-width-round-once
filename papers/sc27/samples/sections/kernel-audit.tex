@@ -5,13 +5,15 @@ We replayed scikit-learn's linear kernel ridge classifier on three stratified fo
 
 \begin{table}[t]
 \centering
-\caption{Six digits kernel products, timed on resident operands (ms). Each cell sums per-call medians over 11 paired rounds. Columns 8 and 32 give bin widths in bits. The first four policies matched all 3,072 rational reference entries. DGEMM differed at 2,398 on each GPU.}
+\caption{Six digit-classification kernel products on resident operands. Times (ms) sum per-call medians over 11 paired rounds. The four correctly rounded plans matched all 3,072 sampled exact results on each GPU. Native DGEMM differed at 2,398.}
 \label{tab:digits-kernel}
 \small
 \setlength{\tabcolsep}{2pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-GPU & Uniform & 8 & 32 & Selector & DGEMM\\
+& \multicolumn{4}{c}{Correctly rounded} & Native \\
+\cmidrule(lr){2-5}\cmidrule(l){6-6}
+GPU & Uniform & 8-bit & 32-bit & Selector & DGEMM\\
 \midrule
 H100 NVL & 1.881 & 2.134 & 2.133 & 1.906 & 0.126\\
 B200 & 1.435 & 1.749 & 1.752 & 1.455 & 0.120\\

@@ -1,0 +1,7 @@
+case,entries,changed,rational_witnesses
+wine-1-fit,13924,7188,512
+wine-1-predict,7080,3526,512
+wine-2-fit,14161,7138,512
+wine-2-predict,7021,3650,512
+wine-3-fit,14161,7420,512
+wine-3-predict,7021,3580,512

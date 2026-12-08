@@ -27,6 +27,8 @@ plt.rcParams.update({
     "axes.labelsize": 9,
     "axes.titlesize": 10,
     "axes.labelcolor": INK,
+    "pgf.preamble": (r"\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}"
+                     r"\renewcommand{\familydefault}{\sfdefault}"),
     "axes.edgecolor": MUTED,
     "axes.linewidth": 0.65,
     "axes.spines.top": False,
@@ -37,6 +39,9 @@ plt.rcParams.update({
     "xtick.major.width": 0.65,
     "ytick.major.width": 0.65,
     "xtick.major.size": 3,
+    "font.family": "sans-serif",
+    "xtick.labelsize": 8.3,
+    "ytick.labelsize": 8.3,
     "ytick.major.size": 3,
     "savefig.facecolor": "white",
 })
@@ -84,8 +89,8 @@ def opportunity(width, single):
     fig = plt.figure(figsize=(width, 4.80 if single else 2.53))
     panels = fig.subfigures(2, 1) if single else fig.subfigures(1, 2)
     left, right = panels
-    left.text(.03, .96, "A   Channels per output", fontsize=10.5, weight="bold", va="top")
-    right.text(.03, .96, "B   Measured cost of grouping", fontsize=10.5, weight="bold", va="top")
+    left.text(.03, .96, "A    Channels per output", fontsize=10.5, weight="bold", va="top")
+    right.text(.03, .96, "B    Grouped and uniform execution", fontsize=10.5, weight="bold", va="top")
     geo = left.add_axes([.054, .20, .430, .61])
     geo.set(xlim=(0, size), ylim=(0, size), aspect="equal")
     geo.set_xticks([])
@@ -98,9 +103,9 @@ def opportunity(width, single):
         geo.add_patch(Rectangle((x, y), n, m, facecolor=fills[q],
                                 edgecolor="white", linewidth=.8))
     geo.add_patch(Rectangle((0, 0), size, size, fill=False, edgecolor=MUTED, linewidth=.7))
-    geo.text(narrow / 2, wide + narrow * .58, str(q_low), color=BLUE, fontsize=23,
+    geo.text(narrow / 2, wide + narrow * .60, f"{q_low} channels", color=INK, fontsize=12,
              ha="center", va="center", weight="bold")
-    geo.text(narrow / 2, wide + narrow * .38, f"{narrow} × {narrow}", ha="center",
+    geo.text(narrow / 2, wide + narrow * .43, f"{narrow} × {narrow}", ha="center",
              va="center", fontsize=9)
     left.text(.268, .138, f"{size} × {size} output", ha="center", color=MUTED)
     for y, q, line in ((.70, q_mid, "One wide index"), (.48, q_high, "Two wide indices")):
@@ -108,19 +113,21 @@ def opportunity(width, single):
                                  facecolor=fills[q], edgecolor=MUTED, linewidth=.45))
         left.text(.564, y+.009, f"{q} channels", va="center", weight="bold", fontsize=9.4)
         left.text(.564, y-.055, line, color=MUTED, va="center")
-    left.text(.520, .225, f"Uniform plan\n{uniform} everywhere", va="center", linespacing=1.25)
+    left.text(.520, .225, f"Uniform plan\n{uniform} channels throughout", va="center", linespacing=1.25)
 
     ax = right.add_axes([.212, .225, .740, .570])
     orders = [256, 512, 1024]
     cases = [f"s{n}_h{n // 16}_scattered" for n in orders]
     runs = timings(["a100-fixed.csv"], set(cases), {"global", "group8"}, 9)
     ax.axhline(1, color=MUTED, linewidth=.85, linestyle=(0, (3, 2)))
+    ax.annotate("Equal time", (.35, 1), xytext=(0, 3), textcoords="offset points",
+                fontsize=8.3, va="bottom", color=MUTED)
     for index, name in enumerate(cases):
         ratios = [r["group8"] / r["global"] for _, r in sorted(runs[name].items())]
         median = np.median(ratios)
         ax.vlines(index, 1, median, color="#a8b8c0", lw=1.2)
         offsets = np.linspace(-.087, .087, len(ratios))
-        ax.scatter(index + offsets, ratios, s=11, color="#8d9ba2", linewidths=0, zorder=3)
+        ax.scatter(index + offsets, ratios, s=13, color="#768B96", linewidths=0, zorder=3)
         ax.scatter(index, median, marker="D", s=23, color=BLUE, edgecolors="white",
                    linewidths=.5, zorder=4)
         ax.annotate(f"{median:.2f}×", (index, median),
@@ -152,9 +159,10 @@ def selection(width, single):
     else:
         fig, axes = plt.subplots(2, 3, figsize=(width, 2.83), sharex=True, sharey="row",
                                  gridspec_kw={"height_ratios": [1.25, 1.]})
-        fig.subplots_adjust(left=.170, right=.987, bottom=.222, top=.810, wspace=.15, hspace=.28)
-    fig.text(.015, .976, "Selector wall time on 51 held-out products",
-             weight="bold", fontsize=10.5, va="top")
+        fig.subplots_adjust(left=.170, right=.987, bottom=.222, top=.850, wspace=.15, hspace=.30)
+    if single:
+        fig.text(.015, .976, "Selector wall time on 51 held-out products",
+                 weight="bold", fontsize=10.5, va="top")
     families = [("plain", "Standard normal"), ("rowscaled", "Row-scaled normal"),
                 ("sparsehard", "Few wide rows / columns")]
     rows = [("global", (.36, 1.10), [.4, .7, 1.], BLUE, "o"),
@@ -166,12 +174,12 @@ def selection(width, single):
             axes[0, col].text(0, 1.075, title, transform=axes[0, col].transAxes,
                               fontsize=9.2, ha="left", va="bottom", weight="bold")
         else:
-            axes[0, col].set_title(title, fontsize=8.8, pad=6, fontweight="bold")
+            axes[0, col].set_title(title, fontsize=9.6, pad=6, fontweight="bold")
         for row, (method, limits, ticks, color, marker) in enumerate(rows):
             ax = axes[row, col]
             values = [c[method] for c in ordered]
             ax.axhline(1, color=MUTED, ls=(0, (3, 2)), lw=.8, zorder=1)
-            ax.vlines(ranks, 1, values, color=GRID, linewidth=.7, zorder=2)
+            ax.vlines(ranks, 1, values, color="#B6C3C8", linewidth=.70, zorder=2)
             ax.scatter(ranks, values, color=color, marker=marker, s=12, linewidth=0, zorder=3)
             ax.set(xlim=(.2, 17.8), ylim=limits, yticks=ticks, xticks=[1, 9, 17])
             ax.set_yticklabels([f"{tick:.1f}" for tick in ticks])
@@ -197,7 +205,7 @@ def selection(width, single):
             ax.set_ylabel(label, rotation=0, ha="left", va="center", color=color,
                           fontsize=8.8, weight="bold")
             ax.yaxis.set_label_coords(-.62, .52)
-        fig.text(.567, .044, "Input rank within family, from smallest to largest gain over uniform",
+        fig.text(.567, .044, "Input rank within family (decreasing selector / uniform time)",
                  ha="center", fontsize=9)
     return fig
 
@@ -237,9 +245,12 @@ def stage_profile(width):
                 if abs(observed - recorded) > 5.1e-7:
                     raise ValueError(f"inconsistent profiling median: {key}, {column}")
             data[method] = values
-        ax.hlines(y, data["global"], data["group8"], lw=1.1, color=MUTED, zorder=2)
-        ax.scatter(data["global"], y, label="Uniform", color=BLUE, marker="o", s=18, zorder=3)
-        ax.scatter(data["group8"], y, label="8-bit bins", edgecolors=ORANGE,
+        # Separate the endpoints vertically so coincident timings remain visible.
+        offset = .10
+        for row, uniform, grouped in zip(y, data["global"], data["group8"]):
+            ax.plot([uniform, grouped], [row + offset, row - offset], lw=.9, color=MUTED)
+        ax.scatter(data["global"], y + offset, label="Uniform", color=BLUE, marker="o", s=18, zorder=3)
+        ax.scatter(data["group8"], y - offset, label="8-bit bins", edgecolors=ORANGE,
                    facecolors="white", linewidth=.95, marker="s", s=19, zorder=4)
         ax.axhline(.52, color=GRID, lw=.6)
         ax.set(xticks=ticks, xlim=(-.22, xmax), yticks=y, ylim=(-.35, 3.40))
@@ -258,8 +269,7 @@ def stage_profile(width):
 if __name__ == "__main__":
     # Template column width measured after maketitle, converted from TeX points into inches.
     column_width = 241.14749 / 72.27
-    preamble = r"\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}"
-    with plt.rc_context({"font.family": "sans-serif", "pgf.preamble": preamble}):
+    with plt.rc_context():
         for single in (False, True):
             layout = "Single-Column" if single else "Double-Column"
             width = column_width if single else 7.0

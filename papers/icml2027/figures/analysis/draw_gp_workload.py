@@ -52,8 +52,8 @@ def build():
     width = 234 if icml else 241.14749 * 72 / 72.27
     font = r"\usepackage{times}" if icml else r"\usepackage[tt=false,type1=true]{libertine}"
     lines = [r"\documentclass[border=0bp,tikz]{standalone}", r"\usepackage[T1]{fontenc}", font,
-             r"\definecolor{ink}{HTML}{25323A}", r"\definecolor{blue}{HTML}{17618C}",
-             r"\definecolor{rust}{HTML}{A44D26}", r"\definecolor{grid}{HTML}{CFD8DC}",
+             r"\definecolor{ink}{HTML}{23313A}", r"\definecolor{blue}{HTML}{17618C}",
+             r"\definecolor{rust}{HTML}{AD4C21}", r"\definecolor{grid}{HTML}{D3DADD}",
              r"\definecolor{slate}{HTML}{657881}", r"\begin{document}",
              r"\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]",
              rf"\useasboundingbox (0,0) rectangle ({width},158);"]
@@ -71,7 +71,7 @@ def build():
         lines.append(rf"\draw[fill=white,draw=rust,line width=.85bp] "
                      rf"({x-1.85:.3f},{y-1.85:.3f}) rectangle ({x+1.85:.3f},{y+1.85:.3f});")
 
-    label(2,152,r"\textbf{A\quad CPU time in kernel products}","west")
+    label(2,152,r"\textbf{(a)\enspace CPU time in kernel products}","west")
     x0, xmax = 29, width - 8
     X = lambda r: x0 + (xmax - x0) * r / 20
     Y = lambda s: 100 + 18 * (s - 16)
@@ -79,6 +79,8 @@ def build():
         line(x0,Y(percentage),xmax,Y(percentage))
         label(x0-5,Y(percentage),str(percentage)+r"\%","east")
     med = statistics.median(shares)
+    line(width-76,152,width-63,152,"slate,line width=.65bp,dash pattern=on 3bp off 2bp")
+    label(width-59,152,rf"Median {med:.2f}\%","west")
     line(x0,Y(med),xmax,Y(med),"slate,line width=.65bp,dash pattern=on 3bp off 2bp")
     for r, share in enumerate(shares):
         circle(X(r),Y(share))
@@ -86,7 +88,7 @@ def build():
         label(X(i-1),93,str(i))
     label((x0+xmax)/2,83,"Timed round")
 
-    label(2,68,r"\textbf{B\quad Channel work saved by grouping}","west")
+    label(2,68,r"\textbf{(b)\enspace Channel work saved by grouping}","west")
     circle(75,55)
     label(81,55,"Logical","west")
     square(134,55)
@@ -94,7 +96,7 @@ def build():
     left, right = 53, width-13
     xb = lambda v: left+(v+1)*(right-left)/6
     for tick in (-1,0,1,2,3,4,5):
-        style = "slate,line width=.7bp" if tick == 0 else "grid,line width=.4bp"
+        style = "ink,line width=.7bp" if tick == 0 else "grid,line width=.4bp"
         line(xb(tick),21,xb(tick),47,style)
         label(xb(tick),15,r"\textminus{}1" if tick == -1 else str(tick))
     for policy, desc, yp in [("group8","8-bit bins",41),("group32","32-bit bins",26)]:

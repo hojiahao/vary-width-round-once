@@ -64,10 +64,10 @@ def render(records):
 \definecolor{grid}{HTML}{D3DADD}
 \definecolor{muted}{HTML}{51616A}
 \begin{document}
-\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{8.5}{9}\selectfont}]
+\begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\sffamily\fontsize{8.5}{9}\selectfont}]
 \useasboundingbox (0,0) rectangle (240.247,162);
 \node[anchor=west] at (1,155) {\textbf{Omitted shape}};
-\node at (95,155) {\textbf{Kept}};
+\node at (95,155) {\textbf{Inputs}};
 \node at (177,155) {\textbf{Selector time saved (\%)}};
 """]
     def x(percent):
@@ -75,7 +75,7 @@ def render(records):
 
     for percent in (-0.5, 0, 0.5, 1):
         pos = x(percent)
-        style = "muted,line width=.65bp" if percent == 0 else "grid,line width=.35bp"
+        style = "muted,line width=.65bp" if percent == 0 else "grid,line width=.45bp"
         parts.append(rf"\draw[{style}] ({pos},15) -- ({pos},148);")
         tick = r"\textminus 0.5" if percent < 0 else f"{percent:g}"
         parts.append(rf"\node at ({pos},7) {{{tick}}};")
@@ -94,7 +94,7 @@ def render(records):
             parts.append(rf"\filldraw[fill=blue,draw=ink,line width=.35bp] "
                          rf"({pos},{y}) circle[radius=2.2bp];")
 
-    row(r"\textbf{None}", len(records), saving(records), 142, full=True)
+    row(r"\textbf{None (all inputs)}", len(records), saving(records), 142, full=True)
     parts.append(r"\draw[grid,line width=.5bp] (1,135.5) -- (239,135.5);")
     subsets = []
     for shape in {record[0] for record in records}:

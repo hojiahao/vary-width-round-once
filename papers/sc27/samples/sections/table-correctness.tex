@@ -1,22 +1,21 @@
 \begin{table}[t]
 \centering
-\caption{A100 outputs checked against exact dot products rounded once to binary64. The shape gives output rows $M$, output columns $N$ and inner dimension $K$. All checked bits matched. The counts include each
-input and output coordinate pair once across plans and layouts.}
+\caption{A100 bitwise checks against exact dot products rounded once to binary64. Each coordinate counts once per input across layouts and plans. All checked outputs matched.}
 \label{tab:correctness-coverage}
 \small
 \setlength{\tabcolsep}{2pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llr@{}}
 \toprule
-Input ($M\times N\times K$) & Coverage & Coordinates \\
+Input ($M\!\times\!N\!\times\!K$) & Coverage & Coordinates \\
 \midrule
 $97\times67\times33$ & All & 6,499 \\
 $1537\times1025\times1025$ & All & 1,575,425 \\
 51 rectangles & 512 per input & 26,112 \\
 $46341\times46341\times2$ & Index boundaries & 11 \\
 \midrule
-\multicolumn{3}{@{}l}{Dot products with all entries equal to 125} \\
+\multicolumn{3}{@{}l}{\textit{Accumulator boundary, all input entries equal to 125}} \\
 $K$ & GPU path & Exact result \\
-\cmidrule(lr){1-3}
+\cmidrule{1-3}
 137,438 & INT8 GEMM & 2,147,468,750 \\
 137,439 & Wide fallback & 2,147,484,375 \\
 \bottomrule

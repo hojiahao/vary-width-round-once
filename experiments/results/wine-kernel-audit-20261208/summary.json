@@ -1,0 +1,12 @@
+{
+  "samples": 178,
+  "entries": 63368,
+  "different": 32502,
+  "min_gap": 0.020349580288732794,
+  "max_score_error": 6.750155989720952e-14,
+  "passing": 178,
+  "changed_predictions": 0,
+  "baseline_correct": 170,
+  "rounded_correct": 170,
+  "rational_witnesses": 3072
+}

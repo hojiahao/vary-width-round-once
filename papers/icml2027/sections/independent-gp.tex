@@ -19,46 +19,45 @@ $1.56\times10^{-13}$.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/ICML2027-Fig06-Gaussian-Process-Workload.pdf}
-\caption{Diabetes Gaussian process, three folds. (A) Share of single-threaded
+\caption{Diabetes Gaussian process, three folds. (a) Share of single-threaded
 CPU fit-and-predict time spent in nine dense products. Each point is one
-of 21 rounds. The dashed line marks the median. (B) Calculated reduction
+of 21 rounds. The dashed line marks the median. (b) Calculated reduction
 in channel multiply-adds for the same nine calls, before and after tile
 padding. Negative values denote extra work.}
 \label{fig:gp-opportunity}
 \end{figure}
 
 \begin{table}[t]
-\caption{Median application wall time (ms) with the original selector. Compare the four policies within
-each application and host. Columns 8 and 32 give bin widths in bits. PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Their timings include the CPU solve, verification and transfers.}
+\caption{Application wall time (median, ms) with the original selector. Compare policies within each host and workload. PPE354 and PPE3594 are polymer eigenproblems of orders 354 and 3,594. Times include eigensolve, transfers and verification.}
 \label{tab:h200-applications}
 \centering
 \small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Application & Uniform & 8 & 32 & Selector\\
+Application & Uniform & 8-bit & 32-bit & Selector\\
 \midrule
-\multicolumn{5}{@{}l}{\textit{H100 NVL}}\\
+\multicolumn{5}{@{}l}{\textbf{H100 NVL}}\\
 PPE354 & 26.96 & 30.26 & 27.20 & 26.80\\
 PPE3594 & 7161 & 8667 & 4560 & 7174\\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{H200 SXM}}\\
+\multicolumn{5}{@{}l}{\textbf{H200 SXM}}\\
 Diabetes GP   & 12.89 & 12.98 & 12.92 & 12.90\\
 California GP & 106.37 & 106.62 & 106.34 & 106.36\\
 Adult ridge   & 165.04 & 164.34 & 165.77 & 162.78\\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{RTX PRO 6000}}\\
+\multicolumn{5}{@{}l}{\textbf{B200}}\\
+PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
+PPE3594 & 3368 & 6173 & 2656 & 3370\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textbf{RTX PRO 6000}}\\
 Diabetes GP & 44.81 & 44.78 & 50.35 & 35.61\\
 California GP & 110.55 & 110.92 & 110.58 & 109.45\\
 Adult ridge & 164.57 & 164.63 & 167.80 & 162.36\\
 PPE354 & 25.79 & 28.80 & 26.04 & 25.78\\
 PPE3594 & 6842 & 7515 & 4407 & 6301\\
-\addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{B200}}\\
-PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
-PPE3594 & 3368 & 6173 & 2656 & 3370\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 The H200 rows in \Cref{tab:h200-applications} include transfers to and from the GPU. For diabetes, we timed all three fits and predictions (21 rounds).

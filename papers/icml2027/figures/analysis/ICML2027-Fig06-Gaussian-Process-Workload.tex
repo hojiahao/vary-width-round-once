@@ -1,21 +1,23 @@
 \documentclass[border=0bp,tikz]{standalone}
 \usepackage[T1]{fontenc}
 \usepackage{times}
-\definecolor{ink}{HTML}{25323A}
+\definecolor{ink}{HTML}{23313A}
 \definecolor{blue}{HTML}{17618C}
-\definecolor{rust}{HTML}{A44D26}
-\definecolor{grid}{HTML}{CFD8DC}
+\definecolor{rust}{HTML}{AD4C21}
+\definecolor{grid}{HTML}{D3DADD}
 \definecolor{slate}{HTML}{657881}
 \begin{document}
 \begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
 \useasboundingbox (0,0) rectangle (234,158);
-\node[anchor=west] at (2.00,152.00) {\textbf{A\quad CPU time in kernel products}};
+\node[anchor=west] at (2.00,152.00) {\textbf{(a)\enspace CPU time in kernel products}};
 \draw[grid,line width=.40bp] (29.00,100.00) -- (226.00,100.00);
 \node[anchor=east] at (24.00,100.00) {16\%};
 \draw[grid,line width=.40bp] (29.00,118.00) -- (226.00,118.00);
 \node[anchor=east] at (24.00,118.00) {17\%};
 \draw[grid,line width=.40bp] (29.00,136.00) -- (226.00,136.00);
 \node[anchor=east] at (24.00,136.00) {18\%};
+\draw[slate,line width=.65bp,dash pattern=on 3bp off 2bp] (158.00,152.00) -- (171.00,152.00);
+\node[anchor=west] at (175.00,152.00) {Median 16.96\%};
 \draw[slate,line width=.65bp,dash pattern=on 3bp off 2bp] (29.00,117.36) -- (226.00,117.36);
 \fill[blue] (29.000,104.883) circle[radius=1.65bp];
 \fill[blue] (38.850,120.375) circle[radius=1.65bp];
@@ -44,14 +46,14 @@
 \node[anchor=center] at (176.75,93.00) {16};
 \node[anchor=center] at (226.00,93.00) {21};
 \node[anchor=center] at (127.50,83.00) {Timed round};
-\node[anchor=west] at (2.00,68.00) {\textbf{B\quad Channel work saved by grouping}};
+\node[anchor=west] at (2.00,68.00) {\textbf{(b)\enspace Channel work saved by grouping}};
 \fill[blue] (75.000,55.000) circle[radius=1.65bp];
 \node[anchor=west] at (81.00,55.00) {Logical};
 \draw[fill=white,draw=rust,line width=.85bp] (132.150,53.150) rectangle (135.850,56.850);
 \node[anchor=west] at (140.00,55.00) {Tile-padded};
 \draw[grid,line width=.4bp] (53.00,21.00) -- (53.00,47.00);
 \node[anchor=center] at (53.00,15.00) {\textminus{}1};
-\draw[slate,line width=.7bp] (81.00,21.00) -- (81.00,47.00);
+\draw[ink,line width=.7bp] (81.00,21.00) -- (81.00,47.00);
 \node[anchor=center] at (81.00,15.00) {0};
 \draw[grid,line width=.4bp] (109.00,21.00) -- (109.00,47.00);
 \node[anchor=center] at (109.00,15.00) {1};

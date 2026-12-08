@@ -12,37 +12,37 @@ A linear Gaussian process (GP) used the \href{https://scikit-learn.org/stable/mo
 \end{figure}
 
 \begin{table}[t]
-\caption{Median application time (ms) by host and policy. The timers cover fit through prediction for diabetes, split through posterior covariance for California, file reads through prediction for Adult, and CPU eigensolve through verification for PPE. Columns 8 and 32 give bin widths in bits.}
+\caption{Application wall time (median, ms) by host and policy. Timers cover fitting through prediction for diabetes, the data split through posterior covariance for California, file reads through prediction for Adult, and eigensolve through verification for PPE.}
 \label{tab:h200-applications}
 \Description{H200 and RTX PRO 6000 were used for two Gaussian processes and ridge regression. On the larger electronic spectrum, 32-bit bins reduced solve and verification times on H100 NVL, B200 and RTX PRO 6000.}
 \centering
 \small
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Application & Uniform & 8 & 32 & Selector\\
+Application & Uniform & 8-bit & 32-bit & Selector\\
 \midrule
-\multicolumn{5}{@{}l}{\textit{H100 NVL}}\\
+\multicolumn{5}{@{}l}{\textbf{H100 NVL}}\\
 PPE354 & 26.96 & 30.26 & 27.20 & 26.80\\
 PPE3594 & 7161 & 8667 & 4560 & 7174\\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{H200 SXM}}\\
+\multicolumn{5}{@{}l}{\textbf{H200 SXM}}\\
 Diabetes GP   & 12.89 & 12.98 & 12.92 & 12.90\\
 California GP & 106.37 & 106.62 & 106.34 & 106.36\\
 Adult ridge   & 165.04 & 164.34 & 165.77 & 162.78\\
 \addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{RTX PRO 6000}}\\
+\multicolumn{5}{@{}l}{\textbf{B200}}\\
+PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
+PPE3594 & 3368 & 6173 & 2656 & 3370\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textbf{RTX PRO 6000}}\\
 Diabetes GP & 44.81 & 44.78 & 50.35 & 35.61\\
 California GP & 110.55 & 110.92 & 110.58 & 109.45\\
 Adult ridge & 164.57 & 164.63 & 167.80 & 162.36\\
 PPE354 & 25.79 & 28.80 & 26.04 & 25.78\\
 PPE3594 & 6842 & 7515 & 4407 & 6301\\
-\addlinespace[2pt]
-\multicolumn{5}{@{}l}{\textit{B200}}\\
-PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
-PPE3594 & 3368 & 6173 & 2656 & 3370\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
 
 H200 times include transfers (\paperref{Table}{tab:h200-applications}). All 21 diabetes rounds selected uniform. Every plan matched the reference products and predictions. The 11 California runs had 1,536 training and 1,024 test sites. In 13 Adult runs, 8-bit bins preserved all labels and saved a paired median of $-0.75$\,ms (95\% interval $-3.84$ to $2.79$) against uniform. On RTX all three paired 95\% intervals for savings over uniform included zero. A 12\,MiB/s file transfer overlapped the later B200 PPE rounds.

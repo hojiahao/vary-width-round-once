@@ -5,13 +5,13 @@
 \usepackage{times}
 \usepackage{pgfplotstable}
 \pgfplotsset{compat=1.18}
-\definecolor{ink}{HTML}{25323A}
+\definecolor{ink}{HTML}{23313A}
 \definecolor{pointcolor}{HTML}{17618C}
-\definecolor{gridcolor}{HTML}{D1D8DB}
+\definecolor{gridcolor}{HTML}{D3DADD}
 \pgfplotstableread[col sep=comma]{data/six-device-display.csv}\measurements
 
 % The row index corresponds to the named device in the source CSV.
-\newcommand{\plotx}[1]{70+((#1)+0.65)*(229-70)/3.75}
+\newcommand{\plotx}[1]{70+((#1)+0.65)*(189-70)/3.75}
 \newcommand{\devicepoint}[4]{%
   \pgfplotstablegetelem{#1}{device}\of\measurements
   \edef\actualdevice{\pgfplotsretval}%
@@ -24,10 +24,15 @@
   \pgfplotstablegetelem{#1}{paired_bootstrap_selector_pct_hi}\of\measurements
   \edef\upperendpoint{\pgfplotsretval}%
   \node[anchor=west] at (1,#4) {#3};
-  \draw[pointcolor,line width=.8bp] ({\plotx{\lowerendpoint}},#4) -- ({\plotx{\upperendpoint}},#4);
+  \draw[pointcolor,line width=.9bp] ({\plotx{\lowerendpoint}},#4) -- ({\plotx{\upperendpoint}},#4);
   \foreach \endpoint in {\lowerendpoint,\upperendpoint}
       \draw[pointcolor,line width=.65bp] ({\plotx{\endpoint}},#4-2.4) -- ({\plotx{\endpoint}},#4+2.4);
-  \fill[pointcolor] ({\plotx{\estimate}},#4) circle[radius=1.8bp];
+  \ifdim\estimate pt<0pt
+    \draw[draw=pointcolor,fill=white,line width=.75bp] ({\plotx{\estimate}},#4) circle[radius=1.95bp];
+  \else
+    \fill[pointcolor] ({\plotx{\estimate}},#4) circle[radius=1.95bp];
+  \fi
+  \node[anchor=east] at (231,#4) {\pgfmathprintnumber[fixed,precision=2,fixed zerofill]{\estimate}\%};
 }
 \begin{document}
 \begin{tikzpicture}[x=1bp,y=1bp,every node/.style={inner sep=0pt,text=ink,font=\fontsize{9}{10}\selectfont}]
@@ -43,6 +48,6 @@
 \devicepoint{4}{b200}{B200}{65}
 \devicepoint{2}{b300}{B300}{50}
 \devicepoint{3}{rtxpro6000}{RTX PRO 6000}{35}
-\node at (234/2,4.8) {Time saved by selector vs. fixed 32-bit bins (\%)};
+\node at (234/2,5.5) {Time saved by selector vs. fixed 32-bit bins (\%)};
 \end{tikzpicture}
 \end{document}
