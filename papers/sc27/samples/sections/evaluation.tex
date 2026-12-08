@@ -9,9 +9,7 @@ All six GPUs ran the same 51 held-out products. The 80\,GB A100 SXM4 used CUDA~1
 
 For resident operands, we timed each call from the width scan through the final GPU synchronization. The call includes planning, permutation, encoding, multiplication, reconstruction and scatter. We reused workspace, warmed up each method and randomized method order within each round. The rectangular benchmark excludes uploads, output initialization and reference checks. Complete applications and the A100 segmentation trial include transfers. Totals sum per-input medians. We bootstrap paired rounds within each input~\cite{efronbootstrap} to quantify timing variation for the fixed workload~\cite{kalibera,hoeflerbelli}.
 
-\ifdefined\AnonymousReview\else
-The C++17/CUDA source, reference tests and benchmarks are at \url{https://github.com/hojiahao/vary-width-round-once}.
-\fi
+Our \href{https://github.com/hojiahao/vary-width-round-once}{GitHub repository} contains the C++17/CUDA implementation, reference tests, and benchmarks.
 
 \subsection{When width grouping pays}
 \label{subsec:grouping}
