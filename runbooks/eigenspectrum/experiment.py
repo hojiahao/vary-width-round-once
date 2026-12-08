@@ -99,7 +99,7 @@ def solve_verify(a,b,policy,case,save=False,reference=None):
                 w.writerow((i,j,*[v[i,j].hex() for v in (alo,ahi,blo,bhi,rlo,rhi,gproduct,rproduct)]))
         (D/(case+'-operands.json')).write_text(json.dumps({k:sha(v) for k,v in (('x',x),('blo',blo),('rlo',rlo),('gproduct',gproduct),('rproduct',rproduct))},indent=2))
     return row
-def run(case,rounds,mixed=False,nearsum=None):
+def run(case,rounds,mixed=False,nearsum=None,time_selector=False):
     a,b=[mmread(D/f'ELSES_MATRIX_{case}_{s}.mtx').tocsr() for s in 'AB']
     for z in (a,b):
         z.sort_indices()
@@ -109,6 +109,8 @@ def run(case,rounds,mixed=False,nearsum=None):
     rng=np.random.default_rng(81751)
     methods={'uniform':0,'group8':8,'group32':32}
     methods.update({'auto-mixed':-2} if mixed else {'frozen':-1})
+    if time_selector:
+        methods["auto-time"] = -3
     if nearsum is not None:
         libs["nearsum"] = load_gemm(nearsum)
         methods["nearsum"] = -10
@@ -136,11 +138,14 @@ if __name__=='__main__':
     ap.add_argument('case',choices=['PPE354','PPE3594']);ap.add_argument('--rounds',type=int,default=7)
     ap.add_argument('--mixed',action='store_true',help='test the mixed-plan selector with the same three fixed controls')
     ap.add_argument('--nearsum-lib', type=Path, help='add the cuOzBLAS NearSum shared library to the randomized comparison')
+    ap.add_argument('--time-selector',action='store_true',help='compare frozen and time-calibrated mixed selectors')
     args=ap.parse_args()
+    if args.time_selector:
+        args.mixed = True
     env = dict(numpy=np.__version__, scipy=scipy.__version__, blas=threadpool_info())
     if args.nearsum_lib is not None:
         local_lib = Path(os.environ.get('OZAKI_LIB', str(D/'libcertified.so')))
         env.update(nearsum_workspace_mib=8192, nearsum_lib_sha256=hashlib.sha256(args.nearsum_lib.read_bytes()).hexdigest(),
                    local_lib_sha256=hashlib.sha256(local_lib.read_bytes()).hexdigest(), shuffle_seed=81751)
     (D/'environment.json').write_text(json.dumps(env,indent=2))
-    run(args.case,args.rounds,args.mixed,args.nearsum_lib)
+    run(args.case,args.rounds,args.mixed,args.nearsum_lib,args.time_selector)

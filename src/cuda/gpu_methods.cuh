@@ -5,6 +5,11 @@
 #include <cublas_v2.h>
 #include <cuda_runtime.h>
 
+#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+#include <cstdlib>
+#include <fstream>
+#include <cmath>
+#endif
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -18,7 +23,7 @@
 
 namespace ozbench {
 
-enum class Method { global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed };
+enum class Method { global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed, automatic_timed };
 
 namespace detail {
 inline void cuda_check(cudaError_t status, const char* what) {
@@ -200,6 +205,10 @@ inline double mixed_plan_cost(const Partition& rows, const Partition& cols,
     return work;
 }
 
+#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+#include "planner_time.cuh"
+#endif
+
 inline void assign_offsets(Partition& p, int kpad) {
     for (auto& g : p.groups) {
         g.plane_start = p.elements;
@@ -319,6 +328,28 @@ public:
                     cols = std::move(candidate_cols);
                 }
             }
+        }
+        if (method == Method::automatic_timed) {
+#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+            if (panel_size_ || max_slab_rows_ != std::numeric_limits<int>::max())
+                throw std::invalid_argument("calibrated selection requires the full rectangle execution path");
+            selected_ = Method::global;
+            double best = detail::calibrated_cost(rows, cols, k_, kpad_, cache, basis_);
+            for (Method candidate : {Method::group32, Method::group8}) {
+                auto trial_rows = detail::partition(left_.host_width, candidate);
+                auto trial_cols = detail::partition(right_.host_width, candidate);
+                if (trial_rows.groups.size() == 1 && trial_cols.groups.size() == 1) continue;
+                const double cost = detail::calibrated_cost(trial_rows, trial_cols, k_, kpad_, cache, basis_);
+                if (cost < best) {
+                    best = cost;
+                    selected_ = candidate;
+                    rows = std::move(trial_rows);
+                    cols = std::move(trial_cols);
+                }
+            }
+#else
+            throw std::invalid_argument("build with OZAKI_ENABLE_TIMED_SELECTOR to use the timing model");
+#endif
         }
         std::vector<int> qplan;
         qplan.reserve(rows.groups.size() * cols.groups.size());

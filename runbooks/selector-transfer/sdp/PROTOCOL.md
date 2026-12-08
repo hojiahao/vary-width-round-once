@@ -1,0 +1,18 @@
+# Blind SDP objective enclosure
+
+Registered before measuring a GPU on these inputs. SDPLIB 1.2 instances mcp100 and mcp250-1 are the smallest graph at each of the 100- and 250-variable size levels. Each solves max tr(CX) subject to X positive semidefinite and diag(X)=1. We will report both. The lower and upper bounds are for the semidefinite relaxation, not the integral Max-Cut objective.
+
+| Input | SHA-256 |
+|---|---|
+| mcp100.dat-s | a33665823d81f4ba1285272b355cefc2d3307a1f5fb8bb933edee58b3615a9b8 |
+| mcp250-1.dat-s | 13a2871fc670fca6344d7bc22e4a1b259e3df215010ad54f2749f31461882e58 |
+
+Use [SDPLIB](https://github.com/vsdp/SDPLIB/tree/fa11b45c1d8c896a6abad2648d5dad46d8ecefaa) and [COIN-OR CSDP](https://github.com/coin-or/Csdp/tree/0dcf187a159c365b6d4e4e0ed5849f7b706da408), default stopping parameters and one CPU thread. The [VSDP manual](https://vsdp.github.io/vsdp-2020/s01_installation.html) specifies MATLAB or Octave with INTLAB. In this experiment the verified application is CSDP followed by the following independently implemented certificate for this particular pair of primal and dual problems. It is not an execution of VSDP or a benchmark of its implementation.
+
+Every timed run invokes the solver afresh from file, reads its generated primal matrix and dual vector, forms factors, evaluates both dense verification products and encloses the optimal objective. Input hash checks, warmup, result serialization and comparison to an offline exact oracle are outside the clock. The solver's own BLAS calls are common to all policies. Only the two certificate GEMMs require the benchmarked correctly rounded interface. Retain every such call. Log solver, preparation, each product, enclosure and end-to-end elapsed times. Use five policies (uniform, 8-bit bins, 32-bit bins, frozen old and time-calibrated selectors). Use one warmup per method, then seven paired rounds in a seeded shuffled order (seed 3060405). Compare both bound endpoints and every FP64 entry of each verification product bit for bit. Independently check both full products once with exact-integer dot products rounded to nearest, ties to even. Retain original inputs, solver log/solution, both factors, all rounds, and endpoints. A tied or regressing policy is a result. Record the absolute and relative widths of both enclosures. An upper bound must exceed the lower and the relative gap must be less than 1e-3 to qualify as an informative enclosure.
+
+## Arithmetic certificate
+
+Write the PSD factor obtained from a positive-part approximation to the CSDP primal matrix as H. Normalize its rows with a small downward margin. The GPU returns each exact H H^T dot rounded once. Enclose each dot with its two binary64 neighbors. Check sup(||H_i||²) ≤ 1 for every i. In exact real arithmetic X = H H^T + diag(1 - diag(H H^T)) is PSD and has unit diagonal. Bound its objective from below with outward scalar arithmetic, using exact ones on the diagonal and the certified off-diagonal entries.
+
+Let y be CSDP's dual vector. Compute any approximate lower Cholesky factor L of a diagonally shifted approximation of diag(y) - C. Shifting permits factorization near the PSD boundary. Form outward entrywise bounds for E = diag(y) - C - L L^T with the second correctly rounded GPU GEMM. The largest outward row sum e of abs(E) bounds its spectral norm by symmetry. Thus diag(y+e) - C = L L^T + E + e I is PSD and sum_i y_i + n e bounds the SDP value from above. The original dyadic SDPLIB coefficients are checked on parsing. Both proofs hold independently of the accuracy of the approximate solver and of the factorization shift.

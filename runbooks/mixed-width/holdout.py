@@ -1,4 +1,4 @@
-"""Independent verified linear solve on the released BCSSTK14 stiffness matrix."""
+"""Independent verified linear solve on a released BCS stiffness matrix."""
 import argparse
 import csv
 import ctypes as C
@@ -20,7 +20,10 @@ from threadpoolctl import threadpool_info
 DP = C.POINTER(C.c_double)
 U64P = C.POINTER(C.c_uint64)
 POLICIES = {"uniform": 0, "group8": 8, "group32": 32, "auto-mixed": -2}
-SOURCE_SHA = "9ec9a34b7df5c84a819ded555a2ef2cb398127b593d24bcd88f5e407b1eaa1aa"
+MATRICES = {
+    "BCSSTK14": (1806, "bcsstruc2", "9ec9a34b7df5c84a819ded555a2ef2cb398127b593d24bcd88f5e407b1eaa1aa"),
+    "BCSSTK13": (2003, "bcsstruc1", "4cc1206dce6081cd72065368f28c7beb093786c215f88c9d56b0dd6451779646"),
+}
 
 def pointer(a):
     if a.dtype != np.float64 or not a.flags.c_contiguous:
@@ -65,22 +68,25 @@ def main():
     ap = argparse.ArgumentParser()
     for name in ("lib", "cert", "matrix", "output"):
         ap.add_argument("--"+name, type=Path, required=True)
+    ap.add_argument("--case", choices=MATRICES, default="BCSSTK14")
     ap.add_argument("--rounds", type=int, default=7)
     ap.add_argument("--seed", type=int, default=81752)
     ap.add_argument("--nearsum-lib", type=Path, help="add cuOzBLAS NearSum to the paired comparison")
+    ap.add_argument("--time-selector", action="store_true", help="add the time-calibrated mixed selector")
     args = ap.parse_args()
     if args.rounds < 0:
         ap.error("--rounds must be nonnegative")
     dest = args.output
     dest.mkdir(parents=True, exist_ok=True)
     source_sha = hashlib.sha256(args.matrix.read_bytes()).hexdigest()
-    if source_sha != SOURCE_SHA:
-        raise ValueError("observed matrix hash differs from preregistered BCSSTK14 archive")
+    dim, collection, expected_sha = MATRICES[args.case]
+    if source_sha != expected_sha:
+        raise ValueError(f"observed matrix hash differs from preregistered {args.case} archive")
     with gzip.open(args.matrix, "rb") as source:
         sparse = mmread(source).tocsr()
     a = sparse.toarray(order="C")
     n = len(a)
-    if a.shape != (1806,1806) or not np.array_equal(a, a.T):
+    if a.shape != (dim,dim) or not np.array_equal(a, a.T):
         raise ValueError("unexpected matrix shape/symmetry")
     gpu = C.CDLL(str(args.lib.resolve())).run_certified
     gpu.argtypes = [DP, DP, C.c_int, C.c_int, C.c_int, C.c_int, DP, U64P]
@@ -89,13 +95,15 @@ def main():
     cert.argtypes = [C.c_int] + [DP]*8
     cert.restype = C.c_int
     seed = args.seed
-    metadata = dict(case="BCSSTK14", rhs="first unit load", dim=n, nnz=int(sparse.nnz),
-                    source="https://math.nist.gov/pub/MatrixMarket2/Harwell-Boeing/bcsstruc2/bcsstk14.mtx.gz",
+    metadata = dict(case=args.case, rhs="first unit load", dim=n, nnz=int(sparse.nnz),
+                    source=f"https://math.nist.gov/pub/MatrixMarket2/Harwell-Boeing/{collection}/{args.case.lower()}.mtx.gz",
                     source_sha256=source_sha, matrix_sha256=digest(a), shuffle_seed=seed,
                     python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__,
                     blas=threadpool_info(), gpu_lib_sha256=hashlib.sha256(args.lib.read_bytes()).hexdigest(),
                     certificate_lib_sha256=hashlib.sha256(args.cert.read_bytes()).hexdigest())
     methods = dict(POLICIES)
+    if args.time_selector:
+        methods["auto-time"] = -3
     backends = {name: gpu for name in methods}
     if args.nearsum_lib is not None:
         near = C.CDLL(str(args.nearsum_lib.resolve())).run_certified
@@ -113,7 +121,7 @@ def main():
                 rng.shuffle(order)
             for pos, method in enumerate(order):
                 stats, arrays, r, at = measured(a, methods[method], backends[method], cert)
-                record = dict(case="BCSSTK14", round=rep, position=pos, method=method, **stats)
+                record = dict(case=args.case, round=rep, position=pos, method=method, **stats)
                 for label, array in zip(("product","lower","upper"), arrays):
                     words = array.view(np.uint64)
                     if label not in refs:

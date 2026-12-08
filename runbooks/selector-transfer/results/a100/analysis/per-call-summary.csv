@@ -1,0 +1,61 @@
+family,case,selector,call,selected,reference_modes,plan_matches,rounds,median_selector_minus_reference_ms
+bcsstk14,BCSSTK14,old,1,group32,group32,7,7,0.10922098159790039
+bcsstk14,BCSSTK14,new,1,group32,group32,7,7,-0.13901501893997192
+dfmp2,Water-DFMP2,old,0,uniform,group32 uniform,3,7,-0.016979000000000022
+dfmp2,Water-DFMP2,old,1,uniform,group32 uniform,3,7,-0.013862999999999986
+dfmp2,Water-DFMP2,old,2,uniform,uniform,7,7,0.0013470000000000149
+dfmp2,Water-DFMP2,old,3,uniform,group32 uniform,3,7,-0.004205000000000014
+dfmp2,Water-DFMP2,old,4,uniform,uniform,7,7,0.0008430000000000104
+dfmp2,Water-DFMP2,old,5,uniform,uniform,7,7,0.0023159999999999847
+dfmp2,Water-DFMP2,old,6,uniform,group32 uniform,4,7,-0.0018410000000000093
+dfmp2,Water-DFMP2,old,7,uniform,uniform,7,7,-0.0015590000000000048
+dfmp2,Water-DFMP2,old,8,uniform,group32 uniform,4,7,-0.0032290000000000096
+dfmp2,Water-DFMP2,old,9,uniform,uniform,7,7,0.001923000000000008
+dfmp2,Water-DFMP2,old,10,uniform,group32,0,7,-0.00029500000000001747
+dfmp2,Water-DFMP2,old,11,uniform,group32,0,7,-0.0006739999999999802
+dfmp2,Water-DFMP2,old,12,uniform,uniform,7,7,0.008960999999999997
+dfmp2,Water-DFMP2,old,13,uniform,uniform,7,7,-0.004810000000000009
+dfmp2,Water-DFMP2,old,14,uniform,group32 uniform,6,7,0.00012999999999999123
+dfmp2,Water-DFMP2,new,0,uniform,group32 uniform,3,7,-0.014597000000000027
+dfmp2,Water-DFMP2,new,1,uniform,group32 uniform,3,7,-0.012865999999999989
+dfmp2,Water-DFMP2,new,2,uniform,uniform,7,7,0.0042390000000000205
+dfmp2,Water-DFMP2,new,3,uniform,group32 uniform,3,7,0.013229000000000019
+dfmp2,Water-DFMP2,new,4,uniform,uniform,7,7,0.010213
+dfmp2,Water-DFMP2,new,5,uniform,uniform,7,7,0.004492999999999997
+dfmp2,Water-DFMP2,new,6,uniform,group32 uniform,4,7,-0.0009589999999999876
+dfmp2,Water-DFMP2,new,7,uniform,uniform,7,7,0.003977000000000008
+dfmp2,Water-DFMP2,new,8,uniform,group32 uniform,4,7,-0.0045479999999999965
+dfmp2,Water-DFMP2,new,9,uniform,uniform,7,7,0.0023960000000000092
+dfmp2,Water-DFMP2,new,10,uniform,group32,0,7,0.008005000000000012
+dfmp2,Water-DFMP2,new,11,uniform,group32,0,7,0.005332000000000003
+dfmp2,Water-DFMP2,new,12,uniform,uniform,7,7,0.012680999999999998
+dfmp2,Water-DFMP2,new,13,uniform,uniform,7,7,0.003270999999999996
+dfmp2,Water-DFMP2,new,14,uniform,group32 uniform,6,7,0.0029579999999999884
+eigen,PPE354,old,1,uniform,uniform,7,7,0.0020189881324768066
+eigen,PPE354,old,2,uniform,uniform,7,7,0.006479978561401367
+eigen,PPE354,new,1,uniform,uniform,7,7,0.05990201234817505
+eigen,PPE354,new,2,uniform,uniform,7,7,0.07643002271652222
+eigen,PPE3594,old,1,group32,group32,7,7,2.5724729895591736
+eigen,PPE3594,old,2,group32,group32,7,7,-0.19310599565505981
+eigen,PPE3594,new,1,group32,group32,7,7,0.609246015548706
+eigen,PPE3594,new,2,group32,group32,7,7,0.24634099006652832
+sdp,mcp100,old,primal,uniform,group32 uniform,6,7,0.016013000000000027
+sdp,mcp100,old,dual,uniform,uniform,7,7,0.004400000000000015
+sdp,mcp100,new,primal,uniform,group32 uniform,6,7,0.02201800000000001
+sdp,mcp100,new,dual,uniform,uniform,7,7,0.02221999999999999
+sdp,mcp250-1,old,primal,uniform,group32,0,7,0.34436
+sdp,mcp250-1,old,dual,uniform,uniform,7,7,0.0062129999999999685
+sdp,mcp250-1,new,primal,group32,group32,7,7,0.040623000000000076
+sdp,mcp250-1,new,dual,uniform,uniform,7,7,-0.015741000000000005
+svd,illc1033,old,1,uniform,uniform,7,7,0.08306799999999992
+svd,illc1033,old,2,uniform,uniform,7,7,0.03352299999999975
+svd,illc1033,old,3,uniform,group32 uniform,3,7,0.3333750000000002
+svd,illc1033,new,1,uniform,uniform,7,7,-0.26063100000000006
+svd,illc1033,new,2,uniform,uniform,7,7,0.06773600000000002
+svd,illc1033,new,3,uniform,group32 uniform,3,7,0.3054640000000002
+svd,well1033,old,1,uniform,uniform,7,7,0.010152999999999857
+svd,well1033,old,2,uniform,group32,0,7,0.25683100000000003
+svd,well1033,old,3,uniform,group32,0,7,0.234194
+svd,well1033,new,1,uniform,uniform,7,7,0.00926099999999952
+svd,well1033,new,2,uniform,group32,0,7,0.29063000000000017
+svd,well1033,new,3,group32,group32,7,7,0.23625300000000005

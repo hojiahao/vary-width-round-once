@@ -6,7 +6,7 @@ import shutil
 
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+FROZEN_SOURCE = HERE.parent / "results" / "freeze" / "source"
 HASHES = {
     "src/cuda/gpu_methods.cuh": "bac68b22794c9bad5b50753e15e3861cd32be9f473181a0dbe3cd037bd380973",
     "src/cuda/gpu_wide.cuh": "2f4f17a04ca068c407aa460cd0d2b5115c2050a8c3633c0d5396ee95cde01fdf",
@@ -64,6 +64,6 @@ def generate(root, out):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out",type=Path)
-    parser.add_argument("--baseline",type=Path,default=ROOT)
+    parser.add_argument("--baseline",type=Path,default=FROZEN_SOURCE)
     args=parser.parse_args()
     generate(args.baseline,args.out)

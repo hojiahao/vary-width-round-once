@@ -84,6 +84,6 @@ Round zero warms up allocations and kernels. The subsequent product timings incl
 All three application time series, the separate 31-round holdout, GPU segment replays and CPU plan summaries are available for analysis without a GPU. Verify the recorded files with the following commands. [Result files](results)
 
 ```bash
-sha256sum -c runbooks/mixed-width/results/freeze/SOURCE.sha256
+(cd runbooks/mixed-width/results/freeze/source && sha256sum -c ../SOURCE.sha256)
 (cd runbooks/mixed-width/results && sha256sum -c SHA256SUMS)
 ```

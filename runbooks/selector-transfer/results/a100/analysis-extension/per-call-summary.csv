@@ -1,0 +1,33 @@
+family,case,selector,call,selected,reference_modes,plan_matches,rounds,median_selector_minus_reference_ms
+bcsstk14,BCSSTK13,old,1,group8,group32,0,7,2.5356730222702026
+bcsstk14,BCSSTK13,new,1,group32,group32,7,7,0.12269794940948486
+dfmp2,Methane-DFMP2,old,0,uniform,group32 uniform,1,7,0.0018179999999999863
+dfmp2,Methane-DFMP2,old,1,uniform,uniform,7,7,0.002364000000000005
+dfmp2,Methane-DFMP2,old,2,uniform,group32,0,7,-0.00043899999999999495
+dfmp2,Methane-DFMP2,old,3,uniform,uniform,7,7,0.0015720000000000178
+dfmp2,Methane-DFMP2,old,4,uniform,uniform,7,7,0.0007120000000000182
+dfmp2,Methane-DFMP2,old,5,uniform,uniform,7,7,-0.0008179999999999854
+dfmp2,Methane-DFMP2,old,6,uniform,uniform,7,7,-0.0010179999999999911
+dfmp2,Methane-DFMP2,old,7,uniform,uniform,7,7,0.0004770000000000052
+dfmp2,Methane-DFMP2,old,8,uniform,uniform,7,7,0.0016100000000000003
+dfmp2,Methane-DFMP2,old,9,uniform,uniform,7,7,0.0037709999999999966
+dfmp2,Methane-DFMP2,old,10,uniform,uniform,7,7,0.003827999999999998
+dfmp2,Methane-DFMP2,old,11,uniform,uniform,7,7,-0.01041800000000001
+dfmp2,Methane-DFMP2,old,12,uniform,uniform,7,7,-0.001697000000000004
+dfmp2,Methane-DFMP2,old,13,uniform,uniform,7,7,0.0018269999999999953
+dfmp2,Methane-DFMP2,old,14,uniform,uniform,7,7,-0.0066950000000000065
+dfmp2,Methane-DFMP2,new,0,uniform,group32 uniform,1,7,0.023083999999999993
+dfmp2,Methane-DFMP2,new,1,uniform,uniform,7,7,0.00945399999999999
+dfmp2,Methane-DFMP2,new,2,uniform,group32,0,7,0.0070119999999999905
+dfmp2,Methane-DFMP2,new,3,uniform,uniform,7,7,0.016915000000000013
+dfmp2,Methane-DFMP2,new,4,uniform,uniform,7,7,0.012675999999999993
+dfmp2,Methane-DFMP2,new,5,uniform,uniform,7,7,0.010451000000000016
+dfmp2,Methane-DFMP2,new,6,uniform,uniform,7,7,0.011245000000000005
+dfmp2,Methane-DFMP2,new,7,uniform,uniform,7,7,0.008199000000000012
+dfmp2,Methane-DFMP2,new,8,uniform,uniform,7,7,0.009654999999999997
+dfmp2,Methane-DFMP2,new,9,uniform,uniform,7,7,0.015682
+dfmp2,Methane-DFMP2,new,10,uniform,uniform,7,7,0.010925000000000018
+dfmp2,Methane-DFMP2,new,11,uniform,uniform,7,7,-0.003695000000000004
+dfmp2,Methane-DFMP2,new,12,uniform,uniform,7,7,0.019550000000000012
+dfmp2,Methane-DFMP2,new,13,uniform,uniform,7,7,0.014454999999999996
+dfmp2,Methane-DFMP2,new,14,uniform,uniform,7,7,0.003034000000000009
