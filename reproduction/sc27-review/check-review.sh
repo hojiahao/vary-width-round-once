@@ -43,3 +43,15 @@ cmp "$tmp/matched/family-totals.csv" "$fresh/a2/family-totals.csv"
 python3 reproduction/correctness/make_rounding_inputs.py "$tmp/edges" > "$tmp/coverage.csv"
 (cd "$tmp/edges" && sha256sum --quiet -c "$here/$fresh/a1/inputs.sha256")
 echo 'Fresh A100 application timings, 2,244 A2 calls and both regenerated A1 input hashes agree.'
+
+# Compare the ten application rows with the manuscript using only the standard library.
+python3 - "$tmp/table-selector-transfer.tex" <<'PYTABLE'
+from pathlib import Path
+import sys
+study = Path("runbooks/selector-transfer")
+sys.path.insert(0, str(study))
+from manuscript_display import measurements, table
+table(measurements(study / "results/a100/raw"), Path(sys.argv[1]))
+PYTABLE
+cmp "$tmp/table-selector-transfer.tex" papers/sc27/samples/sections/table-selector-transfer.tex
+echo 'All ten Table 10 rows agree with the five-policy raw application logs.'

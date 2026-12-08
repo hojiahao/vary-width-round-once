@@ -8,6 +8,10 @@ bash check-review.sh
 
 The script checks every bundled file against its digest, builds three independent CPU checks, and regenerates the two adversarial input files from their exact rational reference. It recomputes both panels of SC Table 7 from six raw CSVs and compares all six rows to the bundled LaTeX table environment. It also reanalyzes the earlier C-XSC full-solve endpoint records and the A100 fresh-replay results in runbooks/eigenspectrum/results/artifact-reproduction-a100/. The fresh replay used the same physical A100 and a different software environment. Its a1/ directory contains the all-coordinate GPU comparisons, a2/ has the randomized matched trials, and run/ and analysis/ give the per-round application timings, bitwise checks and summaries. In env.json the anonymous edition omits the identifying repository commit. SHA256SUMS at the ZIP root fingerprints the precise source and evidence supplied.
 
+## Five-application study
+
+Table 10 and Figure 9 use the five policies and all seven measured rounds per input in `runbooks/selector-transfer/results/a100/raw`. The CPU check compares all ten regenerated table rows with the included manuscript table. To render the paired-round figure as a PDF with TikZ and pdfLaTeX, run `python3 runbooks/selector-transfer/manuscript_display.py` from the extracted root. See `runbooks/selector-transfer/README.md` for the calibration and GPU run commands.
+
 ## Reproduce the GPU measurements
 
 Use one CUDA-capable GPU. The reference environment used an A100-SXM4-80GB with CUDA 12.8, a C++17 host compiler, GNU Make, patch, curl, Boost.Multiprecision, Python 3, NumPy, SciPy with threaded OpenBLAS, and threadpoolctl. The C++ rectangular input generator uses libstdc++ random distributions. Its 51 input hashes are checked against the included manifest. Allow several GiB of scratch disk for one split and an 8 GiB cuOzBLAS workspace for the application comparison. Three fresh output directories keep independent runs separate. Set CUDA_ARCH for the GPU installed locally.
