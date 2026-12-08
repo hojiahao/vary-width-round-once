@@ -176,22 +176,14 @@ RTX PRO 6000 & $-0.367$ & $2.311$ \\
 \end{tabular*}
 \end{table}
 
-The uniform range bound for each PPE3594 product exceeds the 54-prime basis. With the wide-accumulation cost in \eqref{eq:mixed-score}, the selector chose 32-bit bins for both products and uniform execution on PPE354. On PPE3594, the mixed plan saved a paired median of 4.833\,s (45.03\%) over uniform execution, winning all seven rounds (\paperref{Table}{tab:a100-mixed}).
-
 \begin{table}[t]
 \centering
-\caption{A100 application times in two independent trials of seven paired rounds each. Top, median solve and verification times with four policies. Bottom, median paired savings (baseline minus mixed) in a separate five-policy trial.}
+\caption{Median paired savings on A100 (baseline minus mixed rule) for the target products and complete solve. The five-policy trial used seven rounds and four CPU BLAS threads.}
 \label{tab:a100-mixed}
 \small
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Application & Uniform & 8-bit & 32-bit & Mixed \\
-\midrule
-PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890 \\
-PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503 \\
-BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875 \\
-\midrule
 & \multicolumn{2}{c}{Over uniform} & \multicolumn{2}{c@{}}{Over NearSum} \\
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
 Application & Product & Solve & Product & Solve \\
@@ -203,9 +195,7 @@ BCSSTK14 (ms) & 1.009 & 0.144 & 37.377 & 37.457\\
 \end{tabular*}
 \end{table}
 
-In the five-policy trial, NearSum used an 8\,GiB workspace. CPU BLAS used four threads. After warmup, timing covered the in-memory solve through final verification. All methods agreed bitwise on every product and interval endpoint. On PPE3594 the mixed selector saved 4.858\,s in the products and 4.870\,s in the complete solve over uniform execution. It saved 1.044\,s (16.5\%) over NearSum. Median complete solve times for NearSum and mixed were 6.327 and 5.287\,s on PPE3594, 27.191 and 26.296\,ms on PPE354, and 250.707 and 213.508\,ms on BCSSTK14. On BCSSTK14 the uniform plan needed 40 channels and grouping used 2--40 per rectangle. Selection saved 37.457\,ms over NearSum in the solve and 0.144\,ms over uniform (four of seven pairs).
-
-We repeated the comparison after a clean build with different host libraries on the same physical A100. The selector finished ahead of NearSum in all seven pairs on each input. Median savings were 1.054\,s on PPE3594, 1.171\,ms on PPE354 and 35.987\,ms on BCSSTK14.
+With an 8\,GiB workspace, NearSum took a median 6.327\,s on PPE3594 and the mixed rule took 5.287\,s. All products and endpoints agreed bitwise (\paperref{Table}{tab:a100-mixed}). A clean rebuild on the same A100 yielded paired savings over NearSum of 1.054\,s, 1.171\,ms and 35.987\,ms on PPE3594, PPE354 and BCSSTK14. On BCSSTK14 the uniform plan needed only 40 channels. Relative to that plan the mixed rule saved 0.144\,ms, or 1.612\,ms in a separate 31-round trial (27 wins). Exact arithmetic checked all 3,261,636 product entries.
 
 \paragraph{Cost of a tighter bound.}
 Sixteen inner-dimension segments saved 0.066\% and 0.143\% of modular multiply-adds on the two PPE3594 products at bin width 32. The wide outputs were unchanged. All 14 tested products (four polymer, nine Gaussian-process, one stiffness) had a higher median complete call time with this bound (seven paired rounds per input).
@@ -215,14 +205,4 @@ Sixteen inner-dimension segments saved 0.066\% and 0.143\% of modular multiply-a
 \input{\paperdir sections/certificate-audit}
 \input{\paperdir sections/independent-gp}
 
-\subsection{A held-out structural solve}
-\label{subsec:heldout}
-We loaded the first coordinate of the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/bcsstruc2/bcsstk14.html}{BCSSTK14 roof structure}. Timing covered CPU factorization and inversion, transfers, the GPU product and the displacement enclosure. All policies agreed on the endpoints. Exact dots verified all 3,261,636 entries. The selector chose 32-bit bins and saved a paired median of 1.273\,ms over uniform execution (four of seven wins). With a fresh process and shuffle seed, it saved 1.612\,ms (0.70\%, 27 of 31 wins, \paperref{Figure}{fig:paired-solve-savings}).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/SC27-Fig09-Paired-Solve-Savings-Single-Column.pdf}
-\caption{Paired full-solve savings on BCSSTK14 (A100). Each dot subtracts the mixed-selector time from the uniform time in one randomized round. Dashed lines show the process medians. The second process used the same stiffness matrix and a fresh shuffle seed.}
-\label{fig:paired-solve-savings}
-\Description{Four of seven differences in the initial run and 27 of 31 in the repeat are positive. The process medians are 1.273 and 1.612 milliseconds. The largest slowdown in the repeat is 11.879 milliseconds.}
-\end{figure}
+\input{\paperdir sections/calibrated-selection}

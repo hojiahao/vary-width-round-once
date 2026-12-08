@@ -2,7 +2,7 @@
 
 **Vary the Width, Round Once: Correctly Rounded FP64 Matrix Multiplication on GPUs**
 
-Author worksheet for the mandatory online AD form, updated 7 December 2026. The SC27 public instructions specify two parts and six identification fields per artifact. The conference site currently marks its reproducibility GitHub template as forthcoming. The submission system generates the appendix from the form. [SC27 field descriptions](https://sc27.supercomputing.org/program/papers/ad-ae-appendices/) · [SC27 Reproducibility Initiative](https://sc27.supercomputing.org/program/papers/reproducibility-initiative/)
+Author worksheet for the mandatory online AD form, updated 8 December 2026. The SC27 public instructions specify two parts and six identification fields per artifact. The conference site currently marks its reproducibility GitHub template as forthcoming. The submission system generates the appendix from the form. [SC27 field descriptions](https://sc27.supercomputing.org/program/papers/ad-ae-appendices/) · [SC27 Reproducibility Initiative](https://sc27.supercomputing.org/program/papers/reproducibility-initiative/)
 
 ## Part 1. Contributions and artifacts
 
@@ -15,6 +15,8 @@ The artifacts include the exact-product implementation, a baseline rule for modu
 | A1. Exact product kernels, edge inputs and independent integer/rational references | C1 | Numerical theorem implementation and output-bit checks in “Output bits and external implementations” |
 | A2. Uniform, grouped and automatic GPU plans, benchmark operands, timing logs and analyses | C2 | Figure 1 (channels and crossover), Figure 2 (51 per-input comparisons), Figure 3 (shape sensitivity), Figure 4 (per-stage GPU profiles), Figure 5 (NearSum comparison), Figure 6 (51 matched inputs on A100, H100 NVL, H200, B200, B300 and RTX PRO 6000), Figure 7 (controlled width densities), strategy timings, decision-rule ablations and captured product replays |
 | A3. Directed-rounding extension, C-XSC integration and captured certificate inputs and endpoints | C3 | Verified-solve timing table, endpoint comparisons and policy attribution |
+
+The additional five-family study for C2 uses 845 synthetic stage timings, ten inputs and seven randomized paired rounds per input on an A100. The source checkout includes `runbooks/selector-transfer` with the frozen protocols, calibration data and coefficients, per-round logs for all five policies and source to regenerate the whole-program table and paired plot. Call-time sums include all target products per program. The separate full on-host archive also contains the checkable scientific outputs. The earlier three-artifact review ZIP was packaged before this experiment.
 
 ## Part 2. Artifact identification
 

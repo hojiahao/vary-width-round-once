@@ -1,0 +1,27 @@
+% Generated from the five-policy raw logs by manuscript_display.py.
+\begin{table}[t]\centering
+\caption{Five scientific applications on A100. The reference column gives median complete time with the mixed rule. Savings give median paired differences (mixed minus calibrated, ms). Wins count faster calibrated runs out of seven, for target products (P) and the whole application (A).}
+\label{tab:calibrated-scientific}
+\Description{The ten rows include eight initial inputs and two separately registered extensions, BCSSTK13 and methane. Positive savings favor the calibrated rule.}
+\small\setlength{\tabcolsep}{2.4pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& Reference & \multicolumn{2}{c}{Savings (ms)} & \multicolumn{2}{c@{}}{Wins}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Input & (ms) & Products & Application & P & A \\ \midrule
+PPE354 & 31.6 & $-0.136$ & $-0.098$ & 0 & 3 \\
+PPE3594 & 5,616.6 & $+13.418$ & $+6.900$ & 4 & 4 \\
+\addlinespace[1pt]
+BCSSTK14 & 235.0 & $+0.613$ & $+0.942$ & 5 & 4 \\
+BCSSTK13 & 303.2 & $+2.451$ & $+0.799$ & 7 & 5 \\
+\addlinespace[1pt]
+Water & 83.9 & $-0.049$ & $+0.221$ & 0 & 4 \\
+Methane & 122.2 & $-0.200$ & $-0.396$ & 0 & 2 \\
+\addlinespace[1pt]
+WELL1033 & 71.1 & $-0.041$ & $-0.280$ & 3 & 2 \\
+ILLC1033 & 71.7 & $+0.263$ & $-0.717$ & 4 & 3 \\
+\addlinespace[1pt]
+mcp100 & 188.5 & $-0.017$ & $-0.075$ & 2 & 3 \\
+mcp250-1 & 1,891.8 & $+0.316$ & $+2.272$ & 7 & 5 \\
+\bottomrule\end{tabular*}
+\end{table}

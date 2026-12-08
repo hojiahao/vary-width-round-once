@@ -1,0 +1,55 @@
+\documentclass[tikz,border=0bp]{standalone}
+\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{product}{HTML}{17618C}\definecolor{program}{HTML}{AD4C21}
+\definecolor{grid}{HTML}{D3DADD}\definecolor{ink}{HTML}{23313A}
+\begin{document}\begin{tikzpicture}[x=1bp,y=1bp,text=ink,font=\fontsize{8.5}{10}\selectfont]
+\useasboundingbox (0,0) rectangle (240,98);
+\fill[product] (63,92) circle[radius=1.6bp];
+\node[anchor=west] at (67,92) {Products};
+\fill[program] (120,94)--(122,90)--(118,90)--cycle;
+\node[anchor=west] at (124,92) {Whole program};
+\draw[ink!70,line width=.5bp] (83.80,25)--(83.80,83);
+\node at (83.80,17) {0};
+\draw[grid,line width=.5bp] (128.30,25)--(128.30,83);
+\node at (128.30,17) {5};
+\draw[grid,line width=.5bp] (172.80,25)--(172.80,83);
+\node at (172.80,17) {10};
+\draw[grid,line width=.5bp] (217.30,25)--(217.30,83);
+\node at (217.30,17) {15};
+\node at (146,5) {Time saved relative to mixed rule (\%)};
+\node[anchor=east] at (59,70) {BCSSTK13};
+\filldraw[fill=product,draw=white,line width=.18bp] (143.13,71.85) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (155.26,72.90) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (150.79,73.95) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (176.87,75.00) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (94.10,76.05) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (126.64,77.10) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (152.49,78.15) circle[radius=1.55bp];
+\draw[product,line width=1.2bp] (150.79,70.4)--(150.79,79.6);
+\filldraw[fill=program,draw=white,line width=.18bp] (102.43,62.65)--(104.13,59.45)--(100.73,59.45)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (86.13,63.70)--(87.83,60.50)--(84.43,60.50)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (92.81,64.75)--(94.51,61.55)--(91.11,61.55)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (82.08,65.80)--(83.78,62.60)--(80.38,62.60)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (78.24,66.85)--(79.94,63.65)--(76.54,63.65)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (84.13,67.90)--(85.83,64.70)--(82.43,64.70)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (98.44,68.95)--(100.14,65.75)--(96.74,65.75)--cycle;
+\draw[program,line width=1.2bp] (86.13,59.4)--(86.13,68.6);
+\node[anchor=east] at (59,38) {mcp250-1};
+\filldraw[fill=product,draw=white,line width=.18bp] (194.06,39.85) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (214.30,40.90) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (196.66,41.95) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (184.45,43.00) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (220.51,44.05) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (210.72,45.10) circle[radius=1.55bp];
+\filldraw[fill=product,draw=white,line width=.18bp] (207.64,46.15) circle[radius=1.55bp];
+\draw[product,line width=1.2bp] (207.64,38.4)--(207.64,47.6);
+\filldraw[fill=program,draw=white,line width=.18bp] (75.93,30.65)--(77.63,27.45)--(74.23,27.45)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (85.68,31.70)--(87.38,28.50)--(83.98,28.50)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (87.64,32.75)--(89.34,29.55)--(85.94,29.55)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (84.38,33.80)--(86.08,30.60)--(82.68,30.60)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (84.87,34.85)--(86.57,31.65)--(83.17,31.65)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (136.44,35.90)--(138.14,32.70)--(134.74,32.70)--cycle;
+\filldraw[fill=program,draw=white,line width=.18bp] (76.04,36.95)--(77.74,33.75)--(74.34,33.75)--cycle;
+\draw[program,line width=1.2bp] (84.87,27.4)--(84.87,36.6);
+\end{tikzpicture}\end{document}

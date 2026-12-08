@@ -1,0 +1,76 @@
+% !TeX program = pdflatex
+% Companion single-page tables and figure. The main manuscript is sigconf.tex.
+\IfFileExists{./acmart.cls}
+  {\def\classdir{./}\def\paperdir{samples/}}
+  {\def\classdir{../}\def\paperdir{./}}
+\documentclass[sigconf,nonacm,anonymous,balance=false]{\classdir acmart}
+\graphicspath{{\paperdir}}
+\settopmatter{printacmref=false}
+\begin{document}
+\title{Vary the Width, Round Once: Additional Application Measurements}
+\author{Anonymous Author}
+\maketitle
+\section*{Application timing}
+The measurements accompany the GPU study of correctly rounded binary64 matrix products. They report the earlier cross-device tests with the original selector and a repeat of the structural verification with the mixed selector. Each comparison uses the participating policies in the same trial.
+\begin{table}[t]
+\caption{Application wall time (median, ms) by host and policy. Timers cover fitting through prediction for diabetes, the data split through posterior covariance for California, file reads through prediction for Adult, and eigensolve through verification for PPE.}
+\label{tab:h200-applications}
+\Description{H200 and RTX PRO 6000 were used for two Gaussian processes and ridge regression. On the larger electronic spectrum, 32-bit bins reduced solve and verification times on H100 NVL, B200 and RTX PRO 6000.}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Application & Uniform & 8-bit & 32-bit & Selector\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{H100 NVL}}\\
+PPE354 & 26.96 & 30.26 & 27.20 & 26.80\\
+PPE3594 & 7161 & 8667 & 4560 & 7174\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textbf{H200 SXM}}\\
+Diabetes GP   & 12.89 & 12.98 & 12.92 & 12.90\\
+California GP & 106.37 & 106.62 & 106.34 & 106.36\\
+Adult ridge   & 165.04 & 164.34 & 165.77 & 162.78\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textbf{B200}}\\
+PPE354 & 15.74 & 19.18 & 16.12 & 15.75\\
+PPE3594 & 3368 & 6173 & 2656 & 3370\\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\textbf{RTX PRO 6000}}\\
+Diabetes GP & 44.81 & 44.78 & 50.35 & 35.61\\
+California GP & 110.55 & 110.92 & 110.58 & 109.45\\
+Adult ridge & 164.57 & 164.63 & 167.80 & 162.36\\
+PPE354 & 25.79 & 28.80 & 26.04 & 25.78\\
+PPE3594 & 6842 & 7515 & 4407 & 6301\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For the H200, timers include transfers. Every policy agreed on the reference products and predictions. All 21 diabetes rounds selected uniform execution. The California calculation used 1,536 training and 1,024 test sites. Across 13 Adult rounds, fixed 8-bit bins saved a paired median of $-0.75$\,ms over uniform execution (95\% bootstrap interval $-3.84$ to $2.79$\,ms). On RTX, all three learning applications had paired 95\% intervals for savings over uniform that included zero. A 12\,MiB/s transfer overlapped the later B200 PPE rounds.
+
+\section*{Earlier four-policy solve times}
+The A100 mixed-rule trial preceded the independently rerun comparisons with NearSum and with the calibrated selector. Times in this table can be compared within a row.
+\begin{table}[t]\centering
+\caption{A100 complete solve and verification medians over seven randomized rounds per input.}
+\Description{PPE3594 with 32-bit bins or the mixed selector took about 5.9 seconds, compared with 10.7 seconds for uniform.}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Application & Uniform & 8-bit & 32-bit & Mixed \\
+\midrule
+PPE3594 (s) & 10.716 & 10.351 & 5.872 & 5.890 \\
+PPE354 (ms) & 33.330 & 39.135 & 33.807 & 33.503 \\
+BCSSTK14 (ms) & 230.963 & 232.156 & 231.231 & 231.875 \\
+\bottomrule
+\end{tabular*}\end{table}
+
+\section*{Paired structural solves}
+All policies returned the same end points for the BCSSTK14 displacement enclosure. The timed path includes CPU factorization and inversion, transfers and one GPU product. In the initial process, four of seven pairs favored the mixed selector over the uniform plan. In a second process, 27 of 31 did so (Figure~\ref{fig:paired-solve-savings}).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig09-Paired-Solve-Savings-Single-Column.pdf}
+\caption{Paired full-solve savings on BCSSTK14 (A100). Each dot subtracts the mixed-selector time from the uniform time in one randomized round. Dashed lines show the process medians. The second process used the same stiffness matrix and a fresh shuffle seed.}
+\label{fig:paired-solve-savings}
+\Description{Four of seven differences in the initial run and 27 of 31 in the repeat are positive. The process medians are 1.273 and 1.612 milliseconds. The largest slowdown in the repeat is 11.879 milliseconds.}
+\end{figure}
+\end{document}

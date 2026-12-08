@@ -33,6 +33,8 @@ The coefficient 108 estimates the cost of a wide term at twice the 54-prime basi
 \end{equation}
 The six-device comparison and ablation use an earlier A100 rule. It uses the same margin and per-rectangle charge and tests 8-bit bins only when the uniform plan and every group fit the residue basis (\paperref{Sections}{subsec:grouping} and~\ref{subsec:b300-transfer}). For plans that can mix modular products and wide accumulation, we calibrated \eqref{eq:mixed-score} on PPE3594 and froze it before evaluating BCSSTK14. At run time, the rule needs only operand widths and dimensions.
 
+We also ranked the three plans by predicted time on the A100. We collected 845 synthetic timings over 13 shapes for packing, modular multiplication, reconstruction and wide accumulation. Each stage model used nonnegative least squares on relative errors in median times. Features included padded operand and multiply-add counts, reconstruction limb counts and wide terms. The planner charges once per packed group and sums the predicted stage times. Its coefficients were frozen for all ten inputs (\paperref{Section}{subsec:calibrated-apps}).
+
 Each residue plane supplies a Level~3 BLAS product~\cite{level3}. Changing rectangle size changes packed-panel reuse~\cite{gotogemm}, register blocking and on-chip reuse~\cite{volkovgpu,fermigemm}. Tall-and-skinny~\cite{tsm2x} and batched kernels~\cite{batchedgemm,smallbatched} exploit different geometries. Operational intensity relates arithmetic to memory traffic~\cite{roofline}. Here the kernel stays fixed across the candidate partitions.
 
 \begin{paperpseudocode}{alg:certified-product}{Correctly rounded matrix product}

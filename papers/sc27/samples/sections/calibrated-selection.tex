@@ -1,0 +1,18 @@
+% !TeX root = ../sigconf.tex
+\subsection{Choosing plans across five scientific applications}
+\label{subsec:calibrated-apps}
+An A100 ran uniform execution, both fixed bin widths, the mixed rule and the calibrated rule (\paperref{Section}{sec:execution}). Each policy ran once for warmup and seven times in shuffled order. We measured all target products, including planning and transfers, and wall time through the final application result. All five policies agreed bit for bit on the products and final outputs.
+
+\input{\paperdir sections/table-selector-transfer}
+
+On the \href{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/lsq/lsq.html}{surveying matrices}, three products verified enclosures of all 320 singular values. On the two \href{https://github.com/vsdp/SDPLIB}{semidefinite relaxations}, two products certified primal and dual bounds on the optimal objective after a CSDP solve. The inputs and checks were fixed before timing. BCSSTK13 and methane were registered separately after the initial eight inputs. Each molecular calculation included all 15 contractions in its \href{https://pyscf.org/user/mp.html}{density-fitted second-order M\o ller--Plesset energy}.
+
+On PPE3594, both rules selected 32-bit bins twice. Median complete time was 10.478\,s for uniform execution, 5.606\,s for fixed bins and 5.610\,s for the calibrated rule. Calibration beat the mixed rule on target products in all seven rounds on two inputs (\paperref{Figure}{fig:calibrated-pairs}). It changed 8- to 32-bit bins on BCSSTK13 and assigned 32-bit bins to the primal product and uniform execution to the dual product on mcp250-1. Both programs finished sooner in five of seven pairs. On the two surveying inputs, the complete program took a median 0.280 and 0.717\,ms longer with calibration (\paperref{Table}{tab:calibrated-scientific}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/SC27-Fig09-Paired-Selector-Savings-Single-Column.pdf}
+\caption{Paired savings for the two cases with faster products in every round. Each difference is divided by the mixed rule's time for the same metric. Vertical ticks mark medians. \paperref{Table}{tab:calibrated-scientific} includes all ten inputs.}
+\label{fig:calibrated-pairs}
+\Description{Product savings are positive in all seven rounds on BCSSTK13 and mcp250-1. Whole-program savings vary in sign on each input.}
+\end{figure}
