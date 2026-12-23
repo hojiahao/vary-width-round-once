@@ -28,7 +28,11 @@ for path in sorted(glob.glob('experiments/results/verified/final-*.csv')):
     assert rows and all(int(r['public_return_code']) == int(r['solution_endpoint_differences']) == 0 for r in rows), path
 print("The structural and covariance solve records agree on every reported endpoint.")
 PY
-python3 runbooks/eigenspectrum/check_sc_table7.py
+table_args=()
+if [[ -n "${SC27_SECTIONS:-}" ]]; then
+    table_args=(--tex "$SC27_SECTIONS/applications.tex")
+fi
+python3 runbooks/eigenspectrum/check_sc_table7.py "${table_args[@]}"
 
 (cd runbooks/eigenspectrum/nearsum && sha256sum --quiet -c SHA256SUMS)
 fresh=runbooks/eigenspectrum/results/artifact-reproduction-a100
@@ -44,8 +48,21 @@ python3 reproduction/correctness/make_rounding_inputs.py "$tmp/edges" > "$tmp/co
 (cd "$tmp/edges" && sha256sum --quiet -c "$here/$fresh/a1/inputs.sha256")
 echo 'Fresh A100 application timings, 2,244 A2 calls and both regenerated A1 input hashes agree.'
 
-# Compare the ten application rows with the manuscript using only the standard library.
-python3 - "$tmp/table-selector-transfer.tex" <<'PYTABLE'
+# Reconstruct all ten inputs from the five-policy logs, without a manuscript.
+study=runbooks/selector-transfer
+data=$study/results/a100
+python3 "$study/paired_analysis.py" "$data/raw" "$tmp/analysis"
+python3 "$study/paired_analysis.py" "$data/raw" "$tmp/analysis-extension" \
+    --extension BCSSTK13 --extension Methane-DFMP2
+for panel in analysis analysis-extension; do
+    for summary in paired-program-savings.csv policy-medians.csv; do
+        cmp "$tmp/$panel/$summary" "$data/$panel/$summary"
+    done
+done
+echo 'All ten application summaries agree with the five-policy raw logs.'
+
+if [[ -n "${SC27_SECTIONS:-}" ]]; then
+    python3 - "$tmp/table-selector-transfer.tex" <<'PYTABLE'
 from pathlib import Path
 import sys
 study = Path("runbooks/selector-transfer")
@@ -53,5 +70,6 @@ sys.path.insert(0, str(study))
 from manuscript_display import measurements, table
 table(measurements(study / "results/a100/raw"), Path(sys.argv[1]))
 PYTABLE
-cmp "$tmp/table-selector-transfer.tex" papers/sc27/samples/sections/table-selector-transfer.tex
-echo 'All ten Table 10 rows agree with the five-policy raw application logs.'
+    cmp "$tmp/table-selector-transfer.tex" "$SC27_SECTIONS/table-selector-transfer.tex"
+    echo 'All ten rows match the supplied table.'
+fi

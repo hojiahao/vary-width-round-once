@@ -12,7 +12,7 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-PAPERS = HERE.parents[1] / "papers"
+OUTPUT = HERE.parents[1] / "build/mixed-width"
 
 
 def paired_savings(path):
@@ -100,8 +100,8 @@ def render(tex_path, pdf_path, source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", default=HERE / "results", type=Path)
-    parser.add_argument("--icml", default=PAPERS / "icml2027" / "figures", type=Path)
-    parser.add_argument("--sc", default=PAPERS / "sc27" / "samples" / "figures", type=Path)
+    parser.add_argument("--icml", default=OUTPUT / "icml", type=Path)
+    parser.add_argument("--sc", default=OUTPUT / "sc", type=Path)
     args = parser.parse_args()
     runs = [paired_savings(args.results / name / "timings.csv")
             for name in ["bcsstk14", "replication-bcsstk14"]]

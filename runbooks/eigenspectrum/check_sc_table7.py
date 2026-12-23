@@ -58,9 +58,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--four-dir", type=Path, default=HERE.parent / "mixed-width/results")
     parser.add_argument("--five-dir", type=Path, default=HERE / "results/nearsum-a100/run")
-    parser.add_argument("--tex", type=Path,
-                        default=HERE.parents[1] / "papers/sc27/samples/sections/evaluation.tex")
+    parser.add_argument("--tex", type=Path, help="Also compare the five-policy rows with a supplied LaTeX table")
     args = parser.parse_args()
+    if args.tex is None:
+        for row in table_rows(args.four_dir, args.five_dir):
+            print(" | ".join(row))
+        return
     tex = args.tex.read_text()
     body = tex.split(r"\label{tab:a100-mixed}", 1)[1].split(r"\end{table}", 1)[0]
     expected = [row.split("&") for row in body.splitlines()

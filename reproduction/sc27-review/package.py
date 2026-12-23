@@ -10,7 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PREP = Path(__file__).resolve().parent
-MANUSCRIPT_TABLE = 'papers/sc27/samples/sections/evaluation.tex'
 
 
 def members():
@@ -18,11 +17,10 @@ def members():
     if len(paths) != len(set(paths)):
         raise ValueError('duplicate review input')
     files={name: (ROOT/name).read_bytes() for name in paths}
-    source = (ROOT/MANUSCRIPT_TABLE).read_text()
-    marker = source.index(r'\label{tab:a100-mixed}')
-    start = source.rindex(r'\begin{table}',0,marker)
-    end = source.index(r'\end{table}',marker)+len(r'\end{table}')
-    files[MANUSCRIPT_TABLE] = (source[start:end]+'\n').encode()
+    # The optimized kernels use additional headers in newer checkouts.
+    for name in ('src/cuda/gpu_direct_crt.cuh', 'src/cuda/short_dot_selector.hpp'):
+        if (ROOT / name).is_file():
+            files[name] = (ROOT / name).read_bytes()
     # Keep hardware/software details while dropping the author's public commit identifier.
     env_path='runbooks/eigenspectrum/results/artifact-reproduction-a100/env.json'
     env=json.loads(files[env_path])
@@ -30,7 +28,6 @@ def members():
     files[env_path]=(json.dumps(env,indent=2)+'\n').encode()
     for name in ('README.md','check-review.sh','run-gpu.sh'):
         files[name] = (PREP/name).read_bytes()
-    files['SC27-review-form.md']=(ROOT/'papers/sc27/samples/artifact/SC27-review-form.md').read_bytes()
     files['THIRD-PARTY.md']=(PREP.parent/'sc27-third-party.md').read_bytes()
     return files
 

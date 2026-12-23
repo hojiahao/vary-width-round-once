@@ -22,4 +22,4 @@ The eight primary inputs and the two additional inputs are archived with the sam
 
 ## Manuscript displays
 
-Run `python3 runbooks/selector-transfer/manuscript_display.py` from the checkout with pdfLaTeX and TikZ installed. It checks for all five policies and all seven paired rounds per input before regenerating the SC table and vector figure. The table lists all ten inputs. The figure shows every paired round on the two inputs whose products improved in all seven rounds. The small offset between points is for legibility.
+Run `python3 runbooks/selector-transfer/manuscript_display.py` from the checkout with pdfLaTeX and TikZ installed. It checks for all five policies and all seven paired rounds per input before regenerating the table and vector figure under `build/selector-transfer/`. Use `--paper DIR` to choose another output directory. The table lists all ten inputs. The figure shows every paired round on the two inputs whose products improved in all seven rounds. The small offset between points is for legibility.

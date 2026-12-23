@@ -8,7 +8,7 @@ from paired_analysis import extract, INPUTS, EXTENSIONS, ROUNDS
 
 
 HERE = Path(__file__).resolve().parent
-PAPER = HERE.parents[1] / "papers/sc27/samples"
+OUTPUT = HERE.parents[1] / "build/selector-transfer"
 ORDER = [
     ("PPE354", "PPE354"), ("PPE3594", "PPE3594"),
     ("BCSSTK14", "BCSSTK14"), ("BCSSTK13", "BCSSTK13"),
@@ -128,8 +128,10 @@ def figure(rows, destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=HERE / "results/a100/raw")
-    parser.add_argument("--paper", type=Path, default=PAPER)
+    parser.add_argument("--paper", type=Path, default=OUTPUT)
     options = parser.parse_args()
     trials = measurements(options.raw)
+    for subdir in ("sections", "figures"):
+        (options.paper / subdir).mkdir(parents=True, exist_ok=True)
     table(trials, options.paper / "sections/table-selector-transfer.tex")
     figure(trials, options.paper / "figures/SC27-Fig09-Paired-Selector-Savings-Single-Column.pdf")

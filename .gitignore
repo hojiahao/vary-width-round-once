@@ -1,6 +1,12 @@
 /build/
 /build-*/
 /runs/
+/paper/
+/papers/
+/manuscript/
+/manuscripts/
+/SC27/
+/ICML2027-*/
 /.venv/
 **/__pycache__/
 *.pyc
