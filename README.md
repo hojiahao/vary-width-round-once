@@ -54,9 +54,22 @@ The benchmark writes per-run timings and reference checks to `runs/smoke-timing.
 
 ## Reproduce the measurements
 
+To check the archived results on a CPU, install Python 3 and the build
+dependencies above. From the repository root, build the offline bundle and
+run its checks in a fresh directory.
+
+```sh
+python3 reproduction/sc27-review/package.py build/sc27-review.zip
+python3 -m zipfile -e build/sc27-review.zip build/replay
+bash build/replay/sc27-review-artifact/check-review.sh
+```
+
+The script checks file hashes, runs the CPU reference tests and recomputes
+the summaries from the archived GPU measurements. The [replay guide](reproduction/sc27-review/README.md)
+also explains how to collect new GPU measurements.
+
 - [Build options and binary input format](docs/build.md)
 - [Cross-device benchmark protocol](runbooks/matched/)
 - [Archived timings and input shapes](experiments/results/timings/)
 - [Eigenvalue verification](runbooks/eigenspectrum/)
 - [Mixed-width selection and structural solves](runbooks/mixed-width/)
-- [Offline replay and data checks](reproduction/sc27-review/README.md)
