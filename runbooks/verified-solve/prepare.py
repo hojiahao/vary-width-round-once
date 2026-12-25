@@ -21,9 +21,9 @@ def verify(path, digest):
         raise ValueError(f"unexpected SHA-256 for {path.name}")
 
 
-def prepare(binary, directory):
+def prepare(binary, directory, source=None):
     directory.mkdir(parents=True, exist_ok=True)
-    source = directory / "bcsstk10.tar.gz"
+    source = source or directory / "bcsstk10.tar.gz"
     if not source.exists():
         with urlopen(SOURCE, timeout=60) as response:
             source.write_bytes(response.read())
@@ -45,6 +45,8 @@ def prepare(binary, directory):
         for row in dense:
             print(" ".join(format(x, ".17g") for x in row), file=out)
     verify(path, EXPECTED[path.name])
+    if binary is None:
+        return
     subprocess.run([binary.resolve(), "--capture", path, directory / "bcsstk10"],
                    env=dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1"), check=True)
     for name, digest in EXPECTED.items():

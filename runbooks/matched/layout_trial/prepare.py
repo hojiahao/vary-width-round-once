@@ -29,8 +29,6 @@ for name in ("paired.cu", "paired.py", "run_matched.py", "selector_trial_audit.p
     shutil.copyfile(MATCHED / name, OUT / name)
 for name in ("layout_plan.cuh", "layout_reference.py", "run.sh", "PROTOCOL.md", "manifest.csv"):
     shutil.copyfile(HERE / name, OUT / name)
-archive = MATCHED.parents[2] / "data/experiments/results/sc27-a100-selector-20261223"
-shutil.copyfile(archive / "calibration.csv", OUT / "calibration.csv")
 stage(CUDA / "gpu_methods.cuh", [
     ("width_rule, automatic_short_dot,", "width_rule, automatic_short_dot, automatic_layout,"),
     ("inline Method histogram_plan(", '#include "layout_plan.cuh"\n\ninline Method histogram_plan('),
@@ -42,6 +40,11 @@ stage(CUDA / "gpu_methods.cuh", [
      "            selected_ = detail::layout_plan(left_.host_width, right_.host_width, k_, rows, cols);\n"
      "        } else if (hist && large_product) {"),
 ])
+if sys.argv[2:] == ["--gpu-only"]:
+    # The paired trial fits its own stage model and only needs the layout arm.
+    raise SystemExit(0)
+archive = MATCHED.parents[2] / "data/experiments/results/sc27-a100-selector-20261223"
+shutil.copyfile(archive / "calibration.csv", OUT / "calibration.csv")
 stage(MATCHED / "selector_trial.cu", [
     ("case 8: return Method::automatic_short_dot;",
      "case 8: return Method::automatic_short_dot;\n        case 9: return Method::automatic_layout;"),

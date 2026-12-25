@@ -1,5 +1,57 @@
 # Threaded verified linear solve
 
+## Paired CPU and GPU run on one host
+
+Use a fresh build directory and Linux x86-64 with a current Python 3.10+
+including the tarfile data filter, CMake, g++, OpenMP, util-linux,
+nvcc and cuBLAS. Put the three pinned source files linked below in
+INPUTS using the names cxsc-2-5-4.tar.gz, bcsstk10.tar.gz and bcsstk24.mtx.gz.
+For offline installation also place the scipy-openblas32 0.3.30.0.8
+manylinux2014 x86-64 wheel there. Both build entry points verify the
+wheel and extract its shared libraries offline. If it is absent, a fresh
+build uses pip to obtain OpenBLAS. MODEL is the calibration file for the GPU being
+tested, generated as in [the joint protocol](../selector-transfer/joint-protocol.md).
+Run from this directory. The example targets an A100.
+
+~~~sh
+python3 -B paired.py build INPUTS BUILD --sm 80 --jobs 8
+python3 -B paired.py run BUILD OUTPUT --model MODEL --rounds 4
+python3 -B paired.py check OUTPUT
+~~~
+
+The host selects one logical CPU per available physical core using the
+process affinity and Linux SMT topology. The visible cgroup CPU quota
+and the pinned OpenBLAS limit of 64 workers cap the default. The optional
+--threads flag can reduce the count. Inspect OUTPUT/protocol.json and
+lscpu.txt before describing a result as full-core. The manifest records
+the affinity by core, selected CPUs, visible devices, driver and hashes
+of the model, binaries and matrices. Repeating the run command with the
+same settings skips verified, completed matrices and restarts any interrupted
+matrix. Use a fresh output directory for a new configuration.
+
+Each matrix gets one warm-up pair followed by four timed pairs by default.
+The first timed pair runs CPU then GPU, and the order alternates. Both
+calls form their own OpenBLAS inverse and run the same C-XSC LinSolve
+refinement and inclusion checks. Only the construction of the interval
+matrix I−RA differs. The CPU uses the sparse-column algorithm below. The
+GPU uses the joint planner, exact Garner reconstruction with reciprocal
+reduction, and directed rounding of the full residual. The wide fallback
+adds the diagonal unit before extracting either bound. The nearest-only
+shortcuts are disabled. The planning coefficients come from the common
+GEMM calibration, so they approximate the cost of the two-output epilogue.
+
+The timer covers LinSolve, including packing host data, allocations, host
+planning, device transfers, GPU work and conversion back to C-XSC intervals.
+Both inverse and certificate matrices are retained until the paired check,
+with their release outside the timer. The online check compares all inverse
+entries, both certificate endpoints and both solution endpoints bit for bit.
+Any difference fails the run. Each binary record stores the CPU and GPU
+solution intervals as four little-endian doubles per unknown. The offline
+check reads those intervals, checks the recorded comparison counts and
+recomputes the summary. Speedups are medians of within-pair time ratios.
+
+## Historical CPU-only replay
+
 The offline check uses Python 3.10+ and the adjacent `paired/` directory in the review archive. It reads all saved binary64 solution intervals, checks their order, width and intersection with the first warm-up enclosure, verifies status and worker counts and recomputes three-run medians. It also checks the recorded mismatch counts for the independent archived certificate replay. It requires no network or CUDA.
 
 ```sh

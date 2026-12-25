@@ -1,5 +1,59 @@
 # Matched GPU timings
 
+## A100 joint planner versus the 11 earlier methods
+
+Stage the code and archived inputs on the CPU host. The second argument is
+the root of the SC27 experiment archive with its `code/` and `data/` trees.
+The staged directory is portable. Only its small source bundle needs to
+travel to the GPU host. Run `check` before renting hardware.
+
+```sh
+bash runbooks/matched/hybrid_peers/run_joint.sh /tmp/peer212 "$SC27_RESULTS" prepare
+bash /tmp/peer212/launch.sh check
+```
+
+The CPU check uses g++ (C++17), Boost headers, Python 3.11+, NumPy and SciPy.
+It regenerates and checks one input or small suite at a time and discards
+the matrices. The 212 archived SHA-256 values bind the operands and 512
+exact witnesses per product. Scalar libm for the Fiji trigonometric and
+exponential functions reproduces the archived EPYC values on newer NumPy
+builds. Any input drift stops the study.
+
+On a single A100 with the CUDA 13.2 development toolkit (including cuBLAS,
+cuBLASLt, NVTX and cuSPARSE), GNU make, patch, and the CPU dependencies,
+run the following in the transferred directory. Allow 3.89 GiB for inputs
+plus compiler scratch. Use `PEER212_SCRATCH` to choose a fresh input folder.
+On a host with eight vCPUs and 16 GiB RAM the defaults are four build jobs
+(`JOBS`) and four input workers (`PEER212_INPUT_JOBS`). The low-disk CPU
+check always uses one worker.
+
+```sh
+bash launch.sh
+```
+
+The launcher overlaps input generation with compilation. It builds the
+archived GEMMul8 3.5.7 and patched cuOzBLAS 1.5a02 and fits the four-stage
+model on 845 new observations. To build ahead of time use `bash launch.sh build`.
+To reuse a calibration collected on this device with the same kernels, run
+`OZAKI_TIME_MODEL=/path/to/model.txt bash launch.sh run`. The model and its
+digest are recorded in `results/`. Preserve that directory and run
+`bash launch.sh audit` for offline recomputation.
+
+Each case has 11 randomized blocks of all 12 methods in one process. Each
+call has an immediate warm-up. The timed interval covers dispatch, planning,
+execution and synchronization. Each output is checked bitwise against
+uniform execution, plus the independent witnesses. The new `auto-joint`
+arm uses the same planner and arithmetic flags as the six-device study.
+The original fixed hybrid remains an independent control. The audit checks
+the input identities, shuffled order, dispatch and medians across 27,984
+calls. In `results/trial/comparison.csv`, all-case time and pass counts show
+the speed–accuracy tradeoff. Paired ratios use only the products matching
+both checks in every round for that competitor. A ratio above one favors
+`auto-joint`. Prior runs can still be replayed with
+`python3 -IB runbooks/matched/hybrid_peers/audit.py /path/to/joint51`.
+
+## Original 51 rectangles
+
 The [manifest](matched-inputs.csv) fixes the shapes, distributions, RNG seeds, 512 reference coordinates per input, and SHA-256 digests for 51 matrices. The generator stores both operands and the reference outputs in the hashed file. Regeneration uses C++ standard-library random distributions. A different implementation can yield different bytes. The runner checks every digest before recording a time.
 
 After building the CPU generator and the CUDA benchmark, run the following from the repository root. Use a fresh output directory on each host. One split is materialized in temporary storage at a time.

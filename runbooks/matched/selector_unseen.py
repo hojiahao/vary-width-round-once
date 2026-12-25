@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
 """
 
 
-def generate(output, include, shapes=SHAPES):
+def generate(output, include, shapes=SHAPES, *, manifest_only=False):
     prior = {tuple(int(r[key]) for key in ("m", "n", "k")) for r in read_manifest()}
     if len(set(shapes)) != len(shapes) or prior.intersection(shapes):
         raise ValueError("repeated or previously measured shape")
@@ -127,6 +127,8 @@ def generate(output, include, shapes=SHAPES):
                                      distribution=mode, seed=seed, references=REFERENCES,
                                      sha256=digest(path)))
                 print(name, manifest[-1]["sha256"], flush=True)
+                if manifest_only:
+                    path.unlink()
     write_csv(output / "manifest.csv", manifest)
 
 

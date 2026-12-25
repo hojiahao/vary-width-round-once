@@ -3,6 +3,9 @@
 #include "gpu_residue.cuh"
 #include "gpu_wide.cuh"
 #include <cublas_v2.h>
+#ifdef OZAKI_ENABLE_LT_DISPATCH
+#include <cublasLt.h>
+#endif
 #include <cuda_runtime.h>
 
 #ifdef OZAKI_ENABLE_PLANNER_TIMING
@@ -30,6 +33,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -434,6 +438,9 @@ struct Side {
 #if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
 #include "gpu_truncated.cuh"
 #endif
+#ifdef OZAKI_ENABLE_LT_DISPATCH
+#include "gpu_lt_dispatch.cuh"
+#endif
 }  // namespace detail
 
 // Inputs remain device-resident, A stored row-major m x k and B-transpose
@@ -466,6 +473,10 @@ public:
         if (overlap) packing_.enable();
         overlap_ = overlap;
     }
+
+#ifdef OZAKI_ENABLE_LT_DISPATCH
+    void set_dispatch(detail::LtDispatch* dispatch) { dispatch_ = dispatch; }
+#endif
 
 #if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
     void force_repair_channels(int q) {
@@ -887,15 +898,28 @@ private:
                     &zero,result+sc*start,CUDA_R_32I,pm,CUBLAS_COMPUTE_32I,
                     CUBLAS_GEMM_DEFAULT_TENSOR_OP), "single-plane INT8 GEMM");
             } else {
-                detail::blas_check(cublasGemmStridedBatchedEx(blas_.value,CUBLAS_OP_T,CUBLAS_OP_N,
-                    pm,pn,kpad_,&one,a+sa*start,CUDA_R_8I,kpad_,sa,b+sb*start,CUDA_R_8I,kpad_,sb,
-                    &zero,result+sc*start,CUDA_R_32I,pm,sc,count,CUBLAS_COMPUTE_32I,
-                    CUBLAS_GEMM_DEFAULT_TENSOR_OP), "modular batched INT8 GEMM");
+                auto standard = [&] {
+                    detail::blas_check(cublasGemmStridedBatchedEx(blas_.value,CUBLAS_OP_T,CUBLAS_OP_N,
+                        pm,pn,kpad_,&one,a+sa*start,CUDA_R_8I,kpad_,sa,b+sb*start,CUDA_R_8I,kpad_,sb,
+                        &zero,result+sc*start,CUDA_R_32I,pm,sc,count,CUBLAS_COMPUTE_32I,
+                        CUBLAS_GEMM_DEFAULT_TENSOR_OP), "modular batched INT8 GEMM");
+                };
+#ifdef OZAKI_ENABLE_LT_DISPATCH
+                if (dispatch_) {
+                    dispatch_->run({pm,pn,kpad_,count,sa,sb}, a+sa*start, b+sb*start,
+                                   result+sc*start, standard);
+                    continue;
+                }
+#endif
+                standard();
             }
         }
     }
 
     detail::PackStream packing_;
+#ifdef OZAKI_ENABLE_LT_DISPATCH
+    detail::LtDispatch* dispatch_ = nullptr;
+#endif
     int channel_batch_ = ozgpu::max_q;
     bool overlap_ = false;
     int m_, n_, k_, kpad_, max_slab_rows_, panel_size_;

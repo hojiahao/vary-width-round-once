@@ -12,8 +12,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 HYBRID = Path.cwd()/"combo"
-sys.path.insert(0, str(HYBRID))
+sys.path[:0] = [str(HYBRID), str(HERE)]
 from hybrid import SEED, check, digest, identity, load, measure, prepare_one, run, upload, write_csv
+from paired import POLICY
 
 
 def module(pack):
@@ -31,7 +32,7 @@ FIELDS = ("case", "m", "n", "k", "rep", "position", "method", "checked", "full_c
           "differences_from_native", "identity_check", "replayed")
 
 
-def configure(dll):
+def configure(dll, joint=False):
     ptr, ui, si, fp = C.c_void_p, C.POINTER(C.c_uint), C.POINTER(C.c_int), C.POINTER(C.c_double)
     dll.peer_release.restype = dll.vendor_release.restype = None
     dll.peer_count.restype = C.c_int
@@ -58,7 +59,18 @@ def configure(dll):
             config[name] = dict(zip(keys, settings))
             modes.append(name)
     print("cuBLAS", config, flush=True)
-    return INTERNAL + PEERS.EXTERNAL + tuple(modes), config
+    internal = INTERNAL
+    if joint:
+        if tuple(modes) != VENDOR.EXTERNAL:
+            raise RuntimeError("212-input protocol requires all four cuBLAS modes")
+        dll.joint_policy.argtypes = []
+        dll.joint_policy.restype = C.c_int
+        dll.joint_id = dll.joint_policy()
+        if dll.joint_id < 0 or POLICY.get(dll.joint_id, "auto-joint") != "auto-joint":
+            raise RuntimeError("invalid joint policy id")
+        POLICY[dll.joint_id] = "auto-joint"
+        internal += ("auto-joint",)
+    return internal + PEERS.EXTERNAL + tuple(modes), config
 
 
 def trial(dll, case, inputs, methods, rounds, rng, writer, stream):
@@ -77,7 +89,10 @@ def trial(dll, case, inputs, methods, rounds, rng, writer, stream):
             order = list(methods)
             rng.shuffle(order)
             for pos, method in enumerate(order):
-                if method in INTERNAL:
+                if method == "auto-joint":
+                    timing = measure(dll, data, dll.joint_id)
+                    row = {key: timing[key] for key in ("ms", "selected", "mismatches", "full_mismatches")}
+                elif method in INTERNAL:
                     row = run(dll, data, method)
                 elif method in PEERS.EXTERNAL:
                     row = PEERS.peer(dll, data, method)
@@ -86,7 +101,7 @@ def trial(dll, case, inputs, methods, rounds, rng, writer, stream):
                 writer.writerow(dict(case=case["case"], m=m, n=n, k=k, rep=rep, position=pos,
                                      method=method, checked=case["references"], full_checked=m*n, **row))
                 stream.flush()
-                if method in INTERNAL and (row["mismatches"] or row["full_mismatches"]):
+                if method in (*INTERNAL, "auto-joint") and (row["mismatches"] or row["full_mismatches"]):
                     raise ArithmeticError(f"{method} mismatch on {path}")
                 if method == "hybrid":
                     checked = row["identity_check"]
@@ -114,6 +129,7 @@ def main():
         parser.add_argument("--"+name, type=Path, required=True)
     parser.add_argument("--lib", type=Path, default=HERE/"all.so")
     parser.add_argument("--rounds", type=int, default=11)
+    parser.add_argument("--auto-joint", action="store_true", help="include the calibrated six-device planner")
     args = parser.parse_args()
     with args.manifest.open(newline="") as f:
         cases = list(csv.DictReader(f))
@@ -121,10 +137,17 @@ def main():
         parser.error("expected unique cases and positive rounds")
     if any(k.startswith(("CUBLAS_EMULAT", "CUBLAS_FIXEDPOINT_EMULATION")) for k in os.environ):
         parser.error("unset cuBLAS emulation overrides")
+    if args.auto_joint:
+        from audit import check_suite
+        check_suite(cases)
+        if args.rounds != 11:
+            parser.error("expected 11 rounds for the 212-input comparison")
+        model = Path(os.environ["OZAKI_TIME_MODEL"])
+        model_digest = digest(model)
     dll = load(args.lib)
     if (dll.config["barrett"], dll.config["channels"]) != (1, 4):
         raise RuntimeError("unexpected packing build")
-    methods, config = configure(dll)
+    methods, config = configure(dll, args.auto_joint)
     rng = random.Random(SEED)
     rng.shuffle(cases)
     args.output.mkdir(parents=True, exist_ok=False)
@@ -137,6 +160,8 @@ def main():
                 manifest_sha256=digest(args.manifest),
                 sources={p.parent.name+"/"+p.name: digest(p) for p in sorted(files)},
                 comparison="One warmed call per timed call, host wall time; per-case eligibility requires all rounds.")
+    if args.auto_joint:
+        info["model_sha256"] = model_digest
     (args.output/"provenance.json").write_text(json.dumps(info, indent=2))
     partial = args.output/"rounds.inprogress.csv"
     summary = []
@@ -152,6 +177,8 @@ def main():
     finally:
         dll.peer_release()
         dll.vendor_release()
+    if args.auto_joint and digest(model) != model_digest:
+        raise ValueError("calibration changed during measurement")
     write_csv(args.output/"summary.csv", summary)
     partial.rename(args.output/"rounds.csv")
 

@@ -87,6 +87,7 @@ the summaries from the archived GPU measurements. The [replay guide](reproductio
 also explains how to collect new GPU measurements.
 
 - [Build options and binary input format](docs/build.md)
+- [Prepare and run the A100, B300 and dual-GPU experiments](runbooks/next_gpu/)
 - [Calibrate adaptive partitions and compare recovery, packing and repair](runbooks/selector-transfer/joint-protocol.md)
 - [GPU eigensolve and interval verification](runbooks/eigenspectrum/gpu-protocol.md)
 - [C-XSC linear solves with OpenBLAS and OpenMP](runbooks/verified-solve/)
