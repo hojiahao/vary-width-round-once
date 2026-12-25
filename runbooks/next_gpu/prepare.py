@@ -37,9 +37,15 @@ def stage(name, root, assets, wheels):
     include(selector, "planner_dp.hpp", "planner_time.cuh", "fit_profile.py", "profile.cu")
     if name != "b300":
         include("runbooks/multi-gpu", "*.cu", "*.cpp", "*.hpp", "*.py", "*.csv", "*.sh")
-    if name != "dual":
+    if name != "dual" or assets:
         include("runbooks/matched", "paired.cu", "paired.py", "selector_trial.py",
                 "run_matched.py", "matched-inputs.csv")
+    if name == "dual" and assets:
+        include(selector, "product_gate.cu")
+        include("runbooks/matched/hybrid_peers", "audit.py")
+        include("runbooks/next_gpu", "recheck.py")
+        trial = assets / "data/experiments/results/sc27-a100-matched-20261225/results"
+        shutil.copyfile(trial / "calibration/model.txt", root / "a100-model.txt")
     if name == "b300":
         include("benchmarks", "generate_rect.cpp", "cases.hpp")
         include(selector, "dispatch.py", "dispatch.cu")

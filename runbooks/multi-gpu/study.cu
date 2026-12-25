@@ -3,6 +3,7 @@
 
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <cstring>
 #include <exception>
 #include <fstream>
@@ -22,6 +23,13 @@ void select(int rank) {
     cuda_check(cudaSetDevice(rank), "select device");
 }
 
+// Each active card stores its rows of A and C and a complete B transpose.
+std::size_t dense_bytes(int n, int devices, int rank) {
+    if (rank >= devices) return 0;
+    const int rows = stripe(n, devices, rank).rows;
+    return (n + 2 * rows) * std::size_t(n) * sizeof(double);
+}
+
 void preflight(int n) {
     int count = 0;
     cuda_check(cudaGetDeviceCount(&count), "list devices");
@@ -39,8 +47,7 @@ void preflight(int n) {
         // GPU 0 reuses its three dense buffers, but keeps both plans' workspaces hot.
         const std::size_t p = std::min(panel, (n + 15) / 16 * 16);
         const auto scratch = ozgpu::max_q * (2 * p * ((n + 31) / 32 * 32) + 4 * p * p);
-        const auto rows = rank ? stripe(n, 2, rank).rows : n;
-        const auto dense = (n + 2 * rows) * std::size_t(n) * sizeof(double);
+        const auto dense = std::max(dense_bytes(n, 1, rank), dense_bytes(n, 2, rank));
         const auto required = dense + (rank ? 1 : 2) * scratch + (2ULL << 30);
         std::cout << rank << ',' << bus << ',' << gpu[rank].name << ',' << gpu[rank].major
                   << gpu[rank].minor << ',' << free << ',' << required << std::endl;
@@ -137,6 +144,43 @@ Timing measure(const Problem& problem, Card (&cards)[2], int devices, Matrix& ou
     return {ms(ready - begin), ms(done - ready), ms(end - done), ms(end - begin)};
 }
 
+// Free space can increase when other allocations disappear between snapshots.
+std::array<std::int64_t, 2> free_bytes() {
+    std::array<std::int64_t, 2> snapshot{};
+    for (int rank : {0, 1}) {
+        select(rank);
+        std::size_t free, total;
+        cuda_check(cudaMemGetInfo(&free, &total), "sample GPU memory around warmup");
+        snapshot[rank] = static_cast<std::int64_t>(free);
+    }
+    return snapshot;
+}
+
+void warm_up(const Problem& problem, Card (&cards)[2], Matrix& single, Matrix& dual) {
+    const auto before = free_bytes();
+    measure(problem, cards, 1, single);
+    const auto after_single = free_bytes();
+    measure(problem, cards, 2, dual);
+    const auto after_both = free_bytes();
+    problem.compare(single, dual);
+
+    std::ofstream out;
+    out.exceptions(std::ios::badbit | std::ios::failbit);
+    out.open("memory.csv");
+    out << "n,rank,single_dense_bytes,dual_dense_bytes,shared_trial_dense_bytes,"
+           "free_before_warmup_bytes,free_after_single_bytes,free_after_both_bytes,"
+           "single_increment_bytes,dual_increment_bytes,both_retained_bytes\n";
+    for (int rank : {0, 1}) {
+        const auto full = dense_bytes(problem.n, 1, rank);
+        const auto split = dense_bytes(problem.n, 2, rank);
+        out << problem.n << ',' << rank << ',' << full << ',' << split << ','
+            << std::max(full, split) << ',' << before[rank] << ',' << after_single[rank] << ','
+            << after_both[rank] << ',' << before[rank] - after_single[rank] << ','
+            << after_single[rank] - after_both[rank] << ',' << before[rank] - after_both[rank] << '\n';
+    }
+    out.close();
+}
+
 void run(const Problem& problem, int repetitions) {
     const int n = problem.n;
     Card cards[] = {{0, n}, {1, n}};
@@ -146,13 +190,13 @@ void run(const Problem& problem, int repetitions) {
     out.open("timing.csv");
     out << "n,rep,position,gpus,panel,upload_ms,product_ms,gather_ms,total_ms,exact_dots,"
            "compared_entries,upload_bytes,return_bytes\n" << std::fixed << std::setprecision(6);
-    for (int rep = -1; rep < repetitions; ++rep) {
-        const int first = rep >= 0 && rep % 2 ? 2 : 1;
+    warm_up(problem, cards, single, dual);
+    for (int rep = 0; rep < repetitions; ++rep) {
+        const int first = rep % 2 ? 2 : 1;
         Timing pair[2];
         for (int devices : {first, 3 - first})
             pair[devices - 1] = measure(problem, cards, devices, devices == 1 ? single : dual);
         problem.compare(single, dual);
-        if (rep < 0) continue;
         for (int devices : {first, 3 - first}) {
             const auto& t = pair[devices - 1];
             const auto bytes = single.size() * sizeof(double);

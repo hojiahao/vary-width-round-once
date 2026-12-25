@@ -64,6 +64,8 @@ flags=(-std=c++17 -O3 -arch=native -Iinclude -Isrc/cuda -Irunbooks/selector-tran
 printf '%s\n' "${flags[@]}" > "$results/build-log/flags.txt"
 if [[ $mode == --panels && -n ${SC27_PANEL_EXECUTABLE:-} ]]; then
     cp "$SC27_PANEL_EXECUTABLE" "$build/study"
+elif [[ $mode == --full && -n ${SC27_SCALING_BUILD:-} ]]; then
+    cp "$SC27_SCALING_BUILD/study" "$build/study"
 else
     g++ -std=c++17 -O2 -Iinclude -c "$here/problem.cpp" -o "$build/problem.o"
     source_file=study.cu
@@ -78,7 +80,12 @@ mkdir "$results/calibration"
 if [[ $mode == --panels && -n ${SC27_PANEL_CALIBRATION:-} ]]; then
     cp "$SC27_PANEL_CALIBRATION"/{model.txt,stages.csv,fit-check.csv} "$results/calibration/"
 else
-    nvcc "${flags[@]}" runbooks/selector-transfer/profile.cu -lcublas -o "$build/profile"
+    if [[ $mode == --full && -n ${SC27_SCALING_BUILD:-} ]]; then
+        cp "$SC27_SCALING_BUILD/profile" "$build/profile"
+    else
+        nvcc "${flags[@]}" runbooks/selector-transfer/profile.cu -lcublas -o "$build/profile"
+    fi
+    sha256sum "$build/profile" > "$results/build-log/profile.sha256"
     "$build/profile" > "$results/calibration/stages.csv"
     python3 runbooks/selector-transfer/fit_profile.py "$results/calibration"
 fi

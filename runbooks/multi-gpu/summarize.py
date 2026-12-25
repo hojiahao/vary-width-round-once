@@ -34,6 +34,23 @@ def checked_rows(folder, case, expected_devices):
     return times
 
 
+def check_memory(folder, n):
+    snapshots = rows(folder / "memory.csv")
+    if len(snapshots) != 2:
+        raise ValueError(f"{folder}: need both GPU memory records")
+    for rank, row in enumerate(snapshots):
+        single = 0 if rank else 24 * n * n
+        stripe = (rank + 1) * n // 2 - rank * n // 2
+        dual = 8 * n * (n + 2 * stripe)
+        before, first, both = (int(row[f"free_{key}_bytes"])
+                               for key in ("before_warmup", "after_single", "after_both"))
+        expected = dict(n=n, rank=rank, single_dense_bytes=single, dual_dense_bytes=dual,
+                        shared_trial_dense_bytes=max(single, dual), single_increment_bytes=before-first,
+                        dual_increment_bytes=first-both, both_retained_bytes=before-both)
+        if min(before, first, both) < 0 or any(int(row[k]) != v for k, v in expected.items()):
+            raise ValueError(f"{folder}: invalid memory snapshot for GPU {rank}")
+
+
 def summarize(n, times):
     fields = ["upload_ms", "product_ms", "gather_ms", "total_ms"]
     by_device = {1: [], 2: []}
@@ -113,6 +130,8 @@ def main():
         n = int(case["n"])
         if n in orders[mode]:
             times = checked_rows(base / case["n"], case, hardware)
+            if not panels and (base / case["n"] / "memory.csv").exists():
+                check_memory(base / case["n"], n)
             result.append(panel_summary(n, times) if panels else summarize(n, times))
     if [row["n"] for row in result] != orders[mode]:
         raise ValueError("missing or duplicate protocol cases")

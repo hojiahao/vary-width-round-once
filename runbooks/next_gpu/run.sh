@@ -7,6 +7,7 @@ action=${1:-run}
 selector=runbooks/selector-transfer
 solver=runbooks/verified-solve/paired.py
 multi=runbooks/multi-gpu
+recheck=runbooks/next_gpu/recheck.py
 export CUDA_PATH=${CUDA_PATH:-/usr/local/cuda}
 export PATH="$CUDA_PATH/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 export JOBS=${JOBS:-4}
@@ -37,7 +38,10 @@ audit.check_suite(audit.read(Path("peers/manifest.csv")))
 PY
         ;;
     b300) python3 "$selector/dispatch.py" --help >/dev/null ;;
-    dual) bash -n "$multi/run.sh" ;;
+    dual)
+        bash -n "$multi/run.sh"
+        if [[ -f "$recheck" ]]; then python3 "$recheck" --help >/dev/null; fi
+        ;;
     *) echo "unknown bundle" >&2; exit 2 ;;
 esac
 echo "Verified $profile sources and manifests"
@@ -61,18 +65,30 @@ audit() {
         b300)
             cmp results/calibration/model.txt results/dispatch/model.txt
             python3 "$selector/dispatch.py" check results/dispatch ;;
-        dual) python3 "$multi/summarize.py" results/scaling ;;
+        dual)
+            for n in 65 16384 32768; do test -s "results/scaling/$n/memory.csv"; done
+            python3 "$multi/summarize.py" results/scaling
+            if [[ -e results/paired ]]; then
+                python3 "$recheck" audit
+            fi
+            ;;
     esac
 }
 
 case "$action" in
     check) exit ;;
+    paired)
+        if [[ "$profile" != dual || ! -f "$recheck" ]]; then
+            echo "Use the dual bundle prepared with --assets." >&2
+            exit 2
+        fi
+        ;;
     audit)
         (cd results && sha256sum --quiet --strict -c SHA256SUMS)
         audit
         exit ;;
     run) ;;
-    *) echo "Usage: bash run.sh [check|run|audit]" >&2; exit 2 ;;
+    *) echo "Usage: bash run.sh [check|run|paired|audit]" >&2; exit 2 ;;
 esac
 
 if [[ -e results/SHA256SUMS ]]; then
@@ -83,9 +99,10 @@ for tool in nvcc nvidia-smi g++ make; do command -v "$tool"; done
 if [[ "$profile" == a100 ]]; then
     for tool in cmake patch taskset lscpu; do command -v "$tool"; done
 fi
-python3 - <<'PY'
+python3 - "$action" <<'PY'
 from pathlib import Path
 import shutil
+import sys
 import numpy
 import scipy.optimize
 import tarfile
@@ -101,7 +118,12 @@ if profile == "a100":
     print("Physical CPU cores", len(cores), "CPU quota", quota)
     if len(cores) < 2 or (quota is not None and quota < 2):
         raise SystemExit("the paired CPU control requires multiple cores")
-if not Path("build").exists():
+if sys.argv[1] == "paired":
+    if not hasattr(tarfile, "data_filter") or sys.version_info < (3, 11):
+        raise SystemExit("paired run requires Python 3.11+ with tarfile.data_filter")
+    if not Path("build/sc27-a100/peers/inputs").exists() and shutil.disk_usage(".").free < 8 * 2**30:
+        raise SystemExit("need 8 GiB free for the 212 inputs and builds")
+elif not Path("build").exists():
     required = {"a100": 8, "b300": 4, "dual": 1}[profile]
     if shutil.disk_usage(".").free < required * 2**30:
         raise SystemExit(f"need {required} GiB free for inputs and builds")
@@ -119,6 +141,7 @@ mkdir -p build results
 } > build/identity.txt
 if [[ -f results/identity.txt ]]; then
     cmp results/identity.txt build/identity.txt
+    cmp results/sources.sha256 sources.sha256
 else
     cp build/identity.txt sources.sha256 results/
     nvidia-smi > results/before.txt
@@ -137,6 +160,20 @@ build_solve() {
 build_panels() {
     g++ -std=c++17 -O2 -Iinclude -c "$multi/problem.cpp" -o build/problem.o
     nvcc "${flags[@]}" -arch=native -Xcompiler -fopenmp "$multi/panels.cu" build/problem.o -lcublas -o build/panels
+}
+
+build_planner() {
+    local arm=$1
+    local include=()
+    if [[ "$arm" == original ]]; then include=(-Ibuild/original); fi
+    nvcc "${include[@]}" "${flags[@]}" -arch=sm_80 --cudart shared --shared \
+        -Xcompiler=-fPIC,-fvisibility=hidden,-fvisibility-inlines-hidden,-fno-gnu-unique \
+        -Xlinker=-Bsymbolic "$selector/product_gate.cu" -lcublas -o "build/$arm.so"
+}
+
+build_scaling() {
+    g++ -std=c++17 -O2 -Iinclude -c "$multi/problem.cpp" -o build/problem.o
+    nvcc "${flags[@]}" -arch=native -Xcompiler -fopenmp "$multi/study.cu" build/problem.o -lcublas -o build/study
 }
 
 generate_b300() {
@@ -223,7 +260,37 @@ case "$profile" in
         python3 -u "$selector/dispatch.py" run build/inputs "$OZAKI_TIME_MODEL" build/dispatch.so \
             results/dispatch | tee results/dispatch.log
         ;;
-    dual) bash "$multi/run.sh" results/scaling ;;
+    dual)
+        if [[ "$action" == paired ]]; then
+            grep -q A100 results/identity.txt
+            python3 "$recheck" prepare
+            touch results/paired
+            if [[ ! -d build/sc27-a100/peers/inputs ]]; then
+                spawn inputs python3 -u build/sc27-a100/peers/hybrid_peers/inputs_212.py
+            fi
+            spawn build-original build_planner original
+            spawn build-repaired build_planner repaired
+            spawn build-scaling build_scaling
+            spawn build-profile nvcc "${flags[@]}" -arch=native "$selector/profile.cu" -lcublas -o build/profile
+            join_workers
+            export SC27_SCALING_BUILD="$PWD/build"
+        fi
+        if [[ ! -s results/scaling/summary.csv ]]; then
+            if [[ -d results/scaling ]]; then
+                previous=$(mktemp -d results/scaling-partial.XXXXXXXX)
+                mv results/scaling "$previous/"
+            fi
+            bash "$multi/run.sh" results/scaling
+        fi
+        if [[ "$action" == paired && ! -s results/recheck/summary.csv ]]; then
+            if [[ -d results/recheck ]]; then
+                previous=$(mktemp -d results/recheck-partial.XXXXXXXX)
+                mv results/recheck "$previous/"
+                if [[ -f results/recheck.log ]]; then mv results/recheck.log "$previous/"; fi
+            fi
+            python3 -u "$recheck" run | tee results/recheck.log
+        fi
+        ;;
 esac
 nvidia-smi > results/after.txt
 audit | tee results/audit.log

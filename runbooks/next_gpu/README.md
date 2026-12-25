@@ -73,6 +73,37 @@ solver can resume verified matrices on the same host with the same build.
 See [paired solves](../verified-solve/), [matched timings](../matched/)
 and [scaling and panel controls](../multi-gpu/).
 
+## Scaling and the wide-product fix on one A100 host
+
+Use the archived A100 tarball from December 25 as the input source.
+Keep it alongside the new dual archive. Stage only the dual profile to
+preserve the original tarball and its hash.
+
+~~~sh
+python3 -B runbooks/next_gpu/prepare.py ready --profiles dual --assets "$SC27_RESULTS"
+~~~
+
+On the same host with two matching A100-SXM4 80 GB devices, allow 8 GiB
+of working disk, 36 GiB of free host RAM and Python 3.12. In the directory
+with both tarballs and checksums, run
+
+~~~sh
+sha256sum -c sc27-a100.tar.gz.sha256 sc27-dual.tar.gz.sha256
+tar xzf sc27-dual.tar.gz
+CUDA_VISIBLE_DEVICES=0,1 bash sc27-dual/run.sh paired
+~~~
+
+Input generation and compilation run concurrently. The 16K and 32K timing
+pairs use the corrected planner and a fresh fit on device 0. After scaling,
+the 212-input study runs on device 0 with the original A100 calibration held
+fixed. Only the planner header changes between the two adaptive builds.
+Each of 11 randomized blocks compares uniform, fixed 32-bit, the original
+planner and the repaired planner against one common uniform output and 512
+integer witnesses per input. Report the entire suite first, then isolate
+Fiji 100 km and the other three Fiji scales. The earlier external-method
+comparison remains a distinct trial. The normal dual audit replays both
+studies from the dual archive and returned results.
+
 ## Interpretation
 
 - The 212-product comparison includes the new joint planner and eleven controls.

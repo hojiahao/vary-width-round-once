@@ -60,6 +60,26 @@ off-sample one-bit error. It produces no GPU timings.
   source root, use `sha256sum -c /workspace/results/strong-scaling/source.sha256`
   to match the saved run to its sources.
 
+## Memory during the paired study
+
+Each `N/memory.csv` has one row per device. The program samples free device
+memory after allocating both engines and the shared dense buffers, then after
+each synchronized warm-up in single, dual order. The snapshots reuse the
+existing warm-up pair and fall outside all timed intervals.
+
+* `single_dense_bytes` and `dual_dense_bytes` give the standalone storage
+  for A, Bᵀ and C on each device. A worker with R rows needs `8 N (N + 2 R)`
+  bytes. The unused device needs zero in single-card mode. The paired run
+  reserves the larger of these two amounts as `shared_trial_dense_bytes`.
+  At 32K the standalone requirements are 24 and 0 GiB for one card, or
+  16 GiB per card for two. The trial keeps 24 and 16 GiB allocated.
+* `single_increment_bytes` and `dual_increment_bytes` measure the signed
+  decline in free space across each warm-up. GPU 0 retains the full plan
+  while warming its split plan. `both_retained_bytes` sums both increments
+  relative to the pre-warm-up allocation. These device-wide changes include
+  library workspaces and any concurrent allocations or frees. Standalone
+  peak usage cannot be inferred from these snapshots.
+
 ## Optional single-GPU panel study
 
 Run independently on logical GPU 0. This uses the same generator, planner,
