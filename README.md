@@ -38,6 +38,24 @@ const auto c = ozaki::matmul(a, b, 2, 1, 2, 32);  // {17, 39}
 
 The last argument is the grouping bin width in bits. Zero selects a single uniform plan. Values such as 8 and 32 change the grouping granularity while preserving the FP64 rounding rule.
 
+For a CPU reference with arbitrary finite binary64 coefficients, use
+`ozaki::reference_gemm` from the same library. The two flags select the
+stored orientations of the operands. The CPU evaluates
+`alpha * op(A) * op(B) + beta * C` exactly before rounding each output once.
+
+```cpp
+#include "reference_gemm.hpp"
+
+using ozaki::MatrixOp;
+const auto result = ozaki::reference_gemm(MatrixOp::transpose, MatrixOp::normal,
+    2, 1, 2, 0.5, {1, 2, 3, 4}, {5, 6}, 2.0, {1, 2});  // {13.5, 21}
+```
+
+The dimensions describe the logical product after the transposes.
+The GPU benchmark measures the product term with A and B-transpose stored
+as contiguous rows. The CPU test compares all four orientations and the
+complete scaled update against MPFR.
+
 ## Benchmark on a GPU
 
 Install the CUDA Toolkit with cuBLAS. This example targets an A100 and reuses the case generated above. Set `CMAKE_CUDA_ARCHITECTURES` to match your GPU.
@@ -69,6 +87,9 @@ the summaries from the archived GPU measurements. The [replay guide](reproductio
 also explains how to collect new GPU measurements.
 
 - [Build options and binary input format](docs/build.md)
+- [Calibrate adaptive partitions and compare recovery, packing and repair](runbooks/selector-transfer/joint-protocol.md)
+- [GPU eigensolve and interval verification](runbooks/eigenspectrum/gpu-protocol.md)
+- [C-XSC linear solves with OpenBLAS and OpenMP](runbooks/verified-solve/)
 - [Cross-device benchmark protocol](runbooks/matched/)
 - [Archived timings and input shapes](experiments/results/timings/)
 - [Eigenvalue verification](runbooks/eigenspectrum/)

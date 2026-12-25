@@ -130,22 +130,26 @@ struct DirectInterval {
     }
 
     OZAKI_CRT_INLINE bool certify(const unsigned* product, int used, int exponent,
-                                 unsigned long long& bits) const {
+                                 unsigned long long& bits, unsigned long long radius = 0) const {
         if (used < 1 || used > 11 || !product[used - 1] || exponent < -2148 || exponent > 2046)
             return false;
-        const DirectFixed upper = lower + width;
+        // Truncated products widen the fixed-point enclosure on both sides.
+        // Even 54 terms plus a 64-bit radius and half a unit fit in 128 bits.
+        if (lower < radius) return false;
+        const DirectFixed left = lower - radius;
+        const DirectFixed upper = lower + width + radius;
         constexpr DirectFixed half = direct_unit / 2;
-        const DirectFixed k = (lower + half) >> direct_fraction_bits;
-        if (lower % direct_unit == half || upper % direct_unit == half ||
+        const DirectFixed k = (left + half) >> direct_fraction_bits;
+        if (left % direct_unit == half || upper % direct_unit == half ||
             (upper + half) >> direct_fraction_bits != k) return false;
         const DirectFixed center = k << direct_fraction_bits;
-        if (lower == center && upper == center) {
+        if (left == center && upper == center) {
             bits = 0;
             return true;
         }
-        if (lower <= center && center <= upper) return false;
+        if (left <= center && center <= upper) return false;
         const bool negative = upper < center;
-        const auto lo = direct_detail::endpoint(negative ? center - lower : lower - center,
+        const auto lo = direct_detail::endpoint(negative ? center - left : left - center,
                                                 product, used, exponent, negative);
         const auto hi = direct_detail::endpoint(negative ? center - upper : upper - center,
                                                 product, used, exponent, negative);

@@ -1,0 +1,10 @@
+edcd194ff9cc2027216ab8986fb3233a8056eb1c9eb040cb9c583042fee538c9  /tmp/sc27/src/cuda/gpu_direct_crt.cuh
+704bcfef9017e0472ca48b8f496b4c7e08892ae0bbda99696f62c58297ac4f8d  /tmp/sc27/src/cuda/gpu_methods.cuh
+67aec0a17ae945cfd6f3d25c98486fdfda365329158a66f6fd23d4ea3990bb34  /tmp/sc27/src/cuda/gpu_repeated.cuh
+5216f10e0cc2f3fdfaff29aa96fe6edb324189306db91322568f82cb2b225209  /tmp/sc27/src/cuda/gpu_residue.cuh
+5870826e8d0a7aff04e4170fe096bfc235f2d879c98bd1d0278f0a1d67f99fd3  /tmp/sc27/src/cuda/gpu_truncated.cuh
+9b141cbc739254cf86c74e16013ffad3e00f0d40d28ef920c52074fe2d2facd0  /tmp/sc27/src/cuda/gpu_wide.cuh
+fdc987f1bbbbba7f62d4713b77ffe89fd86cdcb35af5a5446c071c4d4d10c349  /tmp/sc27/src/cuda/gpu_recovery.hpp
+7abb375a8eb30c6875ed01d10afbdb8cfa14fb1b02e8ccd4d14e1ac343912a85  /tmp/sc27/src/cuda/short_dot_selector.hpp
+d7c77efc2e9f57af59e303a08cefa449c164890c72369dce7927788bd6d47e64  /tmp/sc27/runbooks/selector-transfer/planner_dp.hpp
+5053172575d2d184cbd08df1d7cef047c421999ab4509b3271f4fb1846bee9b2  /tmp/sc27/runbooks/selector-transfer/planner_time.cuh

@@ -1,0 +1,14 @@
+{
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "shuffle_seed": 81751,
+  "hashes": {
+    "model.txt": "4a9aa3322c38452eae458237b1bf140526bed0bbd371e66137384a514f331d89",
+    "libeigen.so": "d60119c11ecc0183cea9e3ed9764c14c834c6da7c20afe705cd64a240db199d8",
+    "libcertified.so": "2573f1b725cc78a72cb8ac9954d2a4df65b00e4da18aa079aef4971ee0ad5eaf",
+    "outward.so": "a893274fbeca6aca8141756ee960a10fb0394f53c0218d7b8c99d26eb92c5319",
+    "gpu_experiment.py": "bce5951028769883fdf2c496a52053f7ee2174cdbc7ee4c47ee981f18ae2d130",
+    "gpu_eigensystem.cu": "fa97a90e720a4ed3920141ac6a8f6638d784b120ae1f9ae069260baf4e1bbd38",
+    "scientific-inputs.json": "a5788f970a93bb3e65b567f8a2b3de3e83c90495abb530e81ae0cf58ddf2a22e"
+  }
+}

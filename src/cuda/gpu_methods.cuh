@@ -14,6 +14,8 @@
 #endif
 #ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
 #include "planner_dp.hpp"
+#include <cstdio>
+#include <chrono>
 #endif
 #if defined(OZAKI_ENABLE_TIMED_SELECTOR) || defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR)
 #include <cstdlib>
@@ -43,7 +45,10 @@ enum class Method {
     automatic_hist, automatic_hist32, width_rule, automatic_short_dot,
 #endif
 #ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
-    automatic_dp,
+    automatic_dp, automatic_joint, automatic_prefix,
+#if OZAKI_ENABLE_DIRECT_CRT
+    automatic_repair,
+#endif
 #endif
 };
 
@@ -348,7 +353,7 @@ inline Partition ordered_partition(const std::vector<int>& widths, const ozadapt
 
 inline Method adaptive_plan(const std::vector<int>& left, const std::vector<int>& right,
                             int k, ConfigCache& cache, const ozgpu::Tables& basis,
-                            Partition& rows, Partition& cols) {
+                            Partition& rows, Partition& cols, bool joint, bool panels) {
     static const auto model = StageCosts::load();
     std::vector<int> garner(ozgpu::max_q + 1);
     for (int i = 0; i < ozgpu::max_q; ++i)
@@ -356,16 +361,17 @@ inline Method adaptive_plan(const std::vector<int>& left, const std::vector<int>
     auto channels_for = [&](int a, int b) { return get_channels(a,b,k,cache,basis); };
     bool merged = false;
 #ifdef OZAKI_ENABLE_MERGED_WIDE
-    merged = left.size() * right.size() <= ozwide::max_batch_dots;
+    merged = !panels && left.size() * right.size() <= ozwide::max_batch_dots;
 #endif
     ozadaptive::Planner planner(model, channels_for, k, garner, merged);
-    const auto plan = planner.choose(ozadaptive::histogram(left), ozadaptive::histogram(right));
+    const auto a = ozadaptive::histogram(left), b = ozadaptive::histogram(right);
+    const auto plan = joint ? planner.choose_joint(a,b).plan : planner.choose(a,b);
     rows = ordered_partition(left, plan.rows);
     cols = ordered_partition(right, plan.cols);
     if (!plan.bin) return Method::global;
     if (plan.bin == 8) return Method::group8;
     if (plan.bin == 32) return Method::group32;
-    return Method::automatic_dp;
+    return joint ? Method::automatic_joint : Method::automatic_dp;
 }
 #endif
 
@@ -375,6 +381,21 @@ inline void assign_offsets(Partition& p, int kpad) {
         p.elements += static_cast<std::size_t>(g.pad) * kpad * g.channels;
     }
 }
+
+// An opt-in second stream for independent left/right packing. The event
+// explicitly orders the uploads even under per-thread default streams.
+struct PackStream {
+    cudaStream_t stream{};
+    cudaEvent_t ready{};
+    void enable() {
+        if (!stream) cuda_check(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking), "create pack stream");
+        if (!ready) cuda_check(cudaEventCreateWithFlags(&ready, cudaEventDisableTiming), "create pack event");
+    }
+    ~PackStream() {
+        if (ready) cudaEventDestroy(ready);
+        if (stream) cudaStreamDestroy(stream);
+    }
+};
 
 struct Side {
     Buffer<int> width, scale, ids;
@@ -395,10 +416,10 @@ struct Side {
         cuda_check(cudaMemcpy(ids.value, p.ids.data(), p.ids.size() * sizeof(int),
                               cudaMemcpyHostToDevice), "upload row or column permutation");
     }
-    void pack_group(const double* x, const Group& g, int k, int kpad) {
+    void pack_group(const double* x, const Group& g, int k, int kpad, cudaStream_t stream = 0) {
         if (!g.channels) return;
         cuda_check(ozgpu::pack(x, k, scale.value, ids.value + g.id_start,
-                               g.count, g.pad, kpad, g.channels, packed.value + g.plane_start),
+                               g.count, g.pad, kpad, g.channels, packed.value + g.plane_start, stream),
                    "permute and encode residues");
     }
     void pack_groups(const double* x, const Partition& p, int k, int kpad) {
@@ -410,6 +431,9 @@ struct Side {
     }
 };
 
+#if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
+#include "gpu_truncated.cuh"
+#endif
 }  // namespace detail
 
 // Inputs remain device-resident, A stored row-major m x k and B-transpose
@@ -436,6 +460,22 @@ public:
         right_.reserve(n);
     }
 
+    void set_schedule(int batch, bool overlap) {
+        if (batch < 1 || batch > ozgpu::max_q) throw std::invalid_argument("channel batch must be 1..54");
+        channel_batch_ = batch;
+        if (overlap) packing_.enable();
+        overlap_ = overlap;
+    }
+
+#if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
+    void force_repair_channels(int q) {
+        if (q != 0 && q != 18 && q != 20 && q != 22)
+            throw std::invalid_argument("expected 0, 18, 20 or 22 repair channels");
+        forced_q_ = q;
+    }
+    std::size_t repaired_outputs() const { return repairs_; }
+    int truncated_rectangles() const { return truncated_; }
+#endif
     int fallback_rectangles() const { return fallback_count_; }
     Method selected() const { return selected_; }
     int batch_calls() const { return batch_calls_; }
@@ -458,6 +498,10 @@ public:
         planning_us_ = 0;
 #endif
         selected_ = method;
+#if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
+        repairs_ = 0;
+        truncated_ = 0;
+#endif
         fallback_count_ = 0;
         batch_calls_ = 0;
         low_precision_products_ = 0;
@@ -501,11 +545,17 @@ public:
         } else
 #endif
 #ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
-        if (method == Method::automatic_dp) {
-            if (panel_size_ || max_slab_rows_ != std::numeric_limits<int>::max())
+        if (method == Method::automatic_dp || method == Method::automatic_joint ||
+            method == Method::automatic_prefix
+#if OZAKI_ENABLE_DIRECT_CRT
+            || method == Method::automatic_repair
+#endif
+        ) {
+            if (method != Method::automatic_joint &&
+                (panel_size_ || max_slab_rows_ != std::numeric_limits<int>::max()))
                 throw std::invalid_argument("adaptive selection requires the full rectangle execution path");
             selected_ = detail::adaptive_plan(left_.host_width, right_.host_width, k_, cache,
-                                              basis_, rows, cols);
+                                              basis_, rows, cols, method != Method::automatic_dp, panel_size_ != 0);
         } else
 #endif
         {
@@ -603,6 +653,19 @@ public:
         planning_us_ = std::chrono::duration<double, std::micro>(
             std::chrono::steady_clock::now() - planning_start).count();
 #endif
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+#if OZAKI_ENABLE_DIRECT_CRT
+        if (method == Method::automatic_repair) {
+            repeated(a,bt,out,rows,cols,qplan);
+            return;
+        }
+#endif
+        if (method == Method::automatic_prefix && qplan.size() > 1 &&
+            *std::min_element(qplan.begin(),qplan.end()) > 0) {
+            run_prefix(a,bt,out,rows,cols,qplan,largest);
+            return;
+        }
+#endif
         if (panel_size_) {
             run_panels(a,bt,out,rows,cols,qplan);
             detail::cuda_check(cudaStreamSynchronize(nullptr), "finish panels");
@@ -616,6 +679,9 @@ public:
             return;
         }
         if (fallback_count_ > 1) {
+#if OZAKI_TILED_WIDE
+            ozwide::index_tiles(wide_ranges);
+#endif
             wide_schedule_.reserve(wide_ranges.size());
             detail::cuda_check(cudaMemcpy(wide_schedule_.value, wide_ranges.data(),
                 wide_ranges.size() * sizeof(ozwide::WideRange), cudaMemcpyHostToDevice),
@@ -625,8 +691,20 @@ public:
         // Prepare each input group once, to the largest q any of its CRT rectangles uses.
         detail::assign_offsets(rows, kpad_);
         detail::assign_offsets(cols, kpad_);
-        left_.pack_groups(a, rows, k_, kpad_);
-        right_.pack_groups(bt, cols, k_, kpad_);
+        if (overlap_) {
+            left_.packed.reserve(std::max<std::size_t>(1, rows.elements));
+            right_.packed.reserve(std::max<std::size_t>(1, cols.elements));
+            left_.upload_ids(rows);
+            right_.upload_ids(cols);
+            detail::cuda_check(cudaEventRecord(packing_.ready), "record upload");
+            detail::cuda_check(cudaStreamWaitEvent(packing_.stream, packing_.ready), "order pack reads");
+            for (const auto& g : cols.groups) right_.pack_group(bt,g,k_,kpad_,packing_.stream);
+            for (const auto& g : rows.groups) left_.pack_group(a,g,k_,kpad_);
+            detail::cuda_check(cudaStreamSynchronize(packing_.stream), "finish right pack");
+        } else {
+            left_.pack_groups(a, rows, k_, kpad_);
+            right_.pack_groups(bt, cols, k_, kpad_);
+        }
         sums_.reserve(largest);
         std::size_t i = 0;
         for (const auto& r : rows.groups) {
@@ -660,8 +738,11 @@ public:
         }
 #ifdef OZAKI_ENABLE_MERGED_WIDE
         if (can_batch && fallback_count_ > 1) {
-            const ozwide::WideBatch schedule{left_.ids.value, right_.ids.value,
+            ozwide::WideBatch schedule{left_.ids.value, right_.ids.value,
                 wide_schedule_.value, static_cast<int>(wide_ranges.size())};
+#if OZAKI_TILED_WIDE
+            schedule.tile_count = wide_ranges.back().tile_end;
+#endif
             ozwide::dispatch(a,bt,out,n_,k_,schedule,wide_ranges.back().end);
         }
 #endif
@@ -669,6 +750,53 @@ public:
     }
 
 private:
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+#if OZAKI_ENABLE_DIRECT_CRT
+#include "gpu_repeated.cuh"
+#endif
+    // Pack the shared prefix on both complete, permuted axes. Scatter the
+    // planes back into each rectangle before appending its private suffix.
+    void run_prefix(const double* a, const double* bt, double* out, const detail::Partition& rows,
+                    const detail::Partition& cols, const std::vector<int>& qplan, std::size_t largest) {
+        const int q0 = *std::min_element(qplan.begin(), qplan.end());
+        const int qmax = *std::max_element(qplan.begin(), qplan.end());
+        const int pm = detail::padded(m_,16), pn = detail::padded(n_,16);
+        // A local GEMM may read 15 entries beyond the last *logical* group.
+        // These positions are masked on recovery. Pad the global buffers too.
+        if (pm > INT_MAX-16 || pn > INT_MAX-16) throw std::length_error("prefix axis too long");
+        const int ma = pm+16, nb = pn+16;
+        left_.upload_ids(rows);
+        right_.upload_ids(cols);
+        left_.packed.reserve(std::size_t(ma)*kpad_*qmax);
+        right_.packed.reserve(std::size_t(nb)*kpad_*qmax);
+        left_.pack_group(a,{0,m_,ma,0,qmax},k_,kpad_);
+        right_.pack_group(bt,{0,n_,nb,0,qmax},k_,kpad_);
+        prefix_.reserve(std::size_t(pm)*pn*q0);
+        sums_.reserve(largest);
+        launch_channels(left_.packed.value,right_.packed.value,ma,nb,pm,pn,q0,prefix_.value);
+        std::size_t pos = 0;
+        for (const auto& r : rows.groups) for (const auto& c : cols.groups) {
+            const int q = qplan[pos++];
+            const auto cells = std::size_t(r.pad)*c.pad;
+            for (int t=0; t<q0; ++t) {
+                const auto offset = (std::size_t(t)*pn+c.id_start)*pm+r.id_start;
+                detail::cuda_check(cudaMemcpy2DAsync(sums_.value+cells*t,r.pad*sizeof(int),
+                    prefix_.value+offset,pm*sizeof(int),r.count*sizeof(int),c.count,
+                    cudaMemcpyDeviceToDevice),"slice common planes");
+            }
+            if (q>q0) launch_channels(
+                left_.packed.value+(std::size_t(q0)*ma+r.id_start)*kpad_,
+                right_.packed.value+(std::size_t(q0)*nb+c.id_start)*kpad_,ma,nb,
+                r.pad,c.pad,q-q0,sums_.value+cells*q0);
+            detail::cuda_check(ozgpu::recover(sums_.value,r.pad,c.pad,r.count,c.count,q,
+                left_.ids.value+r.id_start,right_.ids.value+c.id_start,left_.scale.value,
+                right_.scale.value,out,n_),"recover shared prefix");
+        }
+        detail::cuda_check(cudaStreamSynchronize(nullptr),"finish common planes");
+    }
+    detail::Buffer<int> prefix_;
+#endif
+
     detail::Group panel(const detail::Group& g, int first) const {
         auto part = g;
         part.count = std::min(panel_size_, g.count-first);
@@ -736,24 +864,40 @@ private:
 
     void run_residue_gemm(const detail::Group& r, const detail::Group& c, int q,
                           int first, int pm) {
-        ++batch_calls_;
-        low_precision_products_ += q;
-        static_assert(sizeof(int) == 4, "cuBLAS INT32 workspace needs a 32-bit int");
-        const int one = 1, zero = 0;
-        const long long stride_a = static_cast<long long>(kpad_) * r.pad;
-        const long long stride_b = static_cast<long long>(kpad_) * c.pad;
-        const long long stride_c = static_cast<long long>(pm) * c.pad;
         const std::size_t row_offset = static_cast<std::size_t>(first) * kpad_;
-        // One independent INT8 x INT8 -> INT32 product per modulus, with
-        // zero-extended K padding. Column-major output is pm x pn per plane.
-        detail::blas_check(cublasGemmStridedBatchedEx(blas_.value, CUBLAS_OP_T, CUBLAS_OP_N,
-            pm, c.pad, kpad_, &one,
-            left_.packed.value + r.plane_start + row_offset, CUDA_R_8I, kpad_, stride_a,
-            right_.packed.value + c.plane_start, CUDA_R_8I, kpad_, stride_b,
-            &zero, sums_.value, CUDA_R_32I, pm, stride_c, q,
-            CUBLAS_COMPUTE_32I, CUBLAS_GEMM_DEFAULT_TENSOR_OP), "modular strided-batched INT8 GEMM");
+        launch_channels(left_.packed.value + r.plane_start + row_offset,
+                        right_.packed.value + c.plane_start, r.pad, c.pad,
+                        pm, c.pad, q, sums_.value);
     }
 
+    // Split only the modulus axis. Each call still accumulates the entire K.
+    void launch_channels(const signed char* a, const signed char* b, int packed_m, int packed_n,
+                         int pm, int pn, int q, int* result) {
+        const int one = 1, zero = 0;
+        const long long sa = static_cast<long long>(kpad_) * packed_m;
+        const long long sb = static_cast<long long>(kpad_) * packed_n;
+        const long long sc = static_cast<long long>(pm) * pn;
+        for (int start = 0; start < q; start += channel_batch_) {
+            const int count = std::min(q - start, channel_batch_);
+            ++batch_calls_;
+            low_precision_products_ += count;
+            if (channel_batch_ == 1) {
+                detail::blas_check(cublasGemmEx(blas_.value,CUBLAS_OP_T,CUBLAS_OP_N,pm,pn,kpad_,
+                    &one,a+sa*start,CUDA_R_8I,kpad_,b+sb*start,CUDA_R_8I,kpad_,
+                    &zero,result+sc*start,CUDA_R_32I,pm,CUBLAS_COMPUTE_32I,
+                    CUBLAS_GEMM_DEFAULT_TENSOR_OP), "single-plane INT8 GEMM");
+            } else {
+                detail::blas_check(cublasGemmStridedBatchedEx(blas_.value,CUBLAS_OP_T,CUBLAS_OP_N,
+                    pm,pn,kpad_,&one,a+sa*start,CUDA_R_8I,kpad_,sa,b+sb*start,CUDA_R_8I,kpad_,sb,
+                    &zero,result+sc*start,CUDA_R_32I,pm,sc,count,CUBLAS_COMPUTE_32I,
+                    CUBLAS_GEMM_DEFAULT_TENSOR_OP), "modular batched INT8 GEMM");
+            }
+        }
+    }
+
+    detail::PackStream packing_;
+    int channel_batch_ = ozgpu::max_q;
+    bool overlap_ = false;
     int m_, n_, k_, kpad_, max_slab_rows_, panel_size_;
     Method selected_{Method::global};
 #ifdef OZAKI_ENABLE_PLANNER_TIMING

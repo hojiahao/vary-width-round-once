@@ -1,4 +1,5 @@
 #include "matmul.hpp"
+#include "reference_gemm.hpp"
 #include "residue.hpp"
 
 #include <algorithm>
@@ -75,6 +76,57 @@ std::vector<double> matmul(const std::vector<double>& a, const std::vector<doubl
             for (auto i : rows.second.indices)
                 for (auto j : cols.second.indices)
                     output[i*n+j] = residue::dot(left.vectors[i], right.vectors[j], count);
+        }
+    }
+    return output;
+}
+
+std::vector<double> reference_gemm(MatrixOp op_a, MatrixOp op_b,
+                                   std::size_t m, std::size_t n, std::size_t k,
+                                   double alpha, const std::vector<double>& a,
+                                   const std::vector<double>& b,
+                                   double beta, const std::vector<double>& c) {
+    for (const auto op : {op_a, op_b}) {
+        if (op != MatrixOp::normal && op != MatrixOp::transpose)
+            throw std::invalid_argument("invalid matrix operation");
+    }
+    const auto size = area(m, n);
+    const auto scale_ab = exact::decompose(alpha);
+    const auto scale_c = exact::decompose(beta);
+    if (a.size() != area(m, k) || b.size() != area(k, n) ||
+        ((scale_c.significand || !c.empty()) && c.size() != size))
+        throw std::invalid_argument("row-major operands do not match the GEMM shape");
+    std::vector<double> output(size);
+    if (output.empty()) return output;
+
+    // Every finite binary64 number is a multiple of 2^-1074. Accumulate
+    // AB at 2^-2148 and the final, scaled update at 2^-3222. Multiplying
+    // the integer sum by alpha preserves cancellation and avoids rounding
+    // even when the unscaled dot would overflow or underflow in binary64.
+    constexpr int unit = std::numeric_limits<double>::min_exponent -
+                         std::numeric_limits<double>::digits;
+    const std::size_t a_row = op_a == MatrixOp::normal ? k : 1;
+    const std::size_t a_step = op_a == MatrixOp::normal ? 1 : m;
+    const std::size_t b_col = op_b == MatrixOp::normal ? 1 : k;
+    const std::size_t b_step = op_b == MatrixOp::normal ? n : 1;
+    for (std::size_t i = 0; i < m; ++i) {
+        for (std::size_t j = 0; j < n; ++j) {
+            exact::cpp_int sum = 0;
+            for (std::size_t h = 0; h < k; ++h) {
+                const auto x = exact::decompose(a[i * a_row + h * a_step]);
+                const auto y = exact::decompose(b[j * b_col + h * b_step]);
+                const exact::cpp_int product = exact::cpp_int(x.significand) * y.significand;
+                sum += product << (x.exponent + y.exponent - 2 * unit);
+            }
+            sum *= scale_ab.significand;
+            sum <<= scale_ab.exponent - unit;
+            const std::size_t index = i * n + j;
+            if (scale_c.significand) {
+                const auto z = exact::decompose(c[index]);
+                const exact::cpp_int term = exact::cpp_int(scale_c.significand) * z.significand;
+                sum += term << (scale_c.exponent + z.exponent - 3 * unit);
+            }
+            output[index] = exact::round_binary(sum, 3 * unit);
         }
     }
     return output;

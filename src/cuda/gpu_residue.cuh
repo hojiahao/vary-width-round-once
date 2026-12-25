@@ -10,6 +10,13 @@
 #include "gpu_direct_crt.cuh"
 #endif
 
+#ifndef OZAKI_GARNER_RECIPROCAL
+#define OZAKI_GARNER_RECIPROCAL 0
+#endif
+#if OZAKI_GARNER_RECIPROCAL
+#include "gpu_recovery.hpp"
+#endif
+
 // Independent switches for the packing study. Keep the reference path as default.
 #ifndef OZAKI_PACK_BARRETT
 #define OZAKI_PACK_BARRETT 0
@@ -34,8 +41,11 @@ struct Tables {
     int prime[max_q], inverse[max_q], radix[max_q], used[max_q + 1];
     unsigned product[max_q + 1][limbs], half[max_q + 1][limbs];
     unsigned char power2[max_q][251];
+#if OZAKI_PACK_BARRETT || OZAKI_GARNER_RECIPROCAL
+    unsigned reciprocal[max_q];
+#endif
 #if OZAKI_PACK_BARRETT
-    unsigned reciprocal[max_q], period_reciprocal[max_q];
+    unsigned period_reciprocal[max_q];
 #endif
 };
 static __device__ __constant__ Tables tables;
@@ -53,9 +63,11 @@ inline cudaError_t build_tables(Tables& t) {
         if (!prime) continue;
         t.prime[c] = p;
         t.radix[c] = static_cast<int>((1ULL << 32) % p);
+#if OZAKI_PACK_BARRETT || OZAKI_GARNER_RECIPROCAL
+        t.reciprocal[c] = static_cast<unsigned>((1ULL << 32) / p);
+#endif
 #if OZAKI_PACK_BARRETT
         if (p > 2) {
-            t.reciprocal[c] = static_cast<unsigned>((1ULL << 32) / p);
             t.period_reciprocal[c] = static_cast<unsigned>((1ULL << 32) / (p - 1));
         }
 #endif
@@ -354,12 +366,18 @@ static __global__ void recover_kernel(const int* planes, int pm, int pn, int nr,
     unsigned x[limbs]{};
     for (int t = 0; t < q; ++t) {
         const unsigned p = tables.prime[t];
-        int target = planes[static_cast<std::size_t>(t)*stride + slot] % static_cast<int>(p);
+        const int value = planes[static_cast<std::size_t>(t)*stride + slot];
+#if OZAKI_GARNER_RECIPROCAL
+        const GarnerModulus mod{p, static_cast<unsigned>(tables.radix[t]), tables.reciprocal[t]};
+        const unsigned delta = mod.digit(x, tables.used[t], value, tables.inverse[t]);
+#else
+        int target = value % static_cast<int>(p);
         if (target < 0) target += p;
         unsigned prev = 0;
         for (int j = tables.used[t] - 1; j >= 0; --j)
             prev = (prev * tables.radix[t] + x[j] % p) % p;
         const unsigned delta = ((target + p - prev) * tables.inverse[t]) % p;
+#endif
         unsigned long long carry = 0;
         for (int j = 0; j < tables.used[t+1]; ++j) {
             const auto next = static_cast<unsigned long long>(tables.product[t][j]) * delta +

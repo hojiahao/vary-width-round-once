@@ -22,6 +22,12 @@ struct Plan {
     double ms;
 };
 
+struct Selection {
+    Plan plan;
+    // Zero denotes a bounded fallback to the original alternating search.
+    std::size_t partitions;
+};
+
 inline int pad16(int x) {
     if (x < 1 || x > std::numeric_limits<int>::max() - 15)
         throw std::range_error("invalid padded dimension");
@@ -238,6 +244,41 @@ public:
             if (ms < best.ms) best = {std::move(r), std::move(c), 1, ms};
         }
         return best;
+    }
+
+    // Enumerate one representative of every possible short-axis partition.
+    // For each representative, optimize() minimizes over the other axis.
+    // Exactness concerns the fitted stage cost, not elapsed device time.
+    Selection choose_joint(const Axis& rows, const Axis& cols,
+                           std::size_t max_partitions = 32) const {
+        if (rows.empty() || cols.empty()) throw std::invalid_argument("empty axis");
+        const bool fix_rows = rows.size() <= cols.size();
+        const Axis& small = fix_rows ? rows : cols;
+        const Axis& large = fix_rows ? cols : rows;
+        const auto cuts = small.size() - 1;
+        if (cuts >= std::numeric_limits<std::size_t>::digits ||
+            (std::size_t{1} << cuts) > max_partitions)
+            return {choose(rows, cols), 0};
+
+        const auto count = std::size_t{1} << cuts;
+        auto best = choose(rows, cols);
+        for (std::size_t mask = 0; mask < count; ++mask) {
+            Axis fixed;
+            int total = 0;
+            for (std::size_t i = 0; i < small.size(); ++i) {
+                total += small[i].count;
+                if (i == cuts || (mask >> i & 1)) {
+                    fixed.push_back({small[i].width, total});
+                    total = 0;
+                }
+            }
+            auto other = optimize(large, fixed);
+            auto& r = fix_rows ? fixed : other;
+            auto& c = fix_rows ? other : fixed;
+            const double ms = score(r, c);
+            if (ms < best.ms) best = {std::move(r), std::move(c), 1, ms};
+        }
+        return {std::move(best), count};
     }
 };
 

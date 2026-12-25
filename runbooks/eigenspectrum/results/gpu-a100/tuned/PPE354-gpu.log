@@ -1,0 +1,32 @@
+/tmp/sc-eigen/tuned/gpu_experiment.py:26: DeprecationWarning: The default value for `spmatrix` is changing to `False` in v1.20.
+             That means the default return type will be a sparse array.
+             Unless you use * instead of @, ** for matrix power, or you depend
+             on 2D shapes from e.g. `A.sum(axis=0)` it may not matter to you.
+             See the spmatrix to sparray migration guide for details.
+             https://docs.scipy.org/doc/scipy/reference/sparse.migration_to_sparray.html
+             
+  matrix = mmread(D / name).tocsr()
+PPE354 0 uniform 107.941 ms [0, 0]
+PPE354 0 group32 9.041 ms [32, 32]
+PPE354 0 auto-joint 7.277 ms [0, 0]
+PPE354 1 group32 7.17 ms [32, 32]
+PPE354 1 auto-joint 6.986 ms [0, 0]
+PPE354 1 uniform 6.742 ms [0, 0]
+PPE354 2 uniform 6.753 ms [0, 0]
+PPE354 2 auto-joint 7.213 ms [0, 0]
+PPE354 2 group32 7.172 ms [32, 32]
+PPE354 3 uniform 6.753 ms [0, 0]
+PPE354 3 auto-joint 6.955 ms [0, 0]
+PPE354 3 group32 7.185 ms [32, 32]
+PPE354 4 group32 7.186 ms [32, 32]
+PPE354 4 uniform 6.763 ms [0, 0]
+PPE354 4 auto-joint 6.942 ms [0, 0]
+PPE354 5 group32 7.166 ms [32, 32]
+PPE354 5 auto-joint 6.956 ms [0, 0]
+PPE354 5 uniform 6.752 ms [0, 0]
+PPE354 6 group32 7.199 ms [32, 32]
+PPE354 6 auto-joint 6.999 ms [0, 0]
+PPE354 6 uniform 6.759 ms [0, 0]
+PPE354 7 group32 7.195 ms [32, 32]
+PPE354 7 auto-joint 6.972 ms [0, 0]
+PPE354 7 uniform 6.732 ms [0, 0]

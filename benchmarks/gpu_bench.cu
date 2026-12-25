@@ -35,7 +35,10 @@ __global__ void gather_checks(const double* out, const uint64_t* ids, uint64_t* 
 
 const std::vector<std::string> method_names = {"global", "tile16", "group8", "native", "auto", "group4", "group16", "group32", "auto-mixed"
 #ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
-    , "auto-timed", "auto-dp"
+    , "auto-timed", "auto-dp", "auto-joint", "auto-prefix"
+#if OZAKI_ENABLE_DIRECT_CRT
+    , "auto-repair"
+#endif
 #endif
 #ifdef ENABLE_OZBLAS
     , "ozblas_nearsum"
@@ -59,7 +62,7 @@ std::vector<int> parse_methods(const std::string& list) {
 }
 
 void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
-           std::vector<int> order, bool paired_warmup, int max_slab_rows, int panel_size) {
+           std::vector<int> order, bool paired_warmup, int max_slab_rows, int panel_size, int channel_batch, bool overlap) {
     std::ifstream in(path,std::ios::binary); in.exceptions(std::ios::badbit|std::ios::failbit);
     int m=read_word<uint32_t>(in), n=read_word<uint32_t>(in), k=read_word<uint32_t>(in);
     auto count=read_word<uint32_t>(in);
@@ -81,12 +84,19 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
     cuda_check(cudaMemcpy(da.p,a.data(),a.size()*8,cudaMemcpyHostToDevice));
     cuda_check(cudaMemcpy(db.p,bt.data(),bt.size()*8,cudaMemcpyHostToDevice));
     ozbench::GpuMethods methods(m,n,k,max_slab_rows,panel_size);
+    methods.set_schedule(channel_batch, overlap);
 #ifdef ENABLE_OZBLAS
     OzblasNearSum oz;
 #endif
     auto run = [&](int method) {
 #ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
-        if (method_names[method] == "auto-dp") methods.run(ozbench::Method::automatic_dp,da.p,db.p,dc.p);
+#if OZAKI_ENABLE_DIRECT_CRT
+        if (method_names[method] == "auto-repair") methods.run(ozbench::Method::automatic_repair,da.p,db.p,dc.p);
+        else
+#endif
+        if (method_names[method] == "auto-prefix") methods.run(ozbench::Method::automatic_prefix,da.p,db.p,dc.p);
+        else if (method_names[method] == "auto-joint") methods.run(ozbench::Method::automatic_joint,da.p,db.p,dc.p);
+        else if (method_names[method] == "auto-dp") methods.run(ozbench::Method::automatic_dp,da.p,db.p,dc.p);
         else
 #endif
 #ifdef ENABLE_OZBLAS
@@ -108,6 +118,11 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
             auto begin=steady_clock::now();
             run(method);
             double ms=duration<double,std::milli>(steady_clock::now()-begin).count();
+#if defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR) && OZAKI_ENABLE_DIRECT_CRT
+            if (rep==0 && method_names[method]=="auto-repair")
+                std::cerr<<path.stem().string()<<" truncated="<<methods.truncated_rectangles()
+                         <<" repairs="<<methods.repaired_outputs()<<'\n';
+#endif
             if(rep==0 && certified && panel_size)
                 std::cerr<<path.stem().string()<<' '<<method_names[method]<<": batches="<<methods.batch_calls()
                          <<" low_precision_products="<<methods.low_precision_products()
@@ -139,19 +154,22 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
     std::cerr<<"completed "<<path.stem().string()<<'\n';
 }
 int main(int argc,char** argv) {
-    if(argc<4) {std::cerr<<"usage: gpu_bench repetitions output.csv [--methods=global,group8,native] [--paired-warmup] [--slab-rows=N | --panel-size=N] files.bin...\n";return 1;}
+    if(argc<4) {std::cerr<<"usage: gpu_bench repetitions output.csv [--methods=global,group8,native] [--paired-warmup] [--overlap-pack] [--channel-batch=N] [--slab-rows=N | --panel-size=N] files.bin...\n";return 1;}
     try {
         int repetitions=std::stoi(argv[1]);
         if (repetitions < 1) throw std::invalid_argument("positive repetitions required");
         std::vector<int> order(method_names.size());
         std::iota(order.begin(),order.end(),0);
         std::vector<std::filesystem::path> files;
-        bool paired_warmup=false;
+        bool paired_warmup=false, overlap=false;
+        int channel_batch=ozgpu::max_q;
         int max_slab_rows=std::numeric_limits<int>::max();
         int panel_size=0;
         for (int i=3; i<argc; ++i) {
             const std::string arg=argv[i];
             if (arg=="--paired-warmup") paired_warmup=true;
+            else if (arg=="--overlap-pack") overlap=true;
+            else if (arg.rfind("--channel-batch=",0)==0) channel_batch=std::stoi(arg.substr(16));
             else if (arg.rfind("--methods=",0)==0) order=parse_methods(arg.substr(10));
             else if (arg.rfind("--slab-rows=",0)==0) max_slab_rows=std::stoi(arg.substr(12));
             else if (arg.rfind("--panel-size=",0)==0) panel_size=std::stoi(arg.substr(13));
@@ -162,6 +180,6 @@ int main(int argc,char** argv) {
         std::ofstream os(argv[2]);
         os.exceptions(std::ios::badbit|std::ios::failbit);
         os<<"case,m,n,k,rep,method,ms,checked,mismatches,nonfinite_mismatches,max_finite_ulp,selected\n";
-        for(const auto& file:files) bench(file,repetitions,os,order,paired_warmup,max_slab_rows,panel_size);
+        for(const auto& file:files) bench(file,repetitions,os,order,paired_warmup,max_slab_rows,panel_size,channel_batch,overlap);
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

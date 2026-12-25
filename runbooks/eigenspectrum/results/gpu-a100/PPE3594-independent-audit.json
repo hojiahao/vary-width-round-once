@@ -1,0 +1,8 @@
+{
+  "case": "PPE3594",
+  "witness_positions": 228,
+  "exact_dense_dots": 456,
+  "exact_sparse_and_residual_checks": 684,
+  "exact_scalar_enclosure_checks": 3594,
+  "operand_digests_verified": true
+}

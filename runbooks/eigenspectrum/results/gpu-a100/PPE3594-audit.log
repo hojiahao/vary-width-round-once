@@ -1,0 +1,9 @@
+/tmp/sc-eigen/audit.py:57: DeprecationWarning: The default value for `spmatrix` is changing to `False` in v1.20.
+             That means the default return type will be a sparse array.
+             Unless you use * instead of @, ** for matrix power, or you depend
+             on 2D shapes from e.g. `A.sum(axis=0)` it may not matter to you.
+             See the spmatrix to sparray migration guide for details.
+             https://docs.scipy.org/doc/scipy/reference/sparse.migration_to_sparray.html
+             
+  matrices=[mmread(D/f'ELSES_MATRIX_{case}_{s}.mtx').tocsr() for s in 'AB']
+{'case': 'PPE3594', 'witness_positions': 228, 'exact_dense_dots': 456, 'exact_sparse_and_residual_checks': 684, 'exact_scalar_enclosure_checks': 3594, 'operand_digests_verified': True}

@@ -98,7 +98,7 @@ std::uint64_t wide_outputs(const Axis& rows, const Axis& cols, int k) {
 
 void exhaustive(const StageCosts& model, const Basis& basis) {
     std::mt19937 rng(20261225);
-    int trials = 0, comparisons = 0, mixed = 0;
+    int trials = 0, comparisons = 0, mixed = 0, joint_improvements = 0, pairs = 0;
     for (int k : {1, 256, 257, 8192, 137438, 137439}) {
         for (int t = 0; t < 64; ++t) {
             auto axis = [&](int size) {
@@ -117,6 +117,7 @@ void exhaustive(const StageCosts& model, const Basis& basis) {
             for (bool merged : {false, true}) {
                 Planner modelled(model, q, k, basis.garner, merged);
                 double best = std::numeric_limits<double>::infinity();
+                double optimum = best;
                 for (unsigned mask = 0; mask < (1u << (rows.size()-1)); ++mask) {
                     auto r = masked(rows, mask);
                     double cost = calibrated_cost(Physical(r), Physical(cols), k, (k+31)/32*32, q, basis);
@@ -128,6 +129,10 @@ void exhaustive(const StageCosts& model, const Basis& basis) {
                     close(modelled.score(r, cols), cost);
                     best = std::min(best, cost);
                     ++comparisons;
+                    for (unsigned j = 0; j < (1u << (cols.size()-1)); ++j) {
+                        optimum = std::min(optimum, modelled.score(r, masked(cols, j)));
+                        ++pairs;
+                    }
                 }
                 auto chosen = modelled.optimize(rows, cols);
                 close(modelled.score(chosen, cols), best);
@@ -135,6 +140,14 @@ void exhaustive(const StageCosts& model, const Basis& basis) {
                 for (int step : {0, 8, 32})
                     if (plan.ms > modelled.score(coarsen(rows,step), coarsen(cols,step)))
                         throw std::logic_error("fixed control omitted");
+                const auto joint = modelled.choose_joint(rows, cols);
+                close(joint.plan.ms, optimum);
+                const auto expected = 1u << (std::min(rows.size(),cols.size()) - 1);
+                if (joint.partitions != expected) throw std::logic_error("missing partition");
+                const auto fallback = modelled.choose_joint(rows, cols, expected - 1);
+                if (fallback.partitions) throw std::logic_error("exceeded partition budget");
+                close(fallback.plan.ms, plan.ms);
+                joint_improvements += joint.plan.ms + 1e-11 < plan.ms;
                 mixed += plan.bin == 1;
                 ++trials;
             }
@@ -142,6 +155,7 @@ void exhaustive(const StageCosts& model, const Basis& basis) {
     }
     if (!mixed) throw std::logic_error("nonuniform candidate never selected");
     std::cerr << "axis_optima=" << trials << " enumerated_partitions=" << comparisons
+              << " partition_pairs=" << pairs << " joint_improvements=" << joint_improvements
               << " nonuniform_chosen=" << mixed << '\n';
 }
 
