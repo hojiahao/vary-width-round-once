@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -151,18 +152,16 @@ public:
     // control on ties. No packing multiplication by number of partners.
     double score(const Axis& rows, const Axis& cols) const {
         std::vector<int> col_q(cols.size());
-        bool wide = false;
+        std::uint64_t wide_outputs = 0;
         double ms = 0;
         for (auto r : rows) {
             int row_q = 0;
             for (std::size_t j = 0; j < cols.size(); ++j) {
                 auto c = cols[j];
                 const int q = channels(r.width, c.width);
-                const double outputs = double(r.count) * c.count;
                 if (q < 0) {
-                    if (!merged || !wide) ms += wide_launch();
-                    wide = true;
-                    ms += model.wide[1] * (outputs * k / 1e9);
+                    if (!merged || !wide_outputs) ms += wide_launch();
+                    wide_outputs += std::uint64_t(r.count) * c.count;
                     continue;
                 }
                 if (q) {
@@ -170,6 +169,7 @@ public:
                     ms += model.gemm[0] + model.gemm[1] * (pm * pn * pk * q / 1e9)
                         + model.gemm[2] * (q * ((pm + pn) * pk + 4 * pm * pn) / 1e6);
                 }
+                const double outputs = double(r.count) * c.count;
                 ms += model.recover[0] + outputs / 1e6 * (model.recover[1] * garner.at(q) + model.recover[2]);
                 row_q = std::max(row_q, q);
                 col_q[j] = std::max(col_q[j], q);
@@ -177,6 +177,9 @@ public:
             ms += pack(pad16(r.count), row_q);
         }
         for (std::size_t j = 0; j < cols.size(); ++j) ms += pack(pad16(cols[j].count), col_q[j]);
+        // Charge identical wide work once so splitting a merged call cannot
+        // win a tie through rounding many small floating-point terms.
+        ms += model.wide[1] * (double(wide_outputs) * k / 1e9);
         if (!std::isfinite(ms)) throw std::overflow_error("nonfinite calibrated plan cost");
         return ms;
     }
@@ -221,8 +224,12 @@ public:
     }
 
     Plan choose(const Axis& rows, const Axis& cols) const {
+        if (rows.empty() || cols.empty()) throw std::invalid_argument("empty axis");
         Plan best{coarsen(rows, 0), coarsen(cols, 0), 0, 0};
         best.ms = score(best.rows, best.cols);
+        // Widths are sorted. If even the narrowest pair is wide, no cut
+        // can reduce wide work or improve on a single launch.
+        if (channels(rows.front().width, cols.front().width) < 0) return best;
         for (int step : {32, 8}) {
             auto r = coarsen(rows, step), c = coarsen(cols, step);
             const double ms = score(r, c);

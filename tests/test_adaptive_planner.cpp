@@ -96,6 +96,32 @@ std::uint64_t wide_outputs(const Axis& rows, const Axis& cols, int k) {
     return outputs;
 }
 
+void all_wide_tie(const Basis& basis) {
+    // Seven bins exceed the default joint budget. Summing the 49 separate
+    // group8 charges used to make them slightly cheaper than one wide call.
+    const Axis bins{{257,3}, {265,3}, {273,3}, {281,3}, {289,3}, {297,3}, {305,3}};
+    constexpr int k = 1000;
+    StageCosts model{};
+    model.wide = {0.02, 1.0, 0.0};
+    Channels q{k, {}};
+    int queries = 0;
+    auto oracle = [&](int a, int b) {
+        ++queries;
+        return q(a, b);
+    };
+    Planner planner(model, oracle, k, basis.garner, true);
+    const auto chosen = planner.choose_joint(bins, bins);
+    if (chosen.plan.bin != 0 || queries > 2)
+        throw std::logic_error("all-wide search should stop at the uniform plan");
+    for (int step : {32, 8}) {
+        const auto grouped = coarsen(bins, step);
+        if (planner.score(grouped, grouped) != chosen.plan.ms)
+            throw std::logic_error("merged wide cost depends on partition");
+    }
+    if (planner.choose_joint(bins, bins, 64).plan.bin != 0)
+        throw std::logic_error("joint enumeration broke an all-wide tie");
+}
+
 void exhaustive(const StageCosts& model, const Basis& basis) {
     std::mt19937 rng(20261225);
     int trials = 0, comparisons = 0, mixed = 0, joint_improvements = 0, pairs = 0;
@@ -202,6 +228,7 @@ void replay(const StageCosts& model, const Basis& basis, const std::filesystem::
 int main(int argc, char** argv) try {
     const auto model = StageCosts::load();
     const Basis basis;
+    all_wide_tie(basis);
     exhaustive(model,basis);
     if (argc > 1) {
         std::cout << "case,m,n,k,row_widths,col_widths,uniform_model_ms,bin32_model_ms,bin8_model_ms,"
