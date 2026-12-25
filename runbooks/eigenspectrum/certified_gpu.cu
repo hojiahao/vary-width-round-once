@@ -24,6 +24,9 @@ Method policy(int method) {
         case -1: return Method::automatic;
         case -2: return Method::automatic_mixed;
         case -3: return Method::automatic_timed;
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+        case -4: return Method::automatic_dp;
+#endif
         default: throw std::invalid_argument("invalid policy");
     }
 }
@@ -43,6 +46,9 @@ extern "C" const char* run_certified(const double* a,const double* bt,int m,int 
         cuda_check(cudaMemcpy(output,w.result.value,std::size_t(m)*n*sizeof(double),cudaMemcpyDeviceToHost),"download C");
         auto selected=w.engine.selected();
         stats[0]= selected==Method::global ? 0 : (selected==Method::group8 ? 8 : 32);
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+        if (selected == Method::automatic_dp) stats[0] = 1; // Nonuniform cuts.
+#endif
         return nullptr;
     } catch(const std::exception& e) { error=e.what(); return error.c_str(); }
 }

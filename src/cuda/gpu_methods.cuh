@@ -12,7 +12,10 @@
 #include "short_dot_selector.hpp"
 #include <numeric>
 #endif
-#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+#include "planner_dp.hpp"
+#endif
+#if defined(OZAKI_ENABLE_TIMED_SELECTOR) || defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR)
 #include <cstdlib>
 #include <fstream>
 #include <cmath>
@@ -38,6 +41,9 @@ enum class Method {
     global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed, automatic_timed,
 #ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
     automatic_hist, automatic_hist32, width_rule, automatic_short_dot,
+#endif
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+    automatic_dp,
 #endif
 };
 
@@ -324,8 +330,43 @@ inline double mixed_plan_cost(const Partition& rows, const Partition& cols,
     return work;
 }
 
-#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+#if defined(OZAKI_ENABLE_TIMED_SELECTOR) || defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR)
 #include "planner_time.cuh"
+#endif
+
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+inline Partition ordered_partition(const std::vector<int>& widths, const ozadaptive::Axis& bins) {
+    Partition result;
+    result.ids = ozadaptive::ordered_ids(widths, bins);
+    int offset = 0;
+    for (auto b : bins) {
+        result.groups.push_back({b.width, b.count, padded(b.count,16), offset});
+        offset += b.count;
+    }
+    return result;
+}
+
+inline Method adaptive_plan(const std::vector<int>& left, const std::vector<int>& right,
+                            int k, ConfigCache& cache, const ozgpu::Tables& basis,
+                            Partition& rows, Partition& cols) {
+    static const auto model = StageCosts::load();
+    std::vector<int> garner(ozgpu::max_q + 1);
+    for (int i = 0; i < ozgpu::max_q; ++i)
+        garner[i+1] = garner[i] + 1 + basis.used[i] + basis.used[i+1];
+    auto channels_for = [&](int a, int b) { return get_channels(a,b,k,cache,basis); };
+    bool merged = false;
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+    merged = left.size() * right.size() <= ozwide::max_batch_dots;
+#endif
+    ozadaptive::Planner planner(model, channels_for, k, garner, merged);
+    const auto plan = planner.choose(ozadaptive::histogram(left), ozadaptive::histogram(right));
+    rows = ordered_partition(left, plan.rows);
+    cols = ordered_partition(right, plan.cols);
+    if (!plan.bin) return Method::global;
+    if (plan.bin == 8) return Method::group8;
+    if (plan.bin == 32) return Method::group32;
+    return Method::automatic_dp;
+}
 #endif
 
 inline void assign_offsets(Partition& p, int kpad) {
@@ -459,6 +500,14 @@ public:
                                                 rows, cols, short_dot ? short_dot_q_cutoff : 0);
         } else
 #endif
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+        if (method == Method::automatic_dp) {
+            if (panel_size_ || max_slab_rows_ != std::numeric_limits<int>::max())
+                throw std::invalid_argument("adaptive selection requires the full rectangle execution path");
+            selected_ = detail::adaptive_plan(left_.host_width, right_.host_width, k_, cache,
+                                              basis_, rows, cols);
+        } else
+#endif
         {
             rows = detail::partition(left_.host_width, selected_);
             cols = detail::partition(right_.host_width, selected_);
@@ -486,7 +535,7 @@ public:
             }
         }
         if (method == Method::automatic_timed) {
-#ifdef OZAKI_ENABLE_TIMED_SELECTOR
+#if defined(OZAKI_ENABLE_TIMED_SELECTOR) || defined(OZAKI_ENABLE_ADAPTIVE_SELECTOR)
             if (panel_size_ || max_slab_rows_ != std::numeric_limits<int>::max())
                 throw std::invalid_argument("calibrated selection requires the full rectangle execution path");
             selected_ = Method::global;

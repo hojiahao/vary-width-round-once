@@ -25,8 +25,9 @@ struct StageCosts {
     }
 };
 
+template<class Partition, class ConfigCache, class Tables>
 inline double calibrated_cost(const Partition& rows, const Partition& cols,
-                              int k, int kpad, ConfigCache& cache, const ozgpu::Tables& basis) {
+                              int k, int kpad, ConfigCache& cache, const Tables& basis) {
     static const StageCosts model = StageCosts::load();
     std::vector<int> row_q(rows.groups.size()), col_q(cols.groups.size());
     double ms = 0;

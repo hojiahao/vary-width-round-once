@@ -34,6 +34,9 @@ __global__ void gather_checks(const double* out, const uint64_t* ids, uint64_t* 
 }
 
 const std::vector<std::string> method_names = {"global", "tile16", "group8", "native", "auto", "group4", "group16", "group32", "auto-mixed"
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+    , "auto-timed", "auto-dp"
+#endif
 #ifdef ENABLE_OZBLAS
     , "ozblas_nearsum"
 #endif
@@ -82,6 +85,10 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
     OzblasNearSum oz;
 #endif
     auto run = [&](int method) {
+#ifdef OZAKI_ENABLE_ADAPTIVE_SELECTOR
+        if (method_names[method] == "auto-dp") methods.run(ozbench::Method::automatic_dp,da.p,db.p,dc.p);
+        else
+#endif
 #ifdef ENABLE_OZBLAS
         if(method_names[method]=="ozblas_nearsum") oz.gemm(da.p,db.p,dc.p,m,n,k);
         else
@@ -94,7 +101,7 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
         std::shuffle(order.begin(),order.end(),rng);
         for(auto method:order) {
             const bool certified = method_names[method] != "native" && method_names[method] != "ozblas_nearsum";
-            const bool automatic = method_names[method] == "auto" || method_names[method] == "auto-mixed";
+            const bool automatic = method_names[method].rfind("auto",0) == 0;
             if (paired_warmup) run(method);
             cuda_check(cudaMemset(dc.p,0xff,outputs*sizeof(double))); // catch unwritten outputs
             cuda_check(cudaDeviceSynchronize());
@@ -120,7 +127,12 @@ void bench(const std::filesystem::path& path,int repetitions,std::ostream& os,
                 auto x=ordered(got), y=ordered(v.bits);
                 max_ulp=std::max(max_ulp,x>=y?x-y:y-x);
             }
-            if(rep>=0) os<<path.stem().string()<<','<<m<<','<<n<<','<<k<<','<<rep<<','<<method_names[method]<<','<<std::fixed<<std::setprecision(6)<<ms<<','<<checks.size()<<','<<wrong<<','<<nonfinite<<','<<max_ulp<<','<<(automatic ? method_names[static_cast<int>(methods.selected())] : method_names[method])<<std::endl;
+            const auto selected = methods.selected();
+            std::string plan = method_names[method];
+            if (automatic && (selected == ozbench::Method::global || selected == ozbench::Method::group8 ||
+                              selected == ozbench::Method::group32))
+                plan = method_names[static_cast<int>(selected)];
+            if(rep>=0) os<<path.stem().string()<<','<<m<<','<<n<<','<<k<<','<<rep<<','<<method_names[method]<<','<<std::fixed<<std::setprecision(6)<<ms<<','<<checks.size()<<','<<wrong<<','<<nonfinite<<','<<max_ulp<<','<<plan<<std::endl;
             if(wrong && certified) throw std::runtime_error("incorrect rounding in experimental path");
         }
     }

@@ -18,7 +18,7 @@ def storage(rows):
     return (C.c_double * len(vals))(*vals)
 want = b"".join(struct.pack("=d", float(sum(Fraction(x)*Fraction(y)
                       for x,y in zip(row,col)))) for row in a for col in bt)
-for method in [0,8,32,-2,-3]:
+for method in [0,8,32,-2,-3] + ([-4] if "--adaptive" in sys.argv[2:] else []):
     out, chosen = (C.c_double * (m*n))(), (C.c_uint64 * 4)()
     error = fn(storage(a), storage(bt), m,n,k, method, out, chosen)
     if error: raise RuntimeError(error.decode())
