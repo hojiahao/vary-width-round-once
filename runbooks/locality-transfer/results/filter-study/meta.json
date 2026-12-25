@@ -1,0 +1,33 @@
+{
+  "seed": 204271,
+  "stress_coordinates": 31955,
+  "filter_library": "efb3a37161f97b51ed1e004207729da307459d0d071f33ec60da34be94b02517",
+  "fiji_100": {
+    "left": "5ac72b8f122b5f4eaaaaaea88ebbd64c03a9ef9d653f65ef4c070fed4ba21368",
+    "transposed_right": "578e164d6bf5686fbb03331f554097498ff005143b0a42967d29fb1475623c45",
+    "reference": "13b4c9d270a6d4776455c48345dcf1a7ec0b5bf31d5555bb5dfb7da65cf3bd8f",
+    "readout": "e22b60413b0d7ace00d9bae0c91455ec492b5328c18703bcfa6a8b4495909ac9",
+    "mean_square": "0x1.a272576c2778ap+14"
+  },
+  "fiji_200": {
+    "left": "19f0cf7108d1d8c2a1d1d3e2e714b042302a5a778bb37dce96707a3d99d27d0d",
+    "transposed_right": "1197f5bf30ad3c829c274d3823d670188578e4bcdabfece451247167ba58720f",
+    "reference": "43ce591d42ab55e355e6811dcf946692f81ab76a90122a9d26545334767572f9",
+    "readout": "9f9e1d1534d8d42ae5a093fcb62a9390b024fc32fef2eb676bc3fb1f3d64c485",
+    "mean_square": "0x1.8b7ec64563314p+16"
+  },
+  "fiji_150": {
+    "left": "6d7061dc77e9030bb7c574704e6aa7d6e2a459879b23dfc10b1f36d7222d4918",
+    "transposed_right": "66c59e2d37edc36ac47aac6177c93d4c99ced6427cef2ff1ef2245877733847e",
+    "reference": "3f10539a83b66fe001fc5d7d66762ffbf3fc574d37bad0c61ddc614b11259556",
+    "readout": "a5b3551129a0a56471c3a6c35ba4c891e7bb437a72a3f0f8ac9a353526cd4547",
+    "mean_square": "0x1.c1b1b848a85f5p+15"
+  },
+  "fiji_250": {
+    "left": "79fde9531e5e7572ef66576418c0b65bf327a714fba4f7472033138fd36d24e0",
+    "transposed_right": "6bb3826d4edc41eabf1a64caed5c80a73cac19a385a05f9c051efedce3eac881",
+    "reference": "7e64f2f1a575305e13c3622a5799c53bcddd549050180df5f8c2c6924712b5d5",
+    "readout": "e28fc5f06d4d99edb0b26ebe62489a630513ee4886fb6faedb871d470be9dce5",
+    "mean_square": "0x1.2d9501dd59570p+17"
+  }
+}

@@ -8,6 +8,20 @@ bash check-review.sh
 
 The script checks every bundled file against its digest, builds three independent CPU checks, and regenerates the two adversarial input files from their exact rational reference. It recomputes the four- and five-policy trial series from six raw CSVs and checks the archived five-policy summaries. It also reanalyzes the earlier C-XSC full-solve endpoint records and the A100 fresh-replay results in runbooks/eigenspectrum/results/artifact-reproduction-a100/. The fresh replay used the same physical A100 and a different software environment. Its a1/ directory contains the all-coordinate GPU comparisons, a2/ has the randomized matched trials, and run/ and analysis/ give the per-round application timings, bitwise checks and summaries. In env.json the anonymous edition omits the identifying repository commit. SHA256SUMS at the ZIP root fingerprints the precise source and evidence supplied.
 
+## Compare two strategies on your own application
+
+For a recorded application with synchronized wall-clock times, run the following commands from the archive root.
+
+```bash
+root=runbooks/eigenspectrum/results/nearsum-a100/run
+python3 runbooks/eigenspectrum/paired_timing.py "$root/eigen/PPE3594-timings.csv" uniform auto-mixed --products product1_ms product2_ms
+python3 runbooks/eigenspectrum/paired_timing.py "$root/bcsstk14/timings.csv" uniform auto-mixed --products product_ms
+```
+
+The tool also accepts a new single-case CSV with one row per method per round, one `total_ms`, disjoint elapsed product columns (milliseconds), and the existing `*_differences` correctness checks. Round zero denotes warm-up. The output contains one row per matched round and a final median for each statistic. Product speedup divides baseline product time by candidate product time; full-program speedup uses the corresponding two total times. Percentage saved divides the elapsed time saved by the matched baseline total. Overlapping kernel timers or nested timers must be reduced to disjoint, wall-clock intervals before passing them here.
+
+PPE3594's products took 58.78% of uniform execution and ran 5.395 times as fast with automatic selection. The complete application ran 1.921 times as fast, saving 4,869.723 ms. For BCSSTK14 the product share was 11.92%, product speedup 1.041, and program speedup 1.0007, a saving of 0.144 ms. Against NearSum the corresponding complete-program savings were 1,044.099 ms and 37.457 ms. All are seven paired-round medians. Comparing with uniform isolates the switch in execution plan within our implementation. Comparing with NearSum includes all differences between two implementations.
+
 ## Five-application study
 
 The application comparisons use the five policies and all seven measured rounds per input in `runbooks/selector-transfer/results/a100/raw`. The CPU check compares program savings and policy medians for all ten inputs with the archived CSVs. To render the paired-round figure as a PDF with TikZ and pdfLaTeX, run `python3 runbooks/selector-transfer/manuscript_display.py` from the extracted root. The generated files are in `build/selector-transfer/`. See `runbooks/selector-transfer/README.md` for the calibration and GPU run commands.

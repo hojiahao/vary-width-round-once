@@ -1,0 +1,9 @@
+# A100 layout trial
+
+Freeze this rule before collecting timings on these 48 cases. For K ≤ 256, histogram the already scanned widths once per side at a 32-bit resolution. One occupied bin per side selects uniform. Otherwise compare uniform and coarse grouping using the sum over rectangles of the signed bit bound a+b+1+ceil(log2 K) times the number of padded 16-by-16 tiles, with a floor of 108 tiles per nonzero rectangle. One tile per A100 SM is an occupancy proxy. Preserve the existing 6% required saving. Materialize only the chosen IDs and certify the actual rectangles with the existing strict bound. For K > 256 use the unchanged three-plan histogram. The model is specific to A100.
+
+The prior 48 cases informed this design. These new cases use independent seeds starting at 27862000 and the same two-gain integer mechanism. Each of (992,144,112), (2112,208,240), (864,192,448) and its swapped orientation is crossed with q in {22,25} and probabilities 1/8, 1/2, 7/8 and 1 of a two-gain vector. All decisions are checked against a CPU implementation on the observed widths or the original long-K method. Each input has 512 distinct exact integer reference coordinates.
+
+Primary success requires a strictly smaller sum of the 32 short-case end-to-end medians than each of fixed 32, the two-plan histogram and the three-plan histogram. Ties fail. Require complete checks for every policy on every input, matching layout decisions and unchanged decisions on the 16 long controls. Use 11 warmed, shuffled rounds for all ten policies in one build. Report all three comparisons and every density regardless of outcome. Counts, tails, long controls and the pooled total are descriptive. No retuning or dropping shapes.
+
+In the staged package run bash run.sh results with a fresh destination. The CPU manifest must match byte for byte before GPU timing.

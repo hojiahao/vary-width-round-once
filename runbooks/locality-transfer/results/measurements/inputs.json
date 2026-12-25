@@ -1,0 +1,56 @@
+{
+  "ecg_mv_720": {
+    "m": 720,
+    "n": 720,
+    "k": 597,
+    "left": "38b5767788a320687719f12675394cb006933fe2b2075ba4dbec1d4b17819b56",
+    "transposed_right": "38b5767788a320687719f12675394cb006933fe2b2075ba4dbec1d4b17819b56",
+    "reference": "01b620c087c1ac17283340472aa6ae891d2dc88946dc60db69546be074dc04db",
+    "outputs": 518400
+  },
+  "ecg_mv_1440": {
+    "m": 1440,
+    "n": 1440,
+    "k": 1185,
+    "left": "27ec870f9276f91e7fafd5d0d02b4c750ab45fc275b1dd639ff2a1c3ad09205d",
+    "transposed_right": "27ec870f9276f91e7fafd5d0d02b4c750ab45fc275b1dd639ff2a1c3ad09205d",
+    "reference": "fd3206db9cae3958803d9eca6a60a2d5c8c20c4f7925da39b874412337989f57",
+    "outputs": 2073600
+  },
+  "fiji_100": {
+    "m": 1000,
+    "n": 1000,
+    "k": 1000,
+    "left": "5ac72b8f122b5f4eaaaaaea88ebbd64c03a9ef9d653f65ef4c070fed4ba21368",
+    "transposed_right": "578e164d6bf5686fbb03331f554097498ff005143b0a42967d29fb1475623c45",
+    "reference": "13b4c9d270a6d4776455c48345dcf1a7ec0b5bf31d5555bb5dfb7da65cf3bd8f",
+    "outputs": 1000000
+  },
+  "fiji_200": {
+    "m": 1000,
+    "n": 1000,
+    "k": 1000,
+    "left": "19f0cf7108d1d8c2a1d1d3e2e714b042302a5a778bb37dce96707a3d99d27d0d",
+    "transposed_right": "1197f5bf30ad3c829c274d3823d670188578e4bcdabfece451247167ba58720f",
+    "reference": "43ce591d42ab55e355e6811dcf946692f81ab76a90122a9d26545334767572f9",
+    "outputs": 1000000
+  },
+  "ecg_counts_720": {
+    "m": 720,
+    "n": 720,
+    "k": 597,
+    "left": "807ab04bc0064501d9d69ed53d64e1d790ac2419f3c89756a7486f8cf321b490",
+    "transposed_right": "807ab04bc0064501d9d69ed53d64e1d790ac2419f3c89756a7486f8cf321b490",
+    "reference": "9480a95e256a623e10d9be26238b233115d95e345fdf48670ab44ae26df340a7",
+    "outputs": 518400
+  },
+  "ecg_counts_1440": {
+    "m": 1440,
+    "n": 1440,
+    "k": 1185,
+    "left": "e9f87a878330b846caa301af38d9fd1d972e9d6601ac281ca1a5ad59844197fa",
+    "transposed_right": "e9f87a878330b846caa301af38d9fd1d972e9d6601ac281ca1a5ad59844197fa",
+    "reference": "8e476b6e502e8c69622426c7512843b97abf3694a51e10ce2206ad8d9c37f6bc",
+    "outputs": 2073600
+  }
+}

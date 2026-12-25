@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "rowscaled_8192_s272312": "bcde8c648d248d8e351b7ac05d3f424004313b2c4a0726151dcd303b5acf89d9",
+    "plain_8192_s272312": "8fa7e7a0b89544f3a7f7e2c3e825dcfc283e6f6f67993d1b05b7ab38187153fb"
+  },
+  "rounds": 5,
+  "source": {
+    "trunc.cu": "ef54983e39ad99d409028a5e02cf4537b014df44e650bc39be666d25bb18b359",
+    "run.sh": "3ecdd53bc861520041a202ebf3b132a738240d72129883344702c61a9cfb1fb2",
+    "run.py": "d3503d73f14e8522d51d12820c079ccd64756f889fb99cd7041b5ad8b6d1a1a7",
+    "trunc.so": "5a396c9c4e31cf3a393a541b73c6582120934a85511d779f29da639dd722b2a6"
+  },
+  "gpu_headers": {
+    "gpu_wide.cuh": "6e2a4ee043e3d5d1746a231d38405b92f849d39c2f61c56336d62b5f19811eae",
+    "gpu_methods.cuh": "224ea84d7ef45d45b809090deb89603b41f962efdb7174cb058bc93e9866ee8f",
+    "gpu_direct_crt.cuh": "c2190ca442433d93f56c576ebbf0f94f03fac635c197cb8514110e04b4bd9d44",
+    "gpu_residue.cuh": "dd3a8cb26ed629e8df92fcc2662e5802800a7d7471cef28dbb7360092f270fa3"
+  }
+}

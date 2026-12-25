@@ -10,3 +10,14 @@
 /.venv/
 **/__pycache__/
 *.pyc
+
+# Optional third-party GPU controls and local profiler traces
+/runbooks/locality-transfer/gemmul/GEMMul8-*.tar.gz
+/runbooks/locality-transfer/gemmul/build/
+/runbooks/locality-transfer/gemmul/*.so
+/runbooks/locality-transfer/ozfp/upstream/
+/runbooks/locality-transfer/results/*.sqlite
+/runbooks/locality-transfer/results/measurements/before.txt
+/runbooks/locality-transfer/results/measurements/after.txt
+/tools/plots/*.tex
+/tools/plots/*.pdf

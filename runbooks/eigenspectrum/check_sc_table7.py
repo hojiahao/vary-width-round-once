@@ -3,6 +3,7 @@
 import argparse
 import csv
 import math
+import re
 from pathlib import Path
 from statistics import median
 
@@ -38,7 +39,7 @@ def load_rounds(path, case, methods):
     return [rounds[r] for r in range(1, 8)]
 
 
-def table_rows(four_dir, five_dir):
+def table_rows(four_dir, five_dir, rebuild_dir=None):
     for case, (path, unit, scale) in INPUTS.items():
         trials = load_rounds(four_dir / path, case, METHODS)
         medians = [median(trial[m]["solve"] for trial in trials) / scale for m in METHODS]
@@ -51,13 +52,25 @@ def table_rows(four_dir, five_dir):
                 differences = [trial[baseline][phase] - trial["auto-mixed"][phase]
                                for trial in trials]
                 row.append(f"{median(differences) / scale:.3f}")
+        if rebuild_dir is not None:
+            rebuilt = load_rounds(rebuild_dir / path, case, METHODS + ("nearsum",))
+            savings = [trial["nearsum"]["solve"] - trial["auto-mixed"]["solve"]
+                       for trial in rebuilt]
+            row.append(f"{median(savings) / scale:.3f}")
         yield row
+
+
+def table_cell(cell):
+    value = cell.strip().rstrip("\\").strip().strip("$")
+    return re.sub(r"^\\(?:saved|lost)\{([^{}]+)\}$", r"\1", value)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--four-dir", type=Path, default=HERE.parent / "mixed-width/results")
     parser.add_argument("--five-dir", type=Path, default=HERE / "results/nearsum-a100/run")
+    parser.add_argument("--rebuild-dir", type=Path,
+                        default=HERE / "results/artifact-reproduction-a100/run")
     parser.add_argument("--tex", type=Path, help="Also compare the five-policy rows with a supplied LaTeX table")
     args = parser.parse_args()
     if args.tex is None:
@@ -68,15 +81,15 @@ def main():
     body = tex.split(r"\label{tab:a100-mixed}", 1)[1].split(r"\end{table}", 1)[0]
     expected = [row.split("&") for row in body.splitlines()
                 if row.lstrip().startswith(tuple(INPUTS))]
-    expected = [[cell.strip().rstrip("\\").strip().strip("$") for cell in row]
-                for row in expected]
-    actual = list(table_rows(args.four_dir, args.five_dir))
+    expected = [[table_cell(cell) for cell in row] for row in expected]
+    rebuild_dir = args.rebuild_dir if "Rebuild" in body else None
+    actual = list(table_rows(args.four_dir, args.five_dir, rebuild_dir))
     for row in actual:
         print(" | ".join(row))
     # The first three rows describe the separate four-policy trial retained in the archive.
     if expected != actual[len(INPUTS):]:
         raise SystemExit("Mismatch between reconstructed cells and manuscript table")
-    print("SC Table 7: all three rows match the original five-policy trial.")
+    print("SC Table 7: all three rows match the recorded trials.")
 
 
 if __name__ == "__main__":

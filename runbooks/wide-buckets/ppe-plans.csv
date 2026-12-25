@@ -1,0 +1,9 @@
+case,call,bin,old_rects,new_rects,old_wide,new_wide,old_ranges,new_ranges,wide_outputs,checked_outputs,route_changes
+PPE354,orthogonality,8,72,72,0,0,0,0,0,125316,0
+PPE354,orthogonality,32,9,9,0,0,0,0,0,125316,0
+PPE354,residual,8,81,81,0,0,0,0,0,125316,0
+PPE354,residual,32,9,9,0,0,0,0,0,125316,0
+PPE3594,orthogonality,8,928,272,707,51,29,16,314609,12916836,0
+PPE3594,orthogonality,32,99,30,82,13,9,5,315514,12916836,0
+PPE3594,residual,8,899,324,655,80,29,18,306611,12916836,0
+PPE3594,residual,32,108,30,88,10,9,5,314336,12916836,0

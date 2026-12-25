@@ -73,3 +73,43 @@ also explains how to collect new GPU measurements.
 - [Archived timings and input shapes](experiments/results/timings/)
 - [Eigenvalue verification](runbooks/eigenspectrum/)
 - [Mixed-width selection and structural solves](runbooks/mixed-width/)
+
+## Replay additional trials
+
+The following CPU commands read the recorded timings directly from this checkout.
+Use Python 3.10 or newer. The first two checks separate plan selection from the
+time spent executing a plan. The remaining checks recompute the blocks selected
+for short products, compare each library on inputs where it passed the output
+checks, and audit a 20-modulus truncation and repair experiment.
+
+```bash
+study=experiments/results/timings/sc27-runpod-20261223
+python3 -IB runbooks/matched/selector_risk.py
+python3 -IB runbooks/matched/selector_cross_gpu_risk.py
+python3 -IB runbooks/matched/hybrid_gate/audit.py "$study/block32" --manifest runbooks/matched/hybrid_gate/manifest.csv
+python3 -IB runbooks/matched/hybrid_gate/audit.py "$study/block56" --manifest runbooks/matched/hybrid_trial/manifest.csv
+python3 -IB runbooks/matched/hybrid_peers/audit.py "$study"/joint{51,60,7,6,56,32,8192}
+python3 -IB runbooks/matched/truncation/audit.py "$study/trunc8192"
+```
+
+The 212-input comparison pools the first six joint suites. The separate
+`joint8192` suite contains three larger square inputs. Ratios use sums of
+per-input medians on each comparator's eligible subset.
+
+The [timing records](experiments/results/timings/) group the A100 kernel and
+partition trials under `sc27-a100-20261222` and `sc27-a100-variants-20261222`.
+The `sc27-a100-selector-20261223` directory holds the original, unseen and
+application matrices' timing records. The [structural vibration guide](runbooks/independent-large/)
+describes the two NIST input files and the independent CPU checks. Its
+processed records are under `sc27-independent-large-20261223`. The
+[ECG and seismic guide](runbooks/locality-transfer/) includes input
+checksums, dependency setup and a CPU replay of the archived products.
+
+Use the [plotting scripts](tools/plots/) to regenerate charts. Matplotlib,
+NumPy and pdfLaTeX with PGF, standalone and Libertine are required for PDF
+output. The following command regenerates the hybrid selection diagram as
+TikZ source from the 56-input trials. It needs only the Python standard library.
+
+```sh
+python3 -B tools/plots/make_hybrid_regions.py experiments/results/timings/sc27-runpod-20261223
+```

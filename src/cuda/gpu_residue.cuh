@@ -6,18 +6,42 @@
 #include <cstddef>
 #include <cstdint>
 
+#if defined(OZAKI_ENABLE_DIRECT_CRT) && OZAKI_ENABLE_DIRECT_CRT
+#include "gpu_direct_crt.cuh"
+#endif
+
+// Independent switches for the packing study. Keep the reference path as default.
+#ifndef OZAKI_PACK_BARRETT
+#define OZAKI_PACK_BARRETT 0
+#endif
+#ifndef OZAKI_PACK_CHANNELS
+#define OZAKI_PACK_CHANNELS 1
+#endif
+#if OZAKI_PACK_BARRETT != 0 && OZAKI_PACK_BARRETT != 1
+#error "OZAKI_PACK_BARRETT must be 0 or 1"
+#endif
+#if OZAKI_PACK_CHANNELS != 1 && OZAKI_PACK_CHANNELS != 2 && OZAKI_PACK_CHANNELS != 4
+#error "OZAKI_PACK_CHANNELS must be 1, 2 or 4"
+#endif
+
 namespace ozgpu {
 constexpr int max_q = 54;
 constexpr int limbs = 11;  // product of all primes <= 251 occupies 335 bits
 struct Tables {
+#if defined(OZAKI_ENABLE_DIRECT_CRT) && OZAKI_ENABLE_DIRECT_CRT
+    DirectTables direct;
+#endif
     int prime[max_q], inverse[max_q], radix[max_q], used[max_q + 1];
     unsigned product[max_q + 1][limbs], half[max_q + 1][limbs];
     unsigned char power2[max_q][251];
+#if OZAKI_PACK_BARRETT
+    unsigned reciprocal[max_q], period_reciprocal[max_q];
+#endif
 };
 static __device__ __constant__ Tables tables;
 
-inline cudaError_t setup() {
-    Tables t{};
+inline cudaError_t build_tables(Tables& t) {
+    t = {};
     t.product[0][0] = 1;
     t.used[0] = 1;
     int c = 0;
@@ -29,6 +53,12 @@ inline cudaError_t setup() {
         if (!prime) continue;
         t.prime[c] = p;
         t.radix[c] = static_cast<int>((1ULL << 32) % p);
+#if OZAKI_PACK_BARRETT
+        if (p > 2) {
+            t.reciprocal[c] = static_cast<unsigned>((1ULL << 32) / p);
+            t.period_reciprocal[c] = static_cast<unsigned>((1ULL << 32) / (p - 1));
+        }
+#endif
         unsigned rem = 0;
         for (int j = t.used[c] - 1; j >= 0; --j)
             rem = (rem * t.radix[c] + t.product[c][j] % p) % p;
@@ -56,6 +86,16 @@ inline cudaError_t setup() {
         ++c;
     }
     if (c != max_q) return cudaErrorInvalidValue;
+#if defined(OZAKI_ENABLE_DIRECT_CRT) && OZAKI_ENABLE_DIRECT_CRT
+    if (!build_direct_tables(t.direct, t.prime, max_q)) return cudaErrorInvalidValue;
+#endif
+    return cudaSuccess;
+}
+
+inline cudaError_t setup() {
+    Tables t;
+    const auto status = build_tables(t);
+    if (status != cudaSuccess) return status;
     return cudaMemcpyToSymbol(tables, &t, sizeof(t));
 }
 
@@ -108,36 +148,113 @@ inline cudaError_t scan(const double* x, int rows, int k, int* width, int* scale
     return cudaGetLastError();
 }
 
+#if OZAKI_PACK_BARRETT
+// For x < 2^32 and reciprocal = floor(2^32 / d), the quotient estimate
+// is exact or one low. The tentative remainder is in [0, 2*d).
+static __device__ __forceinline__ unsigned pack_mod(unsigned x, unsigned d,
+                                                    unsigned reciprocal) {
+    const unsigned remainder = x - __umulhi(x, reciprocal) * d;
+    return remainder >= d ? remainder - d : remainder;
+}
+#endif
+
+static __device__ __forceinline__ Value normalized(double x, int scale) {
+    const auto v = decompose(x);
+    if (!v.sig) return {};
+    const int trailing = __ffsll(v.sig) - 1;
+    return {v.sig >> trailing, v.exp + trailing - scale, v.negative};
+}
+
+static __device__ __forceinline__ signed char pack_one(Value v, int c) {
+    if (!v.sig) return 0;
+    const auto sig = v.sig;
+    const int shift = v.exp;
+    int rem;
+    const unsigned p = tables.prime[c];
+    if (p == 2) rem = shift == 0 ? static_cast<int>(sig & 1) : 0;
+    else {
+#if OZAKI_PACK_BARRETT
+        const unsigned reciprocal = tables.reciprocal[c];
+        const unsigned lo = pack_mod(static_cast<unsigned>(sig), p, reciprocal);
+        // A binary64 significand has at most 21 high bits. The folded
+        // word is bounded by (2^21 - 1)*250 + 250, which fits uint32.
+        const unsigned folded = static_cast<unsigned>(sig >> 32) * tables.radix[c] + lo;
+        const unsigned residue = pack_mod(folded, p, reciprocal);
+        const unsigned power = pack_mod(shift, p - 1, tables.period_reciprocal[c]);
+        rem = pack_mod(residue * tables.power2[c][power], p, reciprocal);
+#else
+        const unsigned residue = (static_cast<unsigned>(sig >> 32) % p * tables.radix[c] +
+                                  static_cast<unsigned>(sig) % p) % p;
+        rem = residue * tables.power2[c][shift % (p - 1)] % p;
+#endif
+    }
+    if (v.negative) rem = -rem;
+    if (rem > static_cast<int>(p/2)) rem -= p;
+    if (rem < -static_cast<int>(p/2)) rem += p;
+    return static_cast<signed char>(rem);
+}
+
 static __global__ void pack_kernel(const double* x, int k, const int* scales,
                                    const int* ids, int nr, int pr, int kpad, int q,
                                    signed char* dst) {
-    const int c = blockIdx.y;
+    const int first = blockIdx.y * OZAKI_PACK_CHANNELS;
     const std::size_t plane_size = static_cast<std::size_t>(pr) * kpad;
     const std::size_t index = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-    if (index >= plane_size || c >= q) return;
+    if (index >= plane_size || first >= q) return;
     const int row = index / kpad, col = index % kpad;
-    int rem = 0;
+    Value value{};
     if (row < nr && col < k) {
         const int src = ids ? ids[row] : row;
-        const auto v = decompose(x[static_cast<std::size_t>(src) * k + col]);
-        if (v.sig) {
-            const int trailing = __ffsll(v.sig)-1;
-            const int shift = v.exp + trailing - scales[src]; // nonnegative for whole-row scan
-            const unsigned long long sig = v.sig >> trailing;
-            const unsigned p = tables.prime[c];
-            if (p == 2) rem = shift == 0 ? static_cast<int>(sig & 1) : 0;
-            else {
-                const unsigned residue = (static_cast<unsigned>(sig >> 32) % p * tables.radix[c] +
-                                          static_cast<unsigned>(sig) % p) % p;
-                rem = residue * tables.power2[c][shift % (p - 1)] % p;
-            }
-            if (v.negative) rem = -rem;
-            if (rem > static_cast<int>(p/2)) rem -= p;
-            if (rem < -static_cast<int>(p/2)) rem += p;
+        value = normalized(x[static_cast<std::size_t>(src) * k + col], scales[src]);
+    }
+#pragma unroll
+    for (int offset = 0; offset < OZAKI_PACK_CHANNELS; ++offset) {
+        const int c = first + offset;
+        if (c >= q) break;
+        dst[static_cast<std::size_t>(c) * plane_size + index] = pack_one(value, c);
+    }
+}
+
+#ifdef OZAKI_ENABLE_VECTOR_PACK
+// Each thread owns four adjacent bytes in every output plane. For an odd
+// row pitch, alignment can change with the row permutation.
+static __global__ void pack_vector_kernel(const double* x, int k, const int* scales,
+                                          const int* ids, int nr, int pr, int kpad, int q,
+                                          signed char* dst) {
+    const int first = blockIdx.y * OZAKI_PACK_CHANNELS;
+    const std::size_t plane_size = static_cast<std::size_t>(pr) * kpad;
+    const std::size_t index = 4 * (static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x);
+    if (index >= plane_size || first >= q) return;
+    const int row = index / kpad, col = index % kpad;
+    Value values[4]{};
+    if (row < nr && col < k) {
+        const int src = ids ? ids[row] : row;
+        const double* input = x + static_cast<std::size_t>(src) * k + col;
+        const int scale = scales[src];
+        if (k - col >= 4 && reinterpret_cast<std::uintptr_t>(input) % alignof(double2) == 0) {
+            const double2 a = reinterpret_cast<const double2*>(input)[0];
+            const double2 b = reinterpret_cast<const double2*>(input)[1];
+            values[0] = normalized(a.x, scale);
+            values[1] = normalized(a.y, scale);
+            values[2] = normalized(b.x, scale);
+            values[3] = normalized(b.y, scale);
+        } else {
+#pragma unroll
+            for (int i = 0; i < 4; ++i)
+                if (i < k - col) values[i] = normalized(input[i], scale);
         }
     }
-    dst[static_cast<std::size_t>(c) * plane_size + index] = static_cast<signed char>(rem);
+#pragma unroll
+    for (int offset = 0; offset < OZAKI_PACK_CHANNELS; ++offset) {
+        const int c = first + offset;
+        if (c >= q) break;
+        auto* output = dst + static_cast<std::size_t>(c) * plane_size + index;
+        *reinterpret_cast<char4*>(output) = make_char4(
+            pack_one(values[0], c), pack_one(values[1], c),
+            pack_one(values[2], c), pack_one(values[3], c));
+    }
 }
+#endif
 
 inline cudaError_t pack(const double* x, int k, const int* scale, const int* ids,
                         int nr, int padded_rows, int kpad, int q, signed char* out,
@@ -146,7 +263,15 @@ inline cudaError_t pack(const double* x, int k, const int* scale, const int* ids
         return cudaErrorInvalidValue;
     if (!q || !padded_rows || !kpad) return cudaSuccess;
     const auto total = static_cast<std::size_t>(padded_rows) * kpad;
-    dim3 grid(static_cast<unsigned>((total + 255) / 256), static_cast<unsigned>(q));
+    const unsigned batches = (q + OZAKI_PACK_CHANNELS - 1) / OZAKI_PACK_CHANNELS;
+#ifdef OZAKI_ENABLE_VECTOR_PACK
+    if (kpad % 4 == 0 && reinterpret_cast<std::uintptr_t>(out) % alignof(char4) == 0) {
+        dim3 grid(static_cast<unsigned>((total / 4 + 255) / 256), batches);
+        pack_vector_kernel<<<grid,256,0,s>>>(x,k,scale,ids,nr,padded_rows,kpad,q,out);
+        return cudaGetLastError();
+    }
+#endif
+    dim3 grid(static_cast<unsigned>((total + 255) / 256), batches);
     pack_kernel<<<grid,256,0,s>>>(x,k,scale,ids,nr,padded_rows,kpad,q,out);
     return cudaGetLastError();
 }
@@ -207,6 +332,25 @@ static __global__ void recover_kernel(const int* planes, int pm, int pn, int nr,
     const int r = i % nr, c = i / nr;
     const auto slot = static_cast<std::size_t>(c) * pm + r;
     const auto stride = static_cast<std::size_t>(pm) * pn;
+    const int ri = rows ? rows[r] : r, ci = cols ? cols[c] : c;
+    const int exponent = ascale[ri] + bscale[ci];
+    double& result = out[static_cast<std::size_t>(ri)*out_cols + ci];
+#if defined(OZAKI_ENABLE_DIRECT_CRT) && OZAKI_ENABLE_DIRECT_CRT
+    if (q) {
+        DirectInterval interval{};
+        for (int t = 0; t < q; ++t) {
+            const int p = tables.prime[t];
+            int target = planes[static_cast<std::size_t>(t)*stride + slot] % p;
+            if (target < 0) target += p;
+            interval.add(tables.direct, q, t, p, target);
+        }
+        unsigned long long certified;
+        if (interval.certify(tables.product[q], tables.used[q], exponent, certified)) {
+            result = __longlong_as_double(static_cast<long long>(certified));
+            return;
+        }
+    }
+#endif
     unsigned x[limbs]{};
     for (int t = 0; t < q; ++t) {
         const unsigned p = tables.prime[t];
@@ -234,9 +378,8 @@ static __global__ void recover_kernel(const int* planes, int pm, int pn, int nr,
             borrow = a < sub;
         }
     }
-    const int ri = rows ? rows[r] : r, ci = cols ? cols[c] : c;
-    const auto bits = round_bits(x,ascale[ri]+bscale[ci],negative);
-    out[static_cast<std::size_t>(ri)*out_cols + ci] = __longlong_as_double(static_cast<long long>(bits));
+    const auto bits = round_bits(x,exponent,negative);
+    result = __longlong_as_double(static_cast<long long>(bits));
 }
 
 inline cudaError_t recover(const int* planes, int pm, int pn, int nr, int nc, int q,

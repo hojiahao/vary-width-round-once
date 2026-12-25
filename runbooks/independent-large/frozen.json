@@ -1,0 +1,25 @@
+{
+  "inputs": {
+    "bcsstk24.mtx.gz": {
+      "url": "https://math.nist.gov/pub/MatrixMarket2/Harwell-Boeing/bcsstruc3/bcsstk24.mtx.gz",
+      "sha256": "41bbb7044090c7f8ff071b7a21072750d4d1ce2f5b836dfcc5e8643842e5a6c5"
+    },
+    "bcsstm24.mtx.gz": {
+      "url": "https://math.nist.gov/pub/MatrixMarket2/Harwell-Boeing/bcsstruc3/bcsstm24.mtx.gz",
+      "sha256": "b6fe5f7fbf631590a0c2779851c309c36f48479f0fc005209f29eb534d356f95"
+    }
+  },
+  "archive": {
+    "source/stages/01-compLib.py": "1c97cc0606cf159e0502a7b07a0c5f7cfd62ccd66b82fbe10041592454a019b1",
+    "lib/fast.so": "4768f1e0b000ad83f274b0e526c5078676432952249edf4d9d0ee316a1db2145",
+    "source/libnearsum.so": "1599733f709eeeae8489f9a70db7dc111ef906d5494cdcb25524a6b0e51f39a1",
+    "source/runbooks/eigenspectrum/experiment.py": "6ad810916ffaad58b0b809e73c5ab3680d42b7349459b54f79e8f8fbadada42d",
+    "source/runbooks/eigenspectrum/audit.py": "8bf521e4c27aa705c396e8c72991d01bdf5a4bce3dfefc1fdf4e188bbb35ac48",
+    "source/runbooks/eigenspectrum/outward.cpp": "fbebfef595c6abc85918e55fab4409f474498b01365e58808df66a5a38a8d1c7",
+    "source/runbooks/eigenspectrum/outward.so": "6f42884af0b3ecbbb362569d08a3f70a10795fc8f2e1b633b25fe4862d62040f",
+    "source/runbooks/eigenspectrum/certified_gpu.cu": "1dd9a7b89843ec58ef69be3fa6f78bd62a8ee0af4e801466d643e581cb7af5b7",
+    "source/src/cuda/gpu_methods.cuh": "d19eaa9b2568cde2a7f4cfb9c81d34683a9ea5bc0f907c977b2b8613dec9def7",
+    "source/src/cuda/gpu_residue.cuh": "249ba3d0db3b43816414477f08a051673e911cdd1abf1a7b2b5d7545227963bb",
+    "source/src/cuda/gpu_wide.cuh": "6e2a4ee043e3d5d1746a231d38405b92f849d39c2f61c56336d62b5f19811eae"
+  }
+}

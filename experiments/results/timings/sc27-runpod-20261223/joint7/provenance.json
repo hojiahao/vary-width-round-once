@@ -1,0 +1,168 @@
+{
+  "config": {
+    "native": {
+      "cublas_version": 130300,
+      "math": 0,
+      "strategy": 0,
+      "control": 0,
+      "mantissa_max": 0,
+      "offset": 0
+    },
+    "dynamic_performant": {
+      "cublas_version": 130300,
+      "math": 8,
+      "strategy": 1,
+      "control": 0,
+      "mantissa_max": 79,
+      "offset": 0
+    },
+    "dynamic_eager": {
+      "cublas_version": 130300,
+      "math": 8,
+      "strategy": 2,
+      "control": 0,
+      "mantissa_max": 79,
+      "offset": 0
+    },
+    "fixed79_eager": {
+      "cublas_version": 130300,
+      "math": 8,
+      "strategy": 2,
+      "control": 1,
+      "mantissa_max": 79,
+      "offset": 0
+    }
+  },
+  "seed": 47219,
+  "methods": [
+    "global",
+    "group32",
+    "layout",
+    "hybrid",
+    "g20fast",
+    "g20accurate",
+    "nearsum",
+    "native",
+    "dynamic_performant",
+    "dynamic_eager",
+    "fixed79_eager"
+  ],
+  "cases": [
+    {
+      "split": "real-gram",
+      "case": "mfeat-pix-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "240",
+      "distribution": "mfeat",
+      "seed": "20261226",
+      "references": "512",
+      "sha256": "b5e81fbee7e30c2b0ad11525cd2c502c01eda6f4a4c56c187408c04397ddb74d"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-mor-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "6",
+      "distribution": "mfeat",
+      "seed": "20261225",
+      "references": "512",
+      "sha256": "da0546586c4d103ace2b8a36c68dad6db5f4113ccd97a1eb95b422c42851c2a9"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-fou-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "76",
+      "distribution": "mfeat",
+      "seed": "20261223",
+      "references": "512",
+      "sha256": "b2bd5b9adf776ac33e0dc5e246d0f09124a5cef241cbe293b38e82860103f434"
+    },
+    {
+      "split": "real-gram",
+      "case": "tecator-xtx",
+      "m": "100",
+      "n": "100",
+      "k": "240",
+      "distribution": "tecator",
+      "seed": "20261229",
+      "references": "512",
+      "sha256": "7ae1c8dcc4e5e07b2ca1d5388ca44a2a5ce1819b72059b75a706640748265c09"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-zer-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "47",
+      "distribution": "mfeat",
+      "seed": "20261228",
+      "references": "512",
+      "sha256": "70e1083bfb5edfadf5895d35361de1cb55baf6076c9a7d6b59aaaef020c9eb39"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-kar-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "64",
+      "distribution": "mfeat",
+      "seed": "20261224",
+      "references": "512",
+      "sha256": "5f7728372c981c556b76b1e860a0b441a600479aa4bc07ccc22d49687d5c4bd2"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-pix-xtx",
+      "m": "240",
+      "n": "240",
+      "k": "2000",
+      "distribution": "mfeat",
+      "seed": "20261227",
+      "references": "512",
+      "sha256": "864a7768d9242e4c0389a55ec35dac111a5690852964a4635c6287bd06ad9193"
+    }
+  ],
+  "rounds": 11,
+  "build": {
+    "barrett": 1,
+    "channels": 4,
+    "file": "all.so",
+    "sha256": "48efc6c27b10ddb88c77ea18e6c0e4202bdb843c35e911120cb828614c36ca8e"
+  },
+  "manifest_sha256": "c0f4e43bb2fa1d0a072a8ac0fc582db9a58f5d67bb8fd783d98cf8a0076c0ecc",
+  "sources": {
+    "combo/eft_gram.cu": "b4ff05b8f5c833a01c023a5363672a22842a12c89dcd3324b77f44b4ad270b77",
+    "combo/eft_gram.py": "e0460266c7bcd72373488dba8283d7daddefc66021714cbec8a54f75aec23d7b",
+    "combo/eft_tiled.cu": "755ab523d2d44b4f7a9e578b42dbb94bcb2f9fd2712ec14529d59e8e7a104769",
+    "combo/eft_tiled.py": "b8058cf2b8559231cd01a6b34795946bc2ffbe6bd2af1c70c513d6197fa9288e",
+    "combo/gpu_direct_crt.cuh": "c2190ca442433d93f56c576ebbf0f94f03fac635c197cb8514110e04b4bd9d44",
+    "combo/gpu_methods.cuh": "315390fda2a992c78d3f06d43a03ff367ac81fe0041fde8091ed8090b59b7bdb",
+    "combo/gpu_residue.cuh": "dd3a8cb26ed629e8df92fcc2662e5802800a7d7471cef28dbb7360092f270fa3",
+    "combo/gpu_wide.cuh": "6e2a4ee043e3d5d1746a231d38405b92f849d39c2f61c56336d62b5f19811eae",
+    "combo/hybrid.cu": "c81dfaee84bb820581c8c4179160ed48600dea1f66e6f5777a8e6e975b50d961",
+    "combo/hybrid.py": "62ec1fdf0aef732b8aadd3cf0a26413531f06f26b801b5de413e02ddc975740d",
+    "combo/hybrid_inputs.py": "59e39f40343057add07f0342283a487889fc081bc3c23b0dedc041839b1199f8",
+    "combo/layout_plan.cuh": "2169037132ba01f136020fa8482db3c5a9cb1abbb53948fc515e3f9aa9cdc267",
+    "combo/paired.cu": "200ba3aa699235ad9c44f27ed6836d16b360d1c4fdd1012b0a555bfcf5ab4923",
+    "combo/paired.py": "773b338fa7e1008cd89e60f4b5b95f04a2c92fdf487620cdf59cc1726e674b49",
+    "combo/run_matched.py": "0fa91bc194ceb0e22f5898736c5465113a3c216b524a9bb79ba4163bf3a135fb",
+    "combo/selector_trial.py": "38c8a04c4d6baf98289df3082fd4eaef6bc72c8ffdee4d13a68aa7cb1af3a97b",
+    "combo/short_dot_selector.hpp": "7abb375a8eb30c6875ed01d10afbdb8cfa14fb1b02e8ccd4d14e1ac343912a85",
+    "hybrid_peers/all.cu": "f54f7903cfb1b9bed4d910793126464ee3adb6fa893d1b76ce704507d0a711e1",
+    "hybrid_peers/build.sh": "44f10ba62951f8ce451bae306b1e576a09126ed39af80f3c98493c95a37a34ac",
+    "hybrid_peers/peer.inc": "428fc80f73e6c802ffbb803b690c9a603e332b41d0da7db523d797fc73c82041",
+    "hybrid_peers/run.py": "914bd1c32df3a6e9f904baa2ea50d1deff247002e50e0f761f89053f1993725e",
+    "hybrid_peers/vendor.inc": "bde7891e32334d783bde4fe498f09d223a7a6e801889cd4905725f88244f25e9",
+    "lib/libgemmul8.a": "4b4bdb878a279d082abf11882d41805234942b6b19d2e3d17397fc5ff5d61237",
+    "lib/libcuozblas.a": "dc8a1f4c07b9559cd8d44d2072509f14dfa1330f16ff3498e7193925fb2902c0",
+    "peerpack/ozblas_adapter.hpp": "20c08b9096a0423abb2a14b4478f9669e5ab916b8f23f2572faa7b7579d52803",
+    "peerpack/run.py": "e8916daae62f64ef2ae838582d46bcd3b2d9953330a9e9933e1e4d79682abf08",
+    "peerpack/upstream.sha256": "ec0df8d36297840db72f7686903737812cc97d492528f315923a4ffb5d80fed4",
+    "vendorpack/run.py": "057fa1c7f5e80ec5de308d5a5a4b696e0440b46b9c36685573095b257242c7e1"
+  },
+  "comparison": "One warmed call per timed call, host wall time; per-case eligibility requires all rounds."
+}

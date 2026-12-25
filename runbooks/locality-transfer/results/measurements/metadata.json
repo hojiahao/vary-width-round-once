@@ -1,0 +1,79 @@
+{
+  "seed": 885017,
+  "rounds": 21,
+  "warmups": 2,
+  "python": "3.10.12",
+  "numpy": "2.2.6",
+  "torch": "2.6.0+cu124",
+  "triton": "3.2.0",
+  "ozfp_source": "dacafe6a7d34c2af0da45e7c9f4d8b9aa616af0f",
+  "gemmul_version": "3.5.7",
+  "changed_entries": {
+    "ecg_mv_720": {
+      "ozfp": [
+        355659,
+        355659
+      ],
+      "ozfp_ldexp": [
+        355659,
+        355659
+      ]
+    },
+    "ecg_mv_1440": {
+      "ozfp": [
+        1411558,
+        1411558
+      ],
+      "ozfp_ldexp": [
+        1411558,
+        1411558
+      ]
+    },
+    "fiji_100": {
+      "ozfp": [
+        976751,
+        976588
+      ],
+      "ozfp_ldexp": [
+        957444,
+        958765
+      ]
+    },
+    "fiji_200": {
+      "ozfp": [
+        910270,
+        913465
+      ],
+      "ozfp_ldexp": [
+        892758,
+        898042
+      ]
+    },
+    "ecg_counts_720": {
+      "ozfp": [
+        0,
+        0
+      ],
+      "ozfp_ldexp": [
+        0,
+        0
+      ]
+    },
+    "ecg_counts_1440": {
+      "ozfp": [
+        0,
+        0
+      ],
+      "ozfp_ldexp": [
+        0,
+        0
+      ]
+    }
+  },
+  "binary_sha256": {
+    "libcalibrated.so": "cf1e996e3e3fdee789fec2cfdda2ebc487f204918222f4ad785c76c0a2aaa59a",
+    "libnearsum.so": "5a96d0d1b19d11419721abf0d38be4ffbd639d716aaa21b57541c7df7db3e302",
+    "libaudit.so": "ab3c71c48a970a273db03da13d3220087dedea77c118aac0e47bf94baaf6890e",
+    "libgemmul.so": "940d3e7dfd55f7eb06de7acd944d6c1a37f14af7c42c504cc83262f001d4d201"
+  }
+}

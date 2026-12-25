@@ -49,16 +49,23 @@ def comparisons(trial, metric):
 
 
 def table(rows, destination):
+    def savings(differences):
+        value = median(differences)
+        command = "lost" if value < 0 else "saved"
+        return rf"\{command}{{{value:+.3f}}}"
+
+    family_colors = ("Blue", "Violet", "Mint", "Sand", "Gray")
     lines = [
-        "% Generated from the five-policy raw logs by manuscript_display.py.",
+        r"% Generated from the five-policy raw logs by manuscript_display.py.",
         r"\begin{table}[t]\centering",
-        r"\caption{Five scientific applications on A100. The reference column gives median complete time with the mixed rule. Savings give median paired differences (mixed minus calibrated, ms). Wins count faster calibrated runs out of seven, for target products (P) and the whole application (A).}",
+        r"\caption{Five applications on A100. Reference gives median complete time with the mixed rule. Savings are median paired differences (mixed minus our calibrated rule\ourplan{}, ms). Wins count faster calibrated runs out of seven for products (P) and applications (A).}",
         r"\label{tab:calibrated-scientific}",
         r"\Description{The ten rows include eight initial inputs and two separately registered extensions, BCSSTK13 and methane. Positive savings favor the calibrated rule.}",
-        r"\small\setlength{\tabcolsep}{2.4pt}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}",
+        r"\small\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}Xrrrrr}",
         r"\toprule",
-        r"& Reference & \multicolumn{2}{c}{Savings (ms)} & \multicolumn{2}{c@{}}{Wins}\\",
+        r"\rowcolor{ResultHeader}",
+        r"& Reference & \multicolumn{2}{c}{Savings\ourplan{} (ms)} & \multicolumn{2}{c}{Wins}\\",
         r"\cmidrule(lr){3-4}\cmidrule(l){5-6}",
         r"Input & (ms) & Products & Application & P & A \\ \midrule",
     ]
@@ -67,11 +74,12 @@ def table(rows, destination):
         _, prod_diff = comparisons(rows[case], summed_products)
         if i > 0 and i % 2 == 0:
             lines.append(r"\addlinespace[1pt]")
-        values = [name, f"{median(full):,.1f}", f"${median(prod_diff):+.3f}$",
-                  f"${median(app_diff):+.3f}$", str(sum(d > 0 for d in prod_diff)),
+        lines.append(rf"\rowcolor{{Result{family_colors[i // 2]}}}")
+        values = [name, f"{median(full):,.1f}", savings(prod_diff),
+                  savings(app_diff), str(sum(d > 0 for d in prod_diff)),
                   str(sum(d > 0 for d in app_diff))]
         lines.append(" & ".join(values) + r" \\")
-    lines.extend([r"\bottomrule\end{tabular*}", r"\end{table}"])
+    lines.extend([r"\bottomrule\end{tabularx}", r"\end{table}"])
     destination.write_text("\n".join(lines) + "\n")
 
 
@@ -84,17 +92,21 @@ def figure(rows, destination):
         r"\documentclass[tikz,border=0bp]{standalone}",
         r"\usepackage[T1]{fontenc}\usepackage[tt=false,type1=true]{libertine}",
         r"\renewcommand{\familydefault}{\sfdefault}",
-        r"\definecolor{product}{HTML}{17618C}\definecolor{program}{HTML}{AD4C21}",
-        r"\definecolor{grid}{HTML}{D3DADD}\definecolor{ink}{HTML}{23313A}",
+        r"\definecolor{product}{HTML}{215DB6}\definecolor{program}{HTML}{B75916}",
+        r"\definecolor{grid}{HTML}{D2DFEE}\definecolor{ink}{HTML}{172D48}",
         r"\begin{document}\begin{tikzpicture}[x=1bp,y=1bp,text=ink,font=\fontsize{8.5}{10}\selectfont]",
         r"\useasboundingbox (0,0) rectangle (240,98);",
-        r"\fill[product] (63,92) circle[radius=1.6bp];",
-        r"\node[anchor=west] at (67,92) {Products};",
-        r"\fill[program] (120,94)--(122,90)--(118,90)--cycle;",
-        r"\node[anchor=west] at (124,92) {Whole program};",
+        r"\fill[product!7] (0,86) rectangle (240,98);",
+        r"\fill[product!5] (0,25) rectangle (240,53);",
+        r"\fill[program!8] (58,25) rectangle (73,83);",
+        r"\fill[product] (47,92) circle[radius=1.8bp];",
+        r"\node[anchor=west] at (50,92) {Products};",
+        r"\fill[program] (102,94)--(104,90)--(100,90)--cycle;",
+        r"\node[anchor=west] at (106,92) {Whole program};",
+        r"\node[anchor=east] at (240,92) {\textbf{Median}};",
     ]
     def x(value):
-        return 66 + (value+2) * 8.9
+        return 73 + value * 7.55
 
     for tick in (0, 5, 10, 15):
         line_color = "ink!70" if tick == 0 else "grid"
@@ -102,7 +114,7 @@ def figure(rows, destination):
         source.append(rf"\node at ({x(tick):.2f},17) {{{tick}}};")
     source.append(r"\node at (146,5) {Time saved relative to mixed rule (\%)};")
     for height, case in ((75,"BCSSTK13"), (43,"mcp250-1")):
-        source.append(rf"\node[anchor=east] at (59,{height-5}) {{{case}}};")
+        source.append(rf"\node[anchor=east] at (56,{height-5}) {{{case}}};")
         for shift, metric, color in ((0,summed_products,"product"), (11,lambda run: run.total,"program")):
             base, diff = comparisons(rows[case], metric)
             percents = [100*d/t for d,t in zip(diff, base)]
@@ -114,8 +126,10 @@ def figure(rows, destination):
                 else:
                     mark = rf"({a:.2f},{b+1.8:.2f})--({a+1.7:.2f},{b-1.4:.2f})--({a-1.7:.2f},{b-1.4:.2f})--cycle"
                 source.append(rf"\filldraw[fill={color},draw=white,line width=.18bp] {mark};")
-            a = x(median(percents))
+            estimate = median(percents)
+            a = x(estimate)
             source.append(rf"\draw[{color},line width=1.2bp] ({a:.2f},{center-4.6})--({a:.2f},{center+4.6});")
+            source.append(rf"\node[anchor=east,text={color}] at (240,{center}) {{{estimate:.2f}\%}};")
     source.append(r"\end{tikzpicture}\end{document}")
     tex = destination.with_suffix(".tex")
     tex.write_text("\n".join(source) + "\n")

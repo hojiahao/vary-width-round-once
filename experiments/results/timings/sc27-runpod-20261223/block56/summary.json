@@ -1,0 +1,22 @@
+{
+  "cases": 56,
+  "total_ms": {
+    "global": 23.229835,
+    "group32": 17.730668,
+    "hist32": 20.456399,
+    "layout": 17.354296,
+    "tiled": 16.653434,
+    "shape": 14.158174,
+    "hybrid": 14.178278,
+    "block": 13.079241
+  },
+  "hybrid_wins": {
+    "global": 53,
+    "group32": 45,
+    "hist32": 51,
+    "layout": 39,
+    "tiled": 32,
+    "shape": 23,
+    "hybrid": 0
+  }
+}

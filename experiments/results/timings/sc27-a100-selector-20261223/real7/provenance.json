@@ -1,0 +1,103 @@
+{
+  "seed": 47219,
+  "rounds": 11,
+  "cases": [
+    {
+      "split": "real-gram",
+      "case": "mfeat-pix-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "240",
+      "distribution": "mfeat",
+      "seed": "20261226",
+      "references": "512",
+      "sha256": "b5e81fbee7e30c2b0ad11525cd2c502c01eda6f4a4c56c187408c04397ddb74d"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-mor-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "6",
+      "distribution": "mfeat",
+      "seed": "20261225",
+      "references": "512",
+      "sha256": "da0546586c4d103ace2b8a36c68dad6db5f4113ccd97a1eb95b422c42851c2a9"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-fou-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "76",
+      "distribution": "mfeat",
+      "seed": "20261223",
+      "references": "512",
+      "sha256": "b2bd5b9adf776ac33e0dc5e246d0f09124a5cef241cbe293b38e82860103f434"
+    },
+    {
+      "split": "real-gram",
+      "case": "tecator-xtx",
+      "m": "100",
+      "n": "100",
+      "k": "240",
+      "distribution": "tecator",
+      "seed": "20261229",
+      "references": "512",
+      "sha256": "7ae1c8dcc4e5e07b2ca1d5388ca44a2a5ce1819b72059b75a706640748265c09"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-zer-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "47",
+      "distribution": "mfeat",
+      "seed": "20261228",
+      "references": "512",
+      "sha256": "70e1083bfb5edfadf5895d35361de1cb55baf6076c9a7d6b59aaaef020c9eb39"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-kar-xxt",
+      "m": "2000",
+      "n": "2000",
+      "k": "64",
+      "distribution": "mfeat",
+      "seed": "20261224",
+      "references": "512",
+      "sha256": "5f7728372c981c556b76b1e860a0b441a600479aa4bc07ccc22d49687d5c4bd2"
+    },
+    {
+      "split": "real-gram",
+      "case": "mfeat-pix-xtx",
+      "m": "240",
+      "n": "240",
+      "k": "2000",
+      "distribution": "mfeat",
+      "seed": "20261227",
+      "references": "512",
+      "sha256": "864a7768d9242e4c0389a55ec35dac111a5690852964a4635c6287bd06ad9193"
+    }
+  ],
+  "build": {
+    "barrett": 1,
+    "channels": 4,
+    "file": "selector_trial.so",
+    "sha256": "a33556ce02571d842cac57454bdb93a275df15f9a2fcb02be8feeaf295a4defe"
+  },
+  "methods": [
+    "global",
+    "group8",
+    "group32",
+    "auto",
+    "auto_hist",
+    "auto_hist32",
+    "shape",
+    "width"
+  ],
+  "manifest_sha256": "c0f4e43bb2fa1d0a072a8ac0fc582db9a58f5d67bb8fd783d98cf8a0076c0ecc",
+  "calibration_sha256": "9f1e4ab1a64299095ba1f50b2f8056e83214884db1bd480fc6490f5797d57bcb",
+  "trial_sha256": "e0b54d47f3a05001aeb9a2c4cc7b4c44cf4aa58325409e4ed0cd6a7009830305",
+  "timing": "Paired resident timing of the eight selector policies on one joint CUDA build.\n\nBuild with the joint flags in run_variants.sh, adding -DOZAKI_ENABLE_HISTOGRAM_SELECTOR\nand -DOZAKI_ENABLE_PLANNER_TIMING. Compile selector_trial.cu in place of paired.cu.\nRun selector_trial.py --lib selector_trial.so --inputs inputs --manifest inputs.csv\n--output results. The manifest uses the matched-inputs.csv columns.\n\nms includes dispatch, scans, host planning, execution and synchronization. planning_us\nis the host plan construction inside GpuMethods. stream_ms spans the full CUDA event\ninterval, including idle time during planning. These intervals overlap.\n"
+}

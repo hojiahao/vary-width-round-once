@@ -5,6 +5,13 @@
 #include <cublas_v2.h>
 #include <cuda_runtime.h>
 
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+#include <chrono>
+#endif
+#ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
+#include "short_dot_selector.hpp"
+#include <numeric>
+#endif
 #ifdef OZAKI_ENABLE_TIMED_SELECTOR
 #include <cstdlib>
 #include <fstream>
@@ -21,9 +28,18 @@
 #include <utility>
 #include <vector>
 
+#if defined(OZAKI_ENABLE_WIDE_BUCKETS) && !defined(OZAKI_ENABLE_MERGED_WIDE)
+#error "Wide buckets require OZAKI_ENABLE_MERGED_WIDE"
+#endif
+
 namespace ozbench {
 
-enum class Method { global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed, automatic_timed };
+enum class Method {
+    global, tile16, group8, native, automatic, group4, group16, group32, automatic_mixed, automatic_timed,
+#ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
+    automatic_hist, automatic_hist32, width_rule, automatic_short_dot,
+#endif
+};
 
 namespace detail {
 inline void cuda_check(cudaError_t status, const char* what) {
@@ -162,11 +178,34 @@ inline Partition partition(const std::vector<int>& widths, Method method) {
     return p;
 }
 
+#ifdef OZAKI_ENABLE_WIDE_BUCKETS
+// Width bins are ordered. A suffix that is already wide against the
+// narrowest positive opposite bin is wide against every positive bin.
+// A zero bin stays separate, and the permutation is never rewritten.
+inline void merge_wide_suffix(Partition& side, const Partition& opposite, int k,
+                              ConfigCache& cache, const ozgpu::Tables& basis) {
+    auto& groups = side.groups;
+    if (groups.size() < 2) return;
+    const auto first_positive = std::find_if(opposite.groups.begin(), opposite.groups.end(),
+                                             [](const Group& group) { return group.width > 0; });
+    if (first_positive == opposite.groups.end()) return;
+    auto start = groups.size();
+    while (start && get_channels(groups[start-1].width, first_positive->width, k, cache, basis) < 0)
+        --start;
+    if (groups.size() - start < 2) return;
+    Group& tail = groups[start];
+    tail.width = groups.back().width;
+    tail.count = static_cast<int>(side.ids.size()) - tail.id_start;
+    tail.pad = padded(tail.count, 16);
+    groups.resize(start + 1);
+}
+#endif
+
 // Both costs use the padded dimensions actually sent to cuBLAS. Constants
 // were frozen on the A100 controls before the held-out rectangles were run.
 inline bool prefer_grouped(const Partition& rows, const Partition& cols,
                            int m, int n, int k, int kpad, ConfigCache& cache,
-                           const ozgpu::Tables& basis) {
+                           const ozgpu::Tables& basis, double* cost = nullptr) {
     const auto rectangles = rows.groups.size() * cols.groups.size();
     if (rectangles == 1) return false;
     const int wide = get_channels(rows.groups.back().width, cols.groups.back().width, k, cache, basis);
@@ -180,8 +219,88 @@ inline bool prefer_grouped(const Partition& rows, const Partition& cols,
             grouped += static_cast<double>(r.pad) * c.pad * kpad * q;
         }
     }
-    return uniform - grouped > 0.06 * uniform + 350000000.0 * (rectangles - 1);
+    const double overhead = 350000000.0 * (rectangles - 1);
+    if (cost) *cost = grouped + overhead;
+    return uniform - grouped > 0.06 * uniform + overhead;
 }
+
+#ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
+// A finite binary64 row spans at most bits -1074 through +1023. Bin 0
+// contains only zero rows. Each bin retains its observed maximum width.
+constexpr int histogram_size = 1 + (2098 + 7) / 8;
+
+inline Partition histogram_groups(const std::vector<int>& widths, int bucket) {
+    struct Bin { int width{}, count{}; };
+    std::array<Bin, histogram_size> bins{};
+    int last = 0;
+    for (int width : widths) {
+        const int key = (width + bucket - 1) / bucket;
+        auto& bin = bins[key];
+        bin.width = std::max(bin.width, width);
+        ++bin.count;
+        last = std::max(last, key);
+    }
+    Partition p;
+    int offset = 0;
+    for (int key = 0; key <= last; ++key) {
+        const auto& bin = bins[key];
+        if (!bin.count) continue;
+        p.groups.push_back({bin.width, bin.count, padded(bin.count, 16), offset});
+        offset += bin.count;
+    }
+    return p;
+}
+
+// Materialize only the winner, in the same stable order as partition().
+inline void fill_histogram_ids(Partition& p, const std::vector<int>& widths, Method selected) {
+    const int count = static_cast<int>(widths.size());
+    p.ids.resize(count);
+    if (selected == Method::global) {
+        const int width = p.groups.back().width;
+        p.groups.assign(1, Group{width, count, padded(count, 16), 0});
+        std::iota(p.ids.begin(), p.ids.end(), 0);
+        return;
+    }
+    const int bucket = selected == Method::group8 ? 8 : 32;
+    std::array<int, histogram_size> cursor;
+    for (const auto& group : p.groups)
+        cursor[(group.width + bucket - 1) / bucket] = group.id_start;
+    for (int i = 0; i < count; ++i) {
+        const int key = (widths[i] + bucket - 1) / bucket;
+        p.ids[cursor[key]++] = i;
+    }
+}
+
+inline Method histogram_plan(const std::vector<int>& left, const std::vector<int>& right,
+                             int k, int kpad, ConfigCache& cache, const ozgpu::Tables& basis,
+                             bool include32, Partition& rows, Partition& cols, int cutoff = 0) {
+    const int m = static_cast<int>(left.size()), n = static_cast<int>(right.size());
+    rows = histogram_groups(left, 8);
+    cols = histogram_groups(right, 8);
+    double best = 0;
+    Method selected = prefer_grouped(rows, cols, m, n, k, kpad, cache, basis, &best)
+        ? Method::group8 : Method::global;
+    if (include32) {
+        auto coarse_rows = histogram_groups(left, 32);
+        auto coarse_cols = histogram_groups(right, 32);
+        double cost = 0;
+        const bool coarse = prefer_grouped(coarse_rows, coarse_cols, m, n, k, kpad, cache, basis, &cost);
+        if (coarse && (selected == Method::global || cost < best)) {
+            selected = Method::group32;
+        } else if (cutoff && selected == Method::global && k <= 256) {
+            const int q = get_channels(rows.groups.back().width, cols.groups.back().width, k, cache, basis);
+            selected = short_dot_plan(selected, k, q, cutoff);
+        }
+        if (selected == Method::group32) {
+            rows = std::move(coarse_rows);
+            cols = std::move(coarse_cols);
+        }
+    }
+    fill_histogram_ids(rows, left, selected);
+    fill_histogram_ids(cols, right, selected);
+    return selected;
+}
+#endif
 
 // Work proxy for choosing a physical plan. The execution path still checks
 // the original strict CRT bound for every rectangle in the selected plan.
@@ -280,8 +399,23 @@ public:
     Method selected() const { return selected_; }
     int batch_calls() const { return batch_calls_; }
     int low_precision_products() const { return low_precision_products_; }
+#ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
+    // The last non-native run populated both host width arrays.
+    int uniform_channels() const {
+        const auto& left = left_.host_width;
+        const auto& right = right_.host_width;
+        return detail::channels(*std::max_element(left.begin(), left.end()),
+                                *std::max_element(right.begin(), right.end()), k_, basis_);
+    }
+#endif
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+    double planning_us() const { return planning_us_; }
+#endif
 
     void run(Method method, const double* a, const double* bt, double* out) {
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+        planning_us_ = 0;
+#endif
         selected_ = method;
         fallback_count_ = 0;
         batch_calls_ = 0;
@@ -300,13 +434,35 @@ public:
         left_.read_widths();
         right_.read_widths();
 
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+        const auto planning_start = std::chrono::steady_clock::now();
+#endif
         detail::ConfigCache cache;
         const bool large_product = static_cast<double>(m_) * n_ * k_ >= 64000000.0;
         const bool evaluate_buckets = method == Method::automatic && large_product;
         if (method == Method::automatic) selected_ = evaluate_buckets ? Method::group8 : Method::global;
         if (method == Method::automatic_mixed) selected_ = Method::global;
-        auto rows = detail::partition(left_.host_width, selected_);
-        auto cols = detail::partition(right_.host_width, selected_);
+        detail::Partition rows, cols;
+#ifdef OZAKI_ENABLE_HISTOGRAM_SELECTOR
+        if (method == Method::width_rule) {
+            const int q = uniform_channels();
+            selected_ = (q < 0 || q >= 32 || k_ <= 256) ? Method::group32 : Method::global;
+        }
+        const bool short_dot = method == Method::automatic_short_dot;
+        const bool hist = method == Method::automatic_hist || method == Method::automatic_hist32 || short_dot;
+        if (hist) selected_ = Method::global;
+        if (short_dot && !large_product && k_ <= 256)
+            selected_ = short_dot_plan(selected_, k_, uniform_channels(), short_dot_q_cutoff);
+        if (hist && large_product) {
+            selected_ = detail::histogram_plan(left_.host_width, right_.host_width, k_, kpad_,
+                                                cache, basis_, method != Method::automatic_hist,
+                                                rows, cols, short_dot ? short_dot_q_cutoff : 0);
+        } else
+#endif
+        {
+            rows = detail::partition(left_.host_width, selected_);
+            cols = detail::partition(right_.host_width, selected_);
+        }
         if (evaluate_buckets && !detail::prefer_grouped(rows,cols,m_,n_,k_,kpad_,cache,basis_)) {
             selected_ = Method::global;
             rows = detail::partition(left_.host_width, selected_);
@@ -351,6 +507,17 @@ public:
             throw std::invalid_argument("build with OZAKI_ENABLE_TIMED_SELECTOR to use the timing model");
 #endif
         }
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+        std::vector<ozwide::WideRange> wide_ranges;
+        const bool can_batch = !panel_size_ &&
+            static_cast<std::size_t>(m_) * n_ <= ozwide::max_batch_dots;
+#ifdef OZAKI_ENABLE_WIDE_BUCKETS
+        if (can_batch && selected_ != Method::tile16 && selected_ != Method::global) {
+            detail::merge_wide_suffix(rows, cols, k_, cache, basis_);
+            detail::merge_wide_suffix(cols, rows, k_, cache, basis_);
+        }
+#endif
+#endif
         std::vector<int> qplan;
         qplan.reserve(rows.groups.size() * cols.groups.size());
         std::size_t largest = 1;
@@ -358,6 +525,24 @@ public:
             for (auto& c : cols.groups) {
                 const int q = detail::get_channels(r.width, c.width, k_, cache, basis_);
                 qplan.push_back(q);
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+                if (can_batch && q < 0) {
+                    if (fallback_count_ == std::numeric_limits<int>::max())
+                        throw std::length_error("too many wide rectangles");
+                    ++fallback_count_;  // Logical rectangles, independent of dispatch count.
+                    const auto dots = static_cast<std::size_t>(r.count) * c.count;
+                    const auto end = (wide_ranges.empty() ? 0 : wide_ranges.back().end) + dots;
+                    // Adjacent wide column groups share this row permutation.
+                    // Stop at every residue or zero rectangle, even for unsorted tiles.
+                    if (!wide_ranges.empty() && wide_ranges.back().row_start == r.id_start &&
+                        wide_ranges.back().col_start + wide_ranges.back().cols == c.id_start) {
+                        wide_ranges.back().end = end;
+                        wide_ranges.back().cols += c.count;
+                    } else {
+                        wide_ranges.push_back({end, r.id_start, c.id_start, c.count});
+                    }
+                }
+#endif
                 if (q <= 0) continue;
                 r.channels = std::max(r.channels, q);
                 c.channels = std::max(c.channels, q);
@@ -365,11 +550,29 @@ public:
                 largest = std::max(largest, static_cast<std::size_t>(slab_pad) * c.pad * q);
             }
         }
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+        planning_us_ = std::chrono::duration<double, std::micro>(
+            std::chrono::steady_clock::now() - planning_start).count();
+#endif
         if (panel_size_) {
             run_panels(a,bt,out,rows,cols,qplan);
             detail::cuda_check(cudaStreamSynchronize(nullptr), "finish panels");
             return;
         }
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+        if (can_batch && static_cast<std::size_t>(fallback_count_) == qplan.size()) {
+            // Every output uses the same arithmetic. Natural order skips both permutations.
+            ozwide::rectangle(a,bt,out,m_,n_,k_,nullptr,nullptr,m_,n_);
+            detail::cuda_check(cudaStreamSynchronize(nullptr), "finish all-wide product");
+            return;
+        }
+        if (fallback_count_ > 1) {
+            wide_schedule_.reserve(wide_ranges.size());
+            detail::cuda_check(cudaMemcpy(wide_schedule_.value, wide_ranges.data(),
+                wide_ranges.size() * sizeof(ozwide::WideRange), cudaMemcpyHostToDevice),
+                "upload wide ranges");
+        }
+#endif
         // Prepare each input group once, to the largest q any of its CRT rectangles uses.
         detail::assign_offsets(rows, kpad_);
         detail::assign_offsets(cols, kpad_);
@@ -381,7 +584,12 @@ public:
             for (const auto& c : cols.groups) {
                 int q = qplan[i++];
                 if (q < 0) {
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+                    if (fallback_count_ > 1 && can_batch) continue;
+                    if (!can_batch) ++fallback_count_;
+#else
                     ++fallback_count_;
+#endif
                     ozwide::rectangle(a, bt, out, m_, n_, k_,
                         left_.ids.value + r.id_start, right_.ids.value + c.id_start,
                         r.count, c.count);
@@ -401,6 +609,13 @@ public:
                 }
             }
         }
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+        if (can_batch && fallback_count_ > 1) {
+            const ozwide::WideBatch schedule{left_.ids.value, right_.ids.value,
+                wide_schedule_.value, static_cast<int>(wide_ranges.size())};
+            ozwide::dispatch(a,bt,out,n_,k_,schedule,wide_ranges.back().end);
+        }
+#endif
         detail::cuda_check(cudaStreamSynchronize(nullptr), "finish residue GEMM and recovery");
     }
 
@@ -492,11 +707,17 @@ private:
 
     int m_, n_, k_, kpad_, max_slab_rows_, panel_size_;
     Method selected_{Method::global};
+#ifdef OZAKI_ENABLE_PLANNER_TIMING
+    double planning_us_{};
+#endif
     int fallback_count_{}, batch_calls_{}, low_precision_products_{};
     ozgpu::Tables basis_{};
     detail::BlasHandle blas_;
     detail::Side left_, right_;
     detail::Buffer<int> sums_;
+#ifdef OZAKI_ENABLE_MERGED_WIDE
+    detail::Buffer<ozwide::WideRange> wide_schedule_;
+#endif
 };
 
 } // namespace ozbench

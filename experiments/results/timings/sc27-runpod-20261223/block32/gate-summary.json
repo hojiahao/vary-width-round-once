@@ -1,0 +1,45 @@
+{
+  "all": {
+    "cases": 32,
+    "total_ms": {
+      "global": 23.058207,
+      "group32": 15.07807,
+      "hist32": 17.373958000000002,
+      "layout": 15.036049,
+      "tiled": 13.091542,
+      "shape": 13.090576,
+      "hybrid": 12.046526,
+      "block": 10.757886000000001
+    },
+    "wins_over_v1": 26
+  },
+  "matched": {
+    "cases": 16,
+    "total_ms": {
+      "global": 11.522126,
+      "group32": 7.527073,
+      "hist32": 8.675904000000001,
+      "layout": 7.515961,
+      "tiled": 6.546809,
+      "shape": 6.545926,
+      "hybrid": 3.900225,
+      "block": 3.8996910000000002
+    },
+    "wins_over_v1": 10
+  },
+  "rejected": {
+    "cases": 16,
+    "total_ms": {
+      "global": 11.536081,
+      "group32": 7.550997,
+      "hist32": 8.698053999999999,
+      "layout": 7.520087999999999,
+      "tiled": 6.544733,
+      "shape": 6.54465,
+      "hybrid": 8.146301,
+      "block": 6.858195
+    },
+    "wins_over_v1": 16
+  },
+  "driver_sha256": "22068da00098f0d07a275eeac4dd838428533dba2e849c37b341d8830c985cdc"
+}

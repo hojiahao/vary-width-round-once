@@ -1,0 +1,3 @@
+case,m,n,k,checked,signed_underflow_to_zero,halfway_upper_even,strong_cancellation,near_halfway_below,subnormal_result,near_halfway_above,halfway_lower_even,exact_zero,rounded_overflow
+allcr_97x67x33,97,67,33,6499,220,822,3277,692,1529,698,953,870,770
+allcr_1537x1025x1025,1537,1025,1025,1575425,0,23568,171359,48671,0,48160,24079,0,0
