@@ -90,3 +90,46 @@ Each output is checked against uniform execution for joint, prefix, three
 forced shorter prefixes and concurrent packing. Separately, integer witnesses
 check the uniform result. For the larger panel runs, each timed call checks
 only its 1,024 predetermined dots. Hash the regenerated inputs before replay.
+
+## Offline audit of the 212-product planner
+
+Use the original A100 fit from the 212-product comparison, with SHA-256
+`116bfe5e3f2f4c3edd31548207cd940a31a3994d07acc7f6c72666b78c571c73`.
+Run from the repository root. Set `trial` to the paired run's
+`results/recheck` directory and `fit` to the frozen model. Use the archived
+`widths.csv` or extract it from the same digest-checked operands in
+`build/sc27-a100/peers/inputs`. The extractor reads the rows of A and of
+the stored transpose of B. Use an empty working directory for new outputs.
+
+~~~sh
+src=runbooks/selector-transfer
+g++ -std=c++17 -O3 -Iinclude -I"$src" "$src/capture_widths.cpp" -o "$out/capture-widths"
+"$out/capture-widths" "$inputs"/*.bin > "$out/widths.csv"
+g++ -std=c++17 -O3 -Iinclude -I"$src" "$src/audit_joint.cpp" -o "$out/audit-joint"
+OZAKI_TIME_MODEL="$fit" "$out/audit-joint" --crosscheck < "$out/widths.csv" > "$out/joint-bounds.csv"
+python3 "$src/check_bounds.py" "$out/joint-bounds.csv" "$trial/summary.csv"
+~~~
+
+The audit applies to contiguous width groups before paneling, with a single
+merged wide launch. All costs in `joint-bounds.csv` are model estimates.
+The online planner enumerates at most 32 partitions on the shorter axis.
+For up to 17 distinct widths, `--crosscheck` enumerates every partition
+on that axis and minimizes the other by dynamic programming. It checks
+that the resulting minimum lies inside the independently computed bounds.
+
+For a lower bound, let each short-axis group choose its own partition of
+the other axis. Each group pays its full pack and compute cost, plus its
+fraction of the partner pack cost, weighted by its fraction of the short
+axis population. Under any common partition, each local prefix is at most
+the peak prefix for that partner. The fractions sum to one. Minimizing
+these charges independently and then by dynamic programming over short-axis
+cuts therefore yields a lower bound. Include the shared wide launch once.
+
+The upper bound starts with the online solution. Search short-axis cuts
+backwards, pruning when the relaxed prefix plus suffix would exceed the
+incumbent. At each leaf, solve for one common partner partition. The search
+stops at 8,192 leaves or when all remaining paths are pruned. `resolved`
+indicates completion or an initial gap within 1e-10 times the larger of
+one millisecond and the online cost. These are floating-point cost checks.
+The comparison with observed times uses only the two fixed plans in the
+paired run, with exact ties in estimated cost reported separately.

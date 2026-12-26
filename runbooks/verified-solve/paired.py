@@ -10,10 +10,12 @@ import shutil
 import statistics
 import struct
 import subprocess
+import tempfile
 from pathlib import Path
 
 import build
 import directed
+import poisson
 import prepare
 from check import read_csv, require
 
@@ -76,6 +78,15 @@ def topology():
     return cores, min(quotas, default=None)
 
 
+def cases_for(root, metadata):
+    # Existing archives have no generated matrix and keep both stiffness cases.
+    if "generated_case" not in metadata:
+        return CASES
+    require(metadata["generated_case"] == poisson.CASE, "generated problem")
+    prepare.verify(root / f"{poisson.CASE}.txt", poisson.SHA256)
+    return {poisson.CASE: math.prod(poisson.GRID)}
+
+
 def summarize(root, case, n, workers, rounds):
     rows = read_csv(root / f"{case}.csv")
     require(len(rows) == rounds + 1, case)
@@ -100,6 +111,8 @@ def summarize(root, case, n, workers, rounds):
             lo, hi = struct.unpack_from("<dd", saved, offset)
             require(math.isfinite(lo) and math.isfinite(hi) and lo <= hi and
                     saved[offset:offset+16] == saved[offset+16:offset+32], key)
+        if case == poisson.CASE:
+            poisson.check_residual(saved, poisson.GRID, paired=True)
     measured = rows[1:]
     medians = [statistics.median(float(r[k]) for r in measured) for k in TIMES]
     paired = [float(r["cpu_ms"]) / float(r["gpu_ms"]) for r in measured]
@@ -132,9 +145,17 @@ def run(args):
     device = subprocess.check_output(["nvidia-smi", "--query-gpu=name,uuid,driver_version",
                                       "--format=csv"], text=True)
     metadata["devices"] = device.splitlines()
+    if args.poisson8192:
+        metadata["generated_case"] = poisson.CASE
     if manifest.exists():
         require(metadata == json.loads(manifest.read_text()), "rerun settings changed, use fresh output")
     else:
+        if args.poisson8192:
+            with tempfile.TemporaryDirectory(dir=root) as tmp:
+                matrix = Path(tmp) / f"{poisson.CASE}.txt"
+                poisson.write_matrix(matrix, poisson.GRID)
+                prepare.verify(matrix, poisson.SHA256)
+                matrix.replace(root / matrix.name)
         with (root / "lscpu.txt").open("w") as log:
             subprocess.run(["lscpu"], stdout=log, check=True)
         (root / "model.txt").write_bytes(model)
@@ -146,14 +167,15 @@ def run(args):
                OMP_WAIT_POLICY="PASSIVE", OZAKI_TIME_MODEL=str(root / "model.txt"))
     print(f"{workers} workers on {len(cores)} allocated physical cores, quota {quota}", flush=True)
     rows = []
-    for case, n in CASES.items():
+    for case, n in cases_for(root, metadata).items():
         target = root / f"{case}.csv"
+        matrix = (root if case == poisson.CASE else work) / f"{case}.txt"
         if not target.exists():
             print(f"Running {case}, {args.rounds} timed pairs", flush=True)
             pending = root / f"{case}.partial"
             with pending.open("w") as csv_log, (root / f"{case}.log").open("w") as stderr:
                 subprocess.run(["taskset", "-c", ",".join(map(str, affinity)), work / "paired",
-                                work / f"{case}.txt", str(args.rounds), root / case],
+                                matrix, str(args.rounds), root / case],
                                check=True, env=env, stdout=csv_log, stderr=stderr)
             pending.replace(target)
         rows.append(summarize(root, case, n, workers, args.rounds))
@@ -176,8 +198,9 @@ def check_pair(root):
             metadata["selected_cpus"] == [cpus[0] for cpus in cores.values()][:workers], "CPU placement")
     prepare.verify(root / "model.txt", metadata["model"])
     expected = read_csv(root / "summary.csv")
-    require(len(expected) == len(CASES), "summary")
-    for (case, n), record in zip(CASES.items(), expected):
+    cases = cases_for(root, metadata)
+    require(len(expected) == len(cases), "summary")
+    for (case, n), record in zip(cases.items(), expected):
         actual = summarize(root, case, n, workers, rounds)
         require(record == dict(zip(SUMMARY, map(str, actual))), case)
         print(case, "verified", rounds, "timed pairs, median CPU/GPU speedup",
@@ -198,6 +221,8 @@ def main():
     execute.add_argument("--model", type=Path, required=True)
     execute.add_argument("--rounds", type=int, default=4)
     execute.add_argument("--threads", type=int)
+    execute.add_argument("--poisson8192", action="store_true",
+                         help="run the 8192-unknown Poisson case in a separate output directory")
     commands.add_parser("check").add_argument("output", type=Path)
     args = parser.parse_args()
     if args.command == "build":

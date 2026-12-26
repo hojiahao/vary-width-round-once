@@ -70,6 +70,26 @@ build-gpu/gpu_bench 7 runs/smoke-timing.csv \
 
 The benchmark writes per-run timings and reference checks to `runs/smoke-timing.csv`. The four methods compare a uniform plan, two fixed bin widths and automatic selection on identical inputs.
 
+### Check the single-rounding scaled update
+
+The optional [CUDA backend](src/cuda/gpu_affine.cuh) evaluates
+`alpha * op(A) * op(B) + beta * C` on contiguous row-major device buffers.
+`ozaki::gpu_affine_gemm` accepts all four transpose combinations and finite
+binary64 inputs. It accumulates the signed triple products and the scaled
+prior at a common spacing of 2^-3222 before rounding once. This independent
+wide-integer path supports in-place updates to C. The performance benchmark
+above measures the grouped product path.
+
+With the CUDA build configured above, compare against the exact CPU reference.
+The host mode exercises the index and arithmetic routines without launching
+a kernel. The default mode executes the CUDA kernel.
+
+```sh
+cmake --build build-gpu --target test_gpu_affine
+build-gpu/test_gpu_affine --host-only
+build-gpu/test_gpu_affine
+```
+
 ## Reproduce the measurements
 
 To check the archived results on a CPU, install Python 3 and the build

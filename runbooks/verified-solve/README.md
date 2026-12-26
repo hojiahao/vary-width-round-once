@@ -50,6 +50,47 @@ solution intervals as four little-endian doubles per unknown. The offline
 check reads those intervals, checks the recorded comparison counts and
 recomputes the summary. Speedups are medians of within-pair time ratios.
 
+## Optional 8192-unknown scaling case
+
+Use a separate output directory for a generated 3-D Poisson problem.
+The grid has 32 by 16 by 16 interior points, unit spacing, zero Dirichlet
+boundary conditions and a unit source at the first point. The negative
+Laplacian has diagonal 6, coefficient −1 for each interior axial neighbor
+and 54,784 nonzero entries. The fixed Matrix Market digest covers the 31,488
+lower-triangular entries, including the diagonal. This sparse stencil
+provides a controlled scaling test alongside the two measured stiffness
+systems. The CPU certificate needs at most seven products per entry.
+
+First run the CPU feasibility check with the same pinned sources. The small
+grid has 64 unknowns. The second command runs two solves at full size on a
+large-memory CPU host. Set WORKERS to the allocated physical core count
+within the CPU quota and the 64-worker OpenBLAS limit.
+
+~~~sh
+python3 -B build.py INPUTS/cxsc-2-5-4.tar.gz CPU_BUILD --jobs 4
+python3 -B poisson.py CPU_BUILD/compare SMOKE --threads 1 --smoke
+python3 -B poisson.py CPU_BUILD/compare CPU_OUTPUT --threads WORKERS
+~~~
+
+Use the paired BUILD from above and the target GPU's calibration for the
+timed comparison. CPU and GPU-assisted solves share the host, inversion
+method and thread count. The paired run retains both sets of inverses and
+certificates, together requiring 3 GiB at order 8192. The input, solver
+temporaries and transfer buffers use additional memory. Reserve at least
+16 GiB of available host memory for the run.
+
+~~~sh
+python3 -B paired.py run BUILD POISSON_OUTPUT --poisson8192 --model MODEL --rounds 4
+python3 -B paired.py check POISSON_OUTPUT
+~~~
+
+Every saved solution must have strictly positive lower bounds, as expected
+for this connected Dirichlet problem. The replay also applies the stencil
+to the saved intervals in exact rational arithmetic and checks that the
+result encloses the right hand side in every row. This is a necessary
+consistency check. LinSolve's inclusion test supplies the certificate.
+Use only timings from the paired run to compute speedups.
+
 ## Historical CPU-only replay
 
 The offline check uses Python 3.10+ and the adjacent `paired/` directory in the review archive. It reads all saved binary64 solution intervals, checks their order, width and intersection with the first warm-up enclosure, verifies status and worker counts and recomputes three-run medians. It also checks the recorded mismatch counts for the independent archived certificate replay. It requires no network or CUDA.

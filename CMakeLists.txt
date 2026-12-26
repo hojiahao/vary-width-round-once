@@ -77,6 +77,10 @@ if(OZAKI_ENABLE_CUDA)
     endif()
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
+    add_executable(test_gpu_affine EXCLUDE_FROM_ALL tests/test_gpu_affine.cu)
+    target_include_directories(test_gpu_affine PRIVATE src/cuda)
+    target_link_libraries(test_gpu_affine PRIVATE ozaki_gemm CUDA::cudart)
+    set_target_properties(test_gpu_affine PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON)
     add_executable(gpu_bench benchmarks/gpu_bench.cu)
     target_compile_definitions(gpu_bench PRIVATE
         OZAKI_ENABLE_DIRECT_CRT=$<BOOL:${OZAKI_ENABLE_DIRECT_CRT}>
